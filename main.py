@@ -10003,6 +10003,11 @@ def _nfl_save_picks_snapshot(date_str: str, result: dict, system: str = "OLD"):
         action = "updated" if existing else "saved"
         print(f"[nfl_track] snapshot {action if ok else 'NOT CONFIRMED'}: "
               f"{len(picks)} picks -> {date_str}")
+        if ok:
+            try:
+                _t3_capture_bg()
+            except Exception as exc:
+                print(f"[t3] capture not scheduled: {exc}")
         return ok
 
 def _nfl_load_picks_snapshot(date_str: str, system: str = "OLD") -> list:
@@ -12969,6 +12974,7 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#d97706" onclick="_nflNavGo(function(){_nflPanOpen('locks');})">&#128274; 80&#8211;100% Locks</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#be185d" onclick="_nflNavGo(_nflNavFunnelPicks)">&#127919; Matchup Funnels</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#ea580c" onclick="_nflNavGo(_nflNavHotCold)">&#128293; Hot / &#10052;&#65039; Cold</button>
+        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#10b981" onclick="_nflNavGo(openT3Roi)">&#127942; Top 3 ROI Plays</button>
         <div class="nfl-menu-head">Records</div>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#047857" onclick="_nflNavGo(_nflNavTrack)">&#128202; Track Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#b45309" onclick="_nflNavGo(_nflNavOverflow)">&#11088; NFL Overflow</button>
@@ -18613,3 +18619,799 @@ window.openNflSimRecord=function(){
 </script>
 """
 HTML = HTML.replace("</body>", _NFL_GSIM_UI + "</body>", 1)
+
+
+# ============================================================================
+
+
+# ─── Top 3 ROI Plays (own record) ────────────────────────────────────────────
+# For each parlay size (2, 3, 4 and 5 legs) every saved category, split by
+# side (Overs and Unders never mixed), is scored by its historical Top-N parlay
+# ROI from this app's own graded records: each day the category's top N priced
+# plays (-1000 to plus money, one play per player inside its Top 10) form one
+# $500 parlay. Only categories with 15+ parlays qualify; the 3 best by ROI are
+# shown with today's top N plays. Display + its own record only: it never
+# changes picks, boards, rankings or any other record.
+import os as _t3_os, re as _t3_re, json as _t3_json, threading as _t3_th, time as _t3_time
+_T3_STAKE = 500.0
+_T3_SIZES = (2, 3, 4, 5)
+_T3_MIN_PARLAYS = 15
+_T3_PER_SIZE = 3
+_T3_TOP_CUT = 10
+_T3_CACHE_TTL = 1200
+_T3_SNAP_CAT = "__t3_picks__"
+_T3_LOCK = _t3_th.Lock()
+_T3_CACHE: dict = {}
+_T3_RESULTS = ("WIN", "LOSS", "PUSH")
+
+
+def _t3_today() -> str:
+    try:
+        from zoneinfo import ZoneInfo as _ZI
+        return datetime.now(_ZI("America/New_York")).date().isoformat()
+    except Exception:
+        return datetime.now().date().isoformat()
+
+
+def _t3_sb():
+    url = (_t3_os.getenv("SUPABASE_URL") or "").strip().rstrip("/")
+    if url and not url.startswith("http"):
+        url = f"https://{url}.supabase.co"
+    key = _t3_os.getenv("SUPABASE_SERVICE_KEY") or ""
+    if not url or not key:
+        raise RuntimeError("Saved record storage is not configured.")
+    return url, {"apikey": key, "Authorization": f"Bearer {key}"}
+
+
+def _t3_iter(params: dict, page: int = 25):
+    """Strict, paginated ledger read, one row at a time (keeps memory flat).
+    A failed read raises; it is never treated as 'no history'."""
+    url, h = _t3_sb()
+    offset = 0
+    with httpx.Client(timeout=40) as client:
+        while True:
+            q = dict(params)
+            q.update(limit=str(page), offset=str(offset))
+            q.setdefault("order", "date.asc")
+            last = None
+            for attempt in range(3):
+                try:
+                    r = client.get(f"{url}/rest/v1/mpa_track_ledger", params=q, headers=h)
+                    if r.status_code == 200:
+                        body = r.json()
+                        if isinstance(body, list):
+                            last = body
+                            break
+                except Exception:
+                    pass
+                _t3_time.sleep(0.8 * (attempt + 1))
+            if last is None:
+                raise RuntimeError("Saved records could not be read. Please retry.")
+            for row in last:
+                yield row
+            if len(last) < page:
+                return
+            offset += len(last)
+            del last
+
+
+def _t3_read(params: dict, page: int = 25) -> list:
+    return list(_t3_iter(params, page))
+
+
+def _t3_upsert(rows: list) -> bool:
+    url, h = _t3_sb()
+    h = dict(h, **{"Content-Type": "application/json",
+                   "Prefer": "resolution=merge-duplicates,return=minimal"})
+    try:
+        r = httpx.post(f"{url}/rest/v1/mpa_track_ledger?on_conflict=app,date,category,side",
+                       headers=h, json=rows, timeout=30)
+        return r.status_code in (200, 201, 204)
+    except Exception as exc:
+        print(f"[t3] save failed: {exc}")
+        return False
+
+
+def _t3_odds(v):
+    """American odds from -1000 to plus money; anything else is unpriced."""
+    try:
+        x = float(str(v).replace("+", ""))
+    except (TypeError, ValueError):
+        return None
+    if x != x or x == 0 or -100 < x < 100 or x < -1000:
+        return None
+    return x
+
+
+def _t3_dec(o):
+    return 1 + (o / 100 if o > 0 else 100 / -o)
+
+
+def _t3_amer(d):
+    return round((d - 1) * 100) if d >= 2 else round(-100 / (d - 1))
+
+
+def _t3_name(x) -> str:
+    x = _t3_re.sub(r"[^a-z ]", "", str(x or "").lower().replace("-", " "))
+    return " ".join(w for w in x.split() if w not in ("jr", "sr", "ii", "iii", "iv", "v"))
+
+
+def _t3_mkt(p) -> str:
+    mk = str(p.get("stat_key") or p.get("market") or p.get("stat") or p.get("category") or "").lower()
+    for a, b in (("player_", ""), ("_", " "), ("reception yds", "rec yds"), ("receiving yds", "rec yds")):
+        mk = mk.replace(a, b)
+    return mk.split("(")[0].strip()
+
+
+def _t3_ident(p) -> str:
+    return "|".join((_t3_name(p.get("name") or p.get("player")), _t3_mkt(p), str(p.get("_side") or p.get("side") or "").upper()))
+
+
+def _t3_gkey(p) -> str:
+    """Grading key inside one category/date: player + side + line."""
+    try:
+        ln = f"{float(p.get('line')):g}"
+    except (TypeError, ValueError):
+        ln = "0.5"
+    return "|".join((_t3_name(p.get("name") or p.get("player")), str(p.get("_side") or p.get("side") or "").upper(), ln))
+
+
+def _t3_result(v):
+    v = str(v or "").upper()
+    return "PUSH" if v in ("PUSH", "VOID") else (v if v in ("WIN", "LOSS") else None)
+
+
+def _t3_add(boards: dict, key: tuple, date_str: str, p: dict, rank, i: int, side: str):
+    """key = (group, section, board, Overs/Unders, system)."""
+    grp = {"OVER": "Overs", "UNDER": "Unders"}.get(side)
+    if not grp:
+        return
+    try:
+        rank = float(rank) if rank is not None and not isinstance(rank, bool) else None
+    except (TypeError, ValueError):
+        rank = None
+    k = "\u241f".join((key[0], key[1], key[2], grp, key[3]))
+    row = {"name": p.get("name") or p.get("player") or "", "team": p.get("team") or "",
+           "opp": p.get("opp") or p.get("opponent") or "",
+           "market": p.get("market_label") or p.get("market") or p.get("category") or p.get("stat") or "",
+           "stat_key": p.get("stat_key") or p.get("stat") or p.get("market") or "",
+           "line": p.get("line"), "odds": p.get("odds"), "book": p.get("book") or "",
+           "start": p.get("tipoff") or p.get("game_start") or p.get("startTime") or p.get("commence_time") or "",
+           "result": _t3_result(p.get("result")), "actual": p.get("actual"), "_rank": rank, "_i": i, "_side": side}
+    boards.setdefault(k, {}).setdefault(date_str, []).append(row)
+
+
+def _t3_key_parts(k: str) -> dict:
+    g, sec, board, side, system = k.split("\u241f")
+    return {"group": g, "section": sec, "board": board, "side": side, "system": system}
+
+
+def _t3_top(rows: list) -> list:
+    rows = sorted(rows, key=lambda p: (p["_rank"] if p.get("_rank") is not None else 999, p["_i"]))
+    seen, top = set(), []
+    for p in rows:
+        nk = _t3_name(p.get("name"))
+        if nk in seen:
+            continue
+        seen.add(nk)
+        top.append(p)
+    return top[:_T3_TOP_CUT]
+
+
+def _t3_started(p, now_utc) -> bool:
+    s = p.get("start")
+    if not s:
+        return False
+    try:
+        from datetime import timezone as _tz
+        t = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=_tz.utc)
+        return now_utc >= t
+    except Exception:
+        return False
+
+
+def _t3_rank(boards: dict, n: int) -> dict:
+    """{group: [qualified categories, best ROI first]} for an N-leg parlay."""
+    found = []
+    for k, days in boards.items():
+        tickets = []
+        for d in sorted(days):
+            pr = [p for p in _t3_top(days[d]) if _t3_odds(p.get("odds")) is not None][:n]
+            if len(pr) < n or any(p.get("result") not in _T3_RESULTS for p in pr):
+                continue
+            live = [p for p in pr if p["result"] != "PUSH"]
+            if not live:
+                continue
+            dd = 1.0
+            for p in live:
+                dd *= _t3_dec(_t3_odds(p["odds"]))
+            win = all(p["result"] == "WIN" for p in live)
+            tickets.append((d, round(_T3_STAKE * (dd - 1) if win else -_T3_STAKE, 2), win,
+                            tuple(_t3_name(p.get("name")) for p in pr),
+                            sum(p["result"] == "WIN" for p in live), len(live)))
+        if tickets:
+            found.append((k, tuple(tickets)))
+    # Systems / boards with identical parlays are one category (e.g. "System A/B").
+    merged = {}
+    for k, tickets in found:
+        kp = _t3_key_parts(k)
+        sig = (kp["group"], kp["section"], kp["board"], kp["side"], tickets)
+        merged.setdefault(sig, []).append(k)
+    out = {}
+    for (g, sec, board, side, tickets), keys in merged.items():
+        n_p = len(tickets)
+        if n_p < _T3_MIN_PARLAYS:
+            continue
+        w = sum(t[2] for t in tickets)
+        net = round(sum(t[1] for t in tickets), 2)
+        lw = sum(t[4] for t in tickets)
+        lt = sum(t[5] for t in tickets)
+        systems = sorted({_t3_key_parts(x)["system"] for x in keys})
+        out.setdefault(g, []).append({
+            "keys": sorted(keys), "group": g, "section": sec, "board": board, "side": side,
+            "system": "/".join(s for s in systems if s),
+            "parlays": n_p, "wins": w, "losses": n_p - w, "net": net,
+            "roi": round(net / (_T3_STAKE * n_p) * 100, 1),
+            "leg_hit": round(lw / lt * 100, 1) if lt else None,
+            "first": tickets[0][0], "last": tickets[-1][0]})
+    for g in out:
+        out[g].sort(key=lambda c: (-c["roi"], -c["net"]))
+    return out
+
+
+def _t3_history(force: bool = False) -> dict:
+    """Ranked categories per size, cached for 20 minutes."""
+    with _T3_LOCK:
+        ent = _T3_CACHE.get("hist")
+        if ent and not force and _t3_time.time() - ent["ts"] < _T3_CACHE_TTL:
+            return ent
+        boards = _t3_history_boards()
+        ranked = {n: _t3_rank(boards, n) for n in _T3_SIZES}
+        # Leg results by (category key, date, play) for grading this record.
+        results = {}
+        for k, days in boards.items():
+            for d, rows in days.items():
+                for p in rows:
+                    if p.get("result"):
+                        results.setdefault(k, {}).setdefault(d, {})[_t3_gkey(p)] = (p["result"], p.get("actual"))
+        ent = {"ts": _t3_time.time(), "ranked": ranked, "results": results}
+        _T3_CACHE["hist"] = ent
+        return ent
+
+
+def _t3_leg_out(p, now_utc) -> dict:
+    o = _t3_odds(p.get("odds"))
+    return {"name": p.get("name"), "team": p.get("team"), "opp": p.get("opp"),
+            "market": p.get("market"), "side": p.get("_side"), "line": p.get("line"),
+            "odds": int(o) if o is not None else None, "book": p.get("book") or "",
+            "start": p.get("start") or "", "rank": int(p["_rank"]) if p.get("_rank") is not None else None,
+            "id": _t3_ident(p), "gk": _t3_gkey(p), "started": _t3_started(p, now_utc)}
+
+
+def _t3_select(ranked: list, today: dict, n: int, now_utc) -> list:
+    out, used = [], set()
+    for c in ranked:
+        pr, used_key = None, None
+        for k in c["keys"]:
+            rows = today.get(k)
+            if rows:
+                pr = [p for p in _t3_top(rows)
+                      if _t3_odds(p.get("odds")) is not None and not _t3_started(p, now_utc)][:n]
+                used_key = k
+                break
+        if not pr or len(pr) < n:
+            continue
+        ids = {_t3_ident(p) for p in pr}
+        if ids & used:
+            continue
+        used |= ids
+        dd = 1.0
+        for p in pr:
+            dd *= _t3_dec(_t3_odds(p["odds"]))
+        out.append({"key": used_key, "keys": c["keys"], "legs_n": n, "section": c["section"],
+                    "board": c["board"], "side": c["side"], "system": c["system"],
+                    "hist": {x: c[x] for x in ("parlays", "wins", "losses", "net", "roi", "leg_hit", "first", "last")},
+                    "legs": [_t3_leg_out(p, now_utc) for p in pr], "parlay_odds": _t3_amer(dd),
+                    "payout": round(_T3_STAKE * (dd - 1), 2)})
+        if len(out) == _T3_PER_SIZE:
+            break
+    return out
+
+
+def _t3_snap_read(date_str: str):
+    rows = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_T3_SNAP_CAT}",
+                     "side": "eq.ALL", "date": f"eq.{date_str}", "select": "date,detail"})
+    d = rows[0].get("detail") if rows else None
+    return d if isinstance(d, dict) else {}
+
+
+def _t3_build(capture: bool = True) -> dict:
+    """Today's Top 3 ROI parlays per size. Each size's saved parlays lock once
+    any of their games starts; until then the latest run replaces them."""
+    from datetime import timezone as _tz
+    now_utc = datetime.now(_tz.utc)
+    today = _t3_today()
+    hist = _t3_history()
+    tb = _t3_today_boards(today)
+    saved = _t3_snap_read(today) if capture else {}
+    saved_sizes = saved.get("sizes") or {}
+    groups, sizes_out = [], {}
+    for g in _T3_GROUPS:
+        sz = []
+        for n in _T3_SIZES:
+            sk = f"{g}|{n}"
+            ranked = (hist["ranked"].get(n) or {}).get(g) or []
+            prev = saved_sizes.get(sk)
+            locked = bool(prev) and any(_t3_started(l, now_utc) for par in prev for l in par.get("legs") or [])
+            if locked:
+                picks = prev
+                for par in picks:
+                    for l in par.get("legs") or []:
+                        l["started"] = _t3_started(l, now_utc)
+            else:
+                picks = _t3_select(ranked, tb, n, now_utc)
+            sizes_out[sk] = picks
+            sz.append({"legs": n, "qualified": len(ranked), "locked": locked, "picks": picks})
+        groups.append({"label": g, "sizes": sz})
+    if capture and any(sizes_out.values()) and sizes_out != saved_sizes:
+        ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": _T3_SNAP_CAT, "side": "ALL",
+                          "wins": 0, "losses": 0, "locked": False,
+                          "detail": {"sizes": sizes_out, "updated_at": now_utc.isoformat()}}])
+        print(f"[t3] {'saved' if ok else 'FAILED to save'} Top 3 ROI parlays for {today}")
+    return {"date": today, "stake": _T3_STAKE, "min_parlays": _T3_MIN_PARLAYS,
+            "groups": groups, "ranked_at": hist["ts"]}
+
+
+_T3_CAPTURE = {"last": 0.0, "running": False}
+_T3_CAPTURE_LOCK = _t3_th.Lock()
+
+
+def _t3_capture_bg():
+    """After a run saves its boards: refresh the saved Top 3 ROI parlays once
+    the saves have been quiet for a minute (one capture per run)."""
+    with _T3_CAPTURE_LOCK:
+        _T3_CAPTURE["last"] = _t3_time.time()
+        if _T3_CAPTURE["running"]:
+            return
+        _T3_CAPTURE["running"] = True
+
+    def _go():
+        try:
+            while _t3_time.time() - _T3_CAPTURE["last"] < 60:
+                _t3_time.sleep(10)
+            _t3_build(capture=True)
+        except Exception as exc:
+            print(f"[t3] capture after run failed: {exc!r}")
+        finally:
+            _T3_CAPTURE["running"] = False
+    _t3_th.Thread(target=_go, daemon=True).start()
+
+
+def _t3_record() -> dict:
+    """Saved Top 3 ROI parlays graded from the same plays' own category results."""
+    hist = _t3_history()
+    res = hist["results"]
+    snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_T3_SNAP_CAT}",
+                      "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
+    groups = {g: {"label": g, "sizes": {n: {"legs": n, "parlays": 0, "wins": 0, "losses": 0, "pushes": 0,
+                                             "pending": 0, "net": 0.0} for n in _T3_SIZES}, "days": []}
+              for g in _T3_GROUPS}
+    for s in snaps:
+        d = s.get("date")
+        sizes = (s.get("detail") or {}).get("sizes") or {}
+        day = {}
+        for sk, picks in sizes.items():
+            g, _, n = sk.rpartition("|")
+            if g not in groups:
+                continue
+            try:
+                n = int(n)
+            except ValueError:
+                continue
+            for par in picks or []:
+                legs, dd, lost, pend = [], 1.0, False, False
+                for l in par.get("legs") or []:
+                    got = None
+                    for k in [par.get("key")] + list(par.get("keys") or []):
+                        got = ((res.get(k) or {}).get(d) or {}).get(l.get("gk"))
+                        if got:
+                            break
+                    r = got[0] if got else None
+                    legs.append(dict(l, result=r or "PENDING", actual=got[1] if got else None))
+                    if r == "LOSS":
+                        lost = True
+                    elif r == "WIN":
+                        o = _t3_odds(l.get("odds"))
+                        dd *= _t3_dec(o) if o is not None else 1.0
+                    elif r != "PUSH":
+                        pend = True
+                if lost:
+                    out, net = "LOSS", -_T3_STAKE
+                elif pend:
+                    out, net = "PENDING", None
+                elif dd == 1.0:
+                    out, net = "PUSH", 0.0
+                else:
+                    out, net = "WIN", round(_T3_STAKE * (dd - 1), 2)
+                st = groups[g]["sizes"][n]
+                if out == "PENDING":
+                    st["pending"] += 1
+                elif out == "PUSH":
+                    st["pushes"] += 1
+                else:
+                    st["parlays"] += 1
+                    st["wins" if out == "WIN" else "losses"] += 1
+                    st["net"] += net
+                day.setdefault(g, []).append({"legs_n": n, "section": par.get("section"), "board": par.get("board"),
+                                              "side": par.get("side"), "system": par.get("system"),
+                                              "parlay_odds": par.get("parlay_odds"), "result": out, "net": net,
+                                              "legs": legs})
+        for g, pars in day.items():
+            pars.sort(key=lambda x: x["legs_n"])
+            groups[g]["days"].append({"date": d, "parlays": pars})
+    out = []
+    for g in _T3_GROUPS:
+        sz = []
+        for n in _T3_SIZES:
+            st = groups[g]["sizes"][n]
+            st["net"] = round(st["net"], 2)
+            st["roi"] = round(st["net"] / (_T3_STAKE * st["parlays"]) * 100, 1) if st["parlays"] else None
+            sz.append(st)
+        out.append({"label": g, "sizes": sz, "days": groups[g]["days"]})
+    return {"stake": _T3_STAKE, "groups": out}
+
+
+def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
+    from fastapi.responses import JSONResponse as _JR
+
+    @app_obj.get(prefix)
+    async def t3_today_plays():
+        try:
+            return _JR(await asyncio.to_thread(_t3_build, True))
+        except Exception as exc:
+            print(f"[t3] build failed: {exc!r}")
+            return _JR({"detail": "Top 3 ROI plays are unavailable right now. Please retry."}, status_code=503)
+
+    @app_obj.get(prefix + "/record")
+    async def t3_record():
+        try:
+            return _JR(await asyncio.to_thread(_t3_record))
+        except Exception as exc:
+            print(f"[t3] record failed: {exc!r}")
+            return _JR({"detail": "Top 3 ROI record is unavailable right now. Please retry."}, status_code=503)
+
+
+_T3_APP = "nfl_top3_roi"
+_T3_GROUPS = ("OLD model", "NEW model")
+_T3_NFL_SYSTEMS = (("OLD model", "nfl", "__official_detail__", "__official_picks__", "nfl_coach_track"),
+                   ("NEW model", "nfl_new", "__new_official_detail__", "__new_official_picks__",
+                    "nfl_new_coach_track"))
+_T3_NFL_SPECIAL = ("80-100% Locks", "Biggest Over Line Movement", "Biggest Under Line Movement",
+                   "Matchup Funnels", "ROI Focus", "Anytime TD (Over)")
+_T3_NFL_COACH = {"safest_bets": "Safest Bets", "coach_edge": "Coach Edge", "alt_line_edge": "Best Alt-Line Edge",
+                 "passing": "Passing", "rushing": "Rushing", "receiving": "Receiving", "defense": "Defense",
+                 "kicking": "Kicking", "td_scorers": "TD Scorers", "best_unders": "Best Unders",
+                 "app_hit_rate_100": "100% App Hit Rate", "coach_over_movement": "Over Line Movement",
+                 "coach_under_movement": "Under Line Movement", "hot_form": "Hot", "cold_form": "Cold",
+                 "double_cold_form": "Double Cold", "game_team_best": "Game / Team Best",
+                 "matchup_funnels": "Matchup Funnels", "rookie_plays": "Rookie Plays"}
+_T3_NFL_RECV = (("player_receptions", "Receptions"), ("player_reception_yds", "Rec Yds"))
+_T3_NFL_SCORES: dict = {}   # date -> {(name, market, side): board score}; past dates are final
+
+
+def _t3_nfl_official(boards, group, date_str, rows):
+    for i, p in enumerate(rows or []):
+        if not isinstance(p, dict):
+            continue
+        cat = p.get("category") or ""
+        if "Overflow" in cat or p.get("is_overflow") or p.get("pool"):
+            continue
+        side = str(p.get("side") or "").upper()
+        sec = ("Special boards" if cat in _T3_NFL_SPECIAL
+               else "Hot / Cold" if cat.startswith(("Hot ", "Cold ", "Double ")) else "Main Top 10")
+        board = f"{cat} ({side.title()})" if cat in ("80-100% Locks", "Matchup Funnels", "ROI Focus") else cat
+        _t3_add(boards, (group, sec, board, ""), date_str, p, p.get("rank"), i, side)
+
+
+def _t3_nfl_coach(boards, group, preset, date_str, rows, actuals):
+    for i, p in enumerate(rows or []):
+        if not isinstance(p, dict):
+            continue
+        side = str(p.get("side") or "").upper()
+        res = _t3_result(p.get("result"))
+        if res is None and actuals is not None:
+            a = actuals.get((_t3_name(p.get("player")), p.get("market") or p.get("source_market")))
+            try:
+                line = float(p.get("line") if p.get("line") is not None else 0.5)
+            except (TypeError, ValueError):
+                line = None
+            if a is not None and line is not None:
+                res = "PUSH" if a == line else ("WIN" if (a > line) == (side == "OVER") else "LOSS")
+        ml = p.get("market_label") or PROP_LABELS.get(p.get("market"), p.get("market") or "")
+        q = dict(p, name=p.get("player") or p.get("name"), result=res, market_label=ml)
+        title = _T3_NFL_COACH[preset]
+        _t3_add(boards, (group, "Edge Coach", title, ""), date_str, q, None, i, side)
+        _t3_add(boards, (group, "Edge Coach sub-categories", f"{title}: {ml} {side.title()}", ""),
+                date_str, q, None, i, side)
+
+
+def _t3_nfl_scores(date_str: str, snap=None) -> dict:
+    """Board score per receiving play, from the saved official pregame snapshot."""
+    if snap is None and date_str in _T3_NFL_SCORES:
+        return _T3_NFL_SCORES[date_str]
+    if snap is None:
+        rows = _t3_read({"app": "eq.nfl", "category": "eq.__official_picks__",
+                         "date": f"eq.{date_str}", "select": "date,detail"}, page=1)
+        snap = []
+        for r in rows:
+            if isinstance(r.get("detail"), list):
+                snap.extend(r["detail"])
+    out = {}
+    for p in snap:
+        if not isinstance(p, dict) or p.get("hcRow"):
+            continue
+        mk = p.get("market")
+        if mk not in dict(_T3_NFL_RECV):
+            continue
+        s = p.get("dispScore") if p.get("dispScore") is not None else p.get("score")
+        try:
+            s = float(s)
+        except (TypeError, ValueError):
+            continue
+        k = (_t3_name(p.get("name")), mk, str(p.get("pick") or "OVER").upper())
+        out[k] = max(out.get(k, -1e9), s)
+    if date_str < _t3_today():
+        _T3_NFL_SCORES[date_str] = out
+    return out
+
+
+def _t3_nfl_receiving(boards, date_str, rows, scores_fn):
+    """Receptions / Rec Yds every game day: the all-position board where it was
+    saved, otherwise the WR + TE + RB boards merged by the same board score."""
+    for mk, lab in _T3_NFL_RECV:
+        for side in ("Over", "Under"):
+            gen = [p for p in rows if isinstance(p, dict) and p.get("category") == f"{lab} ({side})"]
+            if gen:
+                ranked = [(p, p.get("rank")) for p in gen]
+            else:
+                pos = [p for p in rows if isinstance(p, dict) and p.get("category") in
+                       (f"WR {lab} ({side})", f"TE {lab} ({side})", f"RB {lab} ({side})")]
+                if not pos:
+                    continue
+                sc = scores_fn()
+                pos.sort(key=lambda p: (-sc.get((_t3_name(p.get("name")), mk, side.upper()), -1e9),
+                                        p.get("rank") or 99))
+                ranked = [(p, None) for p in pos]
+            for i, (p, rank) in enumerate(ranked):
+                _t3_add(boards, ("OLD model", "Main Top 10", f"{lab} ({side}) - all positions, every day", ""),
+                        date_str, p, rank, i, side.upper())
+
+
+def _t3_nfl_add_actuals(actuals, d, rows):
+    for p in rows:
+        if p.get("actual") is not None:
+            try:
+                actuals.setdefault(d, {})[(_t3_name(p.get("name")), p.get("market"))] = float(p["actual"])
+            except (TypeError, ValueError):
+                pass
+
+
+def _t3_history_boards() -> dict:
+    """OLD + NEW official records. NEW also uses its saved point-in-time
+    Historical Replay for game days the NEW system was never run live, so its
+    rankings have the same history as the approved backtest. (Ranking only:
+    the Top 3 ROI record itself is graded from live official results.)"""
+    boards: dict = {}
+    actuals: dict = {}      # real box-score stats per game day, any model
+    real_days = {}
+    for group, app_name, det_cat, _, _ in _T3_NFL_SYSTEMS:
+        real_days[group] = set()
+        for r in _t3_iter({"app": f"eq.{app_name}", "category": f"eq.{det_cat}",
+                           "select": "date,detail"}):
+            d = r.get("date")
+            det = [p for p in (r.get("detail") or []) if isinstance(p, dict)
+                   and _t3_result(p.get("result")) is not None]
+            real_days[group].add(d)
+            _t3_nfl_add_actuals(actuals, d, det)
+            _t3_nfl_official(boards, group, d, det)
+            if group == "OLD model":
+                _t3_nfl_receiving(boards, d, det, lambda d=d: _t3_nfl_scores(d))
+    for r in _t3_iter({"app": "eq.nfl_new", "category": "eq.__new_historical_replay__",
+                       "locked": "eq.true", "select": "date,detail"}, page=5):
+        d = r.get("date")
+        payload = r.get("detail") if isinstance(r.get("detail"), dict) else {}
+        det = [p for p in (payload.get("props") or []) if isinstance(p, dict)
+               and _t3_result(p.get("result")) is not None]
+        _t3_nfl_add_actuals(actuals, d, det)
+        if d not in real_days["NEW model"]:
+            _t3_nfl_official(boards, "NEW model", d, det)
+    for group, _, _, _, coach_app in _T3_NFL_SYSTEMS:
+        for preset in _T3_NFL_COACH:
+            live_days = set()
+            for r in _t3_iter({"app": f"eq.{coach_app}", "category": f"eq.{preset}",
+                               "select": "date,detail"}):
+                det = r.get("detail")
+                live_days.add(r.get("date"))
+                _t3_nfl_coach(boards, group, preset, r.get("date"),
+                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {})
+            if group != "NEW model":
+                continue
+            for r in _t3_iter({"app": "eq.nfl_new_coach_historical", "category": f"eq.{preset}",
+                               "select": "date,detail"}):
+                if r.get("date") in live_days:
+                    continue
+                det = r.get("detail")
+                _t3_nfl_coach(boards, group, preset, r.get("date"),
+                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {})
+    return boards
+
+
+def _t3_today_boards(today: str) -> dict:
+    boards: dict = {}
+    for group, app_name, _, snap_cat, coach_app in _T3_NFL_SYSTEMS:
+        snap = []
+        for r in _t3_read({"app": f"eq.{app_name}", "category": f"eq.{snap_cat}",
+                           "date": f"eq.{today}", "select": "date,detail"}, page=1):
+            if isinstance(r.get("detail"), list):
+                snap.extend(r["detail"])
+        if snap:
+            graded = _nfl_grade_date(today, snap, box_override={})
+            meta = {}
+            for p in snap:
+                if not isinstance(p, dict):
+                    continue
+                direction = str(p.get("pick") or "OVER").upper()
+                meta[(_t3_name(p.get("name")), p.get("market"), direction)] = {
+                    "game_start": p.get("game_start") or p.get("commence_time"),
+                    "book": p.get("over_book") if direction == "OVER" else p.get("under_book"),
+                    "opp": p.get("opp") or p.get("opponent")}
+            rows = []
+            for row in (graded.get("main") or []) + (graded.get("locks") or []):
+                m = meta.get((_t3_name(row.get("name")), row.get("market"),
+                              str(row.get("side") or "").upper())) or {}
+                rows.append(dict(row, result=None, game_start=m.get("game_start"),
+                                 book=row.get("book") or m.get("book") or "", opp=m.get("opp") or ""))
+            _t3_nfl_official(boards, group, today, rows)
+            if group == "OLD model":
+                sc = _t3_nfl_scores(today, snap)
+                _t3_nfl_receiving(boards, today, rows, lambda: sc)
+        for preset in _T3_NFL_COACH:
+            for r in _t3_read({"app": f"eq.{coach_app}", "category": f"eq.{preset}",
+                               "date": f"eq.{today}", "select": "date,detail"}):
+                det = r.get("detail")
+                if isinstance(det, list):
+                    _t3_nfl_coach(boards, group, preset, today,
+                                  [dict(p, result=None) for p in det if isinstance(p, dict)], None)
+    return {k: v.get(today) or [] for k, v in boards.items()}
+
+
+_T3_UI = r"""
+<style>
+#t3Ov{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
+#t3Ov.open{display:block}
+#t3Panel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.t3-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
+.t3-title{font-weight:800;font-size:1.1rem;color:#fff}
+.t3-close{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.t3-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
+.t3-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.t3-tab.on{background:#10b981;color:#04130d;border-color:#10b981}
+.t3-body{padding:14px 18px 22px}
+.t3-note{font-size:.76rem;color:#94a3b8;margin:0 0 12px;line-height:1.45}
+.t3-group{font-size:1rem;font-weight:800;color:#fbbf24;margin:16px 0 8px;letter-spacing:.02em}
+.t3-size{border:1px solid #1f2a44;border-radius:12px;margin:0 0 14px;background:#0f172a}
+.t3-size-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1f2a44;flex-wrap:wrap}
+.t3-size-h b{color:#34d399;font-size:.95rem}
+.t3-size-h span{font-size:.72rem;color:#94a3b8}
+.t3-lock{font-size:.68rem;color:#fbbf24;border:1px solid #92400e;border-radius:999px;padding:2px 8px}
+.t3-par{padding:10px 14px;border-bottom:1px solid #162036}
+.t3-par:last-child{border-bottom:none}
+.t3-cat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.t3-cat-n{font-weight:800;color:#fff;font-size:.9rem}
+.t3-cat-n small{color:#94a3b8;font-weight:600;font-size:.72rem;margin-left:6px}
+.t3-roi{font-weight:800;font-size:.9rem}
+.t3-pos{color:#34d399}.t3-neg{color:#f87171}
+.t3-hist{font-size:.72rem;color:#94a3b8;margin:3px 0 7px}
+.t3-legs{width:100%;border-collapse:collapse;font-size:.78rem}
+.t3-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}
+.t3-legs td.r{text-align:right;white-space:nowrap}
+.t3-legs .nm{font-weight:700;color:#e2e8f0}
+.t3-legs .sub{color:#94a3b8;font-size:.7rem}
+.t3-started{color:#fbbf24;font-size:.66rem;font-weight:700;margin-left:4px}
+.t3-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
+.t3-empty{font-size:.78rem;color:#64748b;padding:10px 14px}
+.t3-tbl{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:10px}
+.t3-tbl th,.t3-tbl td{padding:7px 8px;border-bottom:1px solid #1f2a44;text-align:left}
+.t3-tbl th{color:#818cf8;font-size:.66rem;text-transform:uppercase;letter-spacing:.08em}
+.t3-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
+.t3-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px}
+.t3-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
+.t3-WIN{background:#064e3b;color:#6ee7b7}.t3-LOSS{background:#7f1d1d;color:#fecaca}.t3-PUSH,.t3-PENDING{background:#334155;color:#e2e8f0}
+@media (max-width:600px){#t3Ov{padding:8px 4px}.t3-body{padding:10px}.t3-legs .bk{display:none}}
+</style>
+<div id="t3Ov" role="dialog" aria-modal="true" aria-labelledby="t3Title" onclick="if(event.target===this)closeT3Roi()">
+  <div id="t3Panel">
+    <div class="t3-bar"><span class="t3-title" id="t3Title">&#127942; Top 3 ROI Plays</span><button type="button" class="t3-close" onclick="closeT3Roi()" aria-label="Close">&#10005; Close</button></div>
+    <div class="t3-tabs" role="tablist">
+      <button type="button" class="t3-tab on" id="t3TabToday" role="tab" onclick="t3Show('today')">Today's Parlays</button>
+      <button type="button" class="t3-tab" id="t3TabRec" role="tab" onclick="t3Show('record')">Top 3 ROI Record</button>
+    </div>
+    <div class="t3-body" id="t3Body"></div>
+  </div>
+</div>
+<script>
+(function(){
+var T3={tab:'today',busy:false};
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(v){if(v==null)return '-';var n=Number(v);return (n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function odds(v){if(v==null||v==='')return '-';var n=Number(v);return n>0?'+'+n:String(n);}
+function pct(v){if(v==null)return '-';var n=Number(v);return (n>0?'+':'')+n.toFixed(1)+'%';}
+function cls(v){return Number(v)>=0?'t3-pos':'t3-neg';}
+function when(s){if(!s)return '';var d=new Date(String(s));if(isNaN(d))d=new Date(String(s)+'Z');if(isNaN(d))return '';return d.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});}
+function catName(p){return esc(p.board)+' <small>'+esc(p.section)+' &middot; '+esc(p.side)+(p.system?' &middot; System '+esc(p.system):'')+'</small>';}
+function legsTable(legs,graded){
+  return '<table class="t3-legs">'+legs.map(function(l){
+    var res=graded?'<td class="r"><span class="t3-res t3-'+esc(l.result)+'">'+esc(l.result)+'</span>'+(l.actual!=null?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td>':'';
+    return '<tr><td><div class="nm">'+esc(l.name)+(l.started&&!graded?'<span class="t3-started">STARTED</span>':'')+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+(l.start&&!graded?' &middot; '+esc(when(l.start)):'')+'</div></td>'+
+      '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
+      '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
+  }).join('')+'</table>';
+}
+function renderToday(d){
+  var h='<p class="t3-note">For each parlay size, the 3 categories with the best ROI from this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player, $'+esc(d.stake)+' per parlay; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ parlays qualify). Today\'s parlay = each category\'s top priced plays that have not started. No play repeats inside the same size. Saved pregame and frozen once a game starts.</p>';
+  (d.groups||[]).forEach(function(g){
+    if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
+    g.sizes.forEach(function(sz){
+      h+='<div class="t3-size"><div class="t3-size-h"><b>'+sz.legs+'-Leg Parlays</b><span>'+sz.qualified+' qualified categories'+(sz.locked?' &middot; <span class="t3-lock">LOCKED &middot; games started</span>':'')+'</span></div>';
+      if(!sz.picks.length){h+='<div class="t3-empty">'+(sz.qualified?'No qualified category has '+sz.legs+' priced, unstarted plays today.':'No category has '+esc(d.min_parlays)+'+ graded '+sz.legs+'-leg parlays saved yet.')+'</div></div>';return;}
+      sz.picks.forEach(function(p,i){
+        var hs=p.hist||{};
+        h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">#'+(i+1)+' '+catName(p)+'</span><span class="t3-roi '+cls(hs.roi)+'">ROI '+pct(hs.roi)+'</span></div>'+
+          '<div class="t3-hist">'+hs.wins+'-'+hs.losses+' in '+hs.parlays+' parlays &middot; net '+money(hs.net)+(hs.leg_hit!=null?' &middot; legs hit '+hs.leg_hit+'%':'')+' &middot; '+esc(hs.first)+' to '+esc(hs.last)+'</div>'+
+          legsTable(p.legs,false)+'<div class="t3-tot"><span>Parlay odds <b>'+esc(odds(p.parlay_odds))+'</b></span><span>Pays <b>'+money(p.payout)+'</b> on $'+esc(d.stake)+'</span></div></div>';
+      });
+      h+='</div>';
+    });
+  });
+  return h;
+}
+function renderRecord(d){
+  var h='<p class="t3-note">Every saved Top 3 ROI parlay, graded from the same plays\' results in their own categories. $'+esc(d.stake)+' per parlay. Pushed legs drop out of the parlay; pending parlays do not count.</p>';
+  (d.groups||[]).forEach(function(g){
+    if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
+    h+='<table class="t3-tbl"><thead><tr><th>Size</th><th>W-L</th><th>Push</th><th>Pending</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+
+      g.sizes.map(function(s){return '<tr><td>'+s.legs+'-Leg</td><td>'+s.wins+'-'+s.losses+'</td><td>'+s.pushes+'</td><td>'+s.pending+'</td><td class="'+cls(s.net)+'">'+money(s.net)+'</td><td class="'+(s.roi==null?'':cls(s.roi))+'">'+(s.roi==null?'-':pct(s.roi))+'</td></tr>';}).join('')+'</tbody></table>';
+    if(!g.days.length){h+='<div class="t3-empty">No saved Top 3 ROI parlays yet.</div>';return;}
+    g.days.forEach(function(day){
+      var net=0,w=0,l=0,p=0;day.parlays.forEach(function(x){if(x.result==='WIN')w++;else if(x.result==='LOSS')l++;else if(x.result==='PENDING')p++;if(x.net!=null)net+=x.net;});
+      h+='<details class="t3-day"><summary><span>'+esc(day.date)+'</span><span>'+w+'-'+l+(p?' &middot; '+p+' pending':'')+' &middot; <span class="'+cls(net)+'">'+money(net)+'</span></span></summary>';
+      day.parlays.forEach(function(x){
+        h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">'+x.legs_n+'-Leg &middot; '+catName(x)+'</span><span><span class="t3-res t3-'+esc(x.result)+'">'+esc(x.result)+'</span> '+(x.net!=null?'<span class="'+cls(x.net)+'">'+money(x.net)+'</span>':'')+'</span></div>'+
+          legsTable(x.legs||[],true)+'<div class="t3-tot"><span>Parlay odds <b>'+esc(odds(x.parlay_odds))+'</b></span></div></div>';
+      });
+      h+='</details>';
+    });
+  });
+  return h;
+}
+function load(){
+  var body=document.getElementById('t3Body');if(!body)return;
+  var tab=T3.tab;
+  body.innerHTML='<div class="t3-empty">Loading '+(tab==='today'?"today's Top 3 ROI parlays":'the Top 3 ROI record')+'... (first load reads every saved record, so it can take a minute)</div>';
+  fetch(tab==='today'?'/api/top3-roi':'/api/top3-roi/record',{credentials:'include',cache:'no-store'})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.detail||('HTTP '+r.status));return j;});})
+    .then(function(j){if(T3.tab!==tab)return;try{body.innerHTML=tab==='today'?renderToday(j):renderRecord(j);}catch(e){console.error(e);body.innerHTML='<div class="t3-empty">Could not display this view: '+esc(e.message)+'</div>';}})
+    .catch(function(e){if(T3.tab!==tab)return;body.innerHTML='<div class="t3-empty">'+esc(e.message||'Unavailable right now. Please retry.')+' <button type="button" class="t3-tab" onclick="t3Show(\''+tab+'\')">Retry</button></div>';});
+}
+window.t3Show=function(tab){T3.tab=tab;document.getElementById('t3TabToday').classList.toggle('on',tab==='today');document.getElementById('t3TabRec').classList.toggle('on',tab==='record');load();};
+window.openT3Roi=function(){var ov=document.getElementById('t3Ov');if(!ov)return;ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';t3Show(T3.tab);};
+window.closeT3Roi=function(){var ov=document.getElementById('t3Ov');if(ov)ov.classList.remove('open');document.body.style.overflow='';};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closeT3Roi();});
+})();
+</script>
+"""
+
+_t3_api_routes(app)
+HTML = HTML.replace("</body>", _T3_UI + "</body>", 1)
