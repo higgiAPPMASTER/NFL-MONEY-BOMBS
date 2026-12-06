@@ -19126,8 +19126,45 @@ def _t3_record(full: bool = False) -> dict:
     return {"stake": _T3_STAKE, "mode": "full" if full else "top", "groups": out}
 
 
+_T3_RESULTS_LOCK = _t3_th.Lock()
+
+
+def _t3_get_results(full: bool = False) -> dict:
+    """Explicit settlement only: never rebuild or replace frozen tickets."""
+    if not _T3_RESULTS_LOCK.acquire(blocking=False):
+        raise RuntimeError("Get Results is already running. Please wait, then retry.")
+    try:
+        warnings = []
+        for system in ("OLD", "NEW"):
+            for label, work in (
+                ("Main", lambda s=system: _nfl_update_track_ledger(_t3_today(), s)),
+                ("Coach", lambda s=system: _nfl_grade_coach_ledger(s)),
+            ):
+                try:
+                    work()
+                except Exception as exc:
+                    print(f"[t3] {system} {label} settlement failed: {exc!r}")
+                    warnings.append(system + " " + label + " results could not be fully updated. Retry Get Results.")
+        _t3_history(force=True)
+        result = _t3_record(full)
+        result["grading"] = {"warnings": warnings}
+        return result
+    finally:
+        _T3_RESULTS_LOCK.release()
+
+
 def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
     from fastapi.responses import JSONResponse as _JR
+
+    @app_obj.post(prefix + "/results")
+    async def t3_get_results(full: bool = False):
+        try:
+            return _JR(await asyncio.to_thread(_t3_get_results, full),
+                       headers={"Cache-Control": "no-store"})
+        except Exception as exc:
+            print(f"[t3] Get Results failed: {exc!r}")
+            return _JR({"detail": "Results could not be refreshed. Saved tickets are unchanged. Retry Get Results."},
+                       status_code=503)
 
     @app_obj.get(prefix)
     async def t3_today_plays():
@@ -19430,7 +19467,7 @@ _T3_UI = r"""
 </style>
 <div id="t3Ov" role="dialog" aria-modal="true" aria-labelledby="t3Title" onclick="if(event.target===this)closeT3Roi()">
   <div id="t3Panel">
-    <div class="t3-bar"><span class="t3-title" id="t3Title">&#127942; Top 3 ROI Plays</span><button type="button" class="t3-close" onclick="closeT3Roi()" aria-label="Close">&#10005; Close</button></div>
+    <div class="t3-bar"><span class="t3-title" id="t3Title">&#127942; Top 3 ROI Plays</span><button type="button" class="t3-tab" id="t3GetResults" onclick="t3GetResults()">Get Results</button><button type="button" class="t3-close" onclick="closeT3Roi()" aria-label="Close">&#10005; Close</button></div>
     <div class="t3-tabs" role="tablist" aria-label="Betting method">
       <button type="button" class="t3-tab t3-mode on" id="t3ModeTop" role="tab" onclick="t3Mode('top')">Top Picks</button>
       <button type="button" class="t3-tab t3-mode" id="t3ModeFull" role="tab" onclick="t3Mode('full')">Full Category Tickets</button>
@@ -19439,12 +19476,49 @@ _T3_UI = r"""
       <button type="button" class="t3-tab on" id="t3TabToday" role="tab" onclick="t3Show('today')">Today's Parlays</button>
       <button type="button" class="t3-tab" id="t3TabRec" role="tab" onclick="t3Show('record')">Top Picks Record</button>
     </div>
+    <div class="t3-tabs"><label>Amount per ticket ($) <input id="t3Stake" data-sport="nfl" type="number" min="0.01" step="0.01" value="500" inputmode="decimal" oninput="t3StakeChange()" style="width:110px;background:#111827;color:#fff;border:1px solid #475569;border-radius:6px;padding:7px"></label></div>
     <div class="t3-body" id="t3Body"></div>
   </div>
 </div>
 <script>
 (function(){
 var T3={tab:'today',mode:'top',busy:false};
+var T3_LAST=null,T3_STAKE_KEY='mpa_t3_stake_'+document.getElementById('t3Stake').getAttribute('data-sport');
+try{var storedStake=Number(localStorage.getItem(T3_STAKE_KEY));if(isFinite(storedStake)&&storedStake>=0.01)document.getElementById('t3Stake').value=storedStake;}catch(e){}
+function t3Stake(){var v=Number(document.getElementById('t3Stake').value);return isFinite(v)&&v>=0.01?v:500;}
+function t3ScaledView(d,tab){
+  T3_LAST={data:d,tab:tab,mode:T3.mode};
+  var ratio=t3Stake()/Number(d.stake||500);
+  function scale(v,k){
+    if(v==null)return v;
+    if(Array.isArray(v))return v.map(function(x){return scale(x,'');});
+    if(typeof v==='object'){var out={};Object.keys(v).forEach(function(key){out[key]=scale(v[key],key);});return out;}
+    return (k==='stake'||k==='net'||k==='payout')&&typeof v==='number'?v*ratio:v;
+  }
+  return scale(d,'');
+}
+function t3Totals(sizes,stake){
+  var t={bet:0,returned:0,pending:0,net:0};
+  (sizes||[]).forEach(function(s){
+    var settled=(s.wins||0)+(s.losses||0)+(s.pushes||0);
+    t.bet+=stake*(settled+(s.pending||0));
+    t.returned+=stake*settled+(Number(s.net)||0);
+    t.pending+=stake*(s.pending||0);t.net+=Number(s.net)||0;
+  });
+  return t;
+}
+function t3TotalBar(t,label){
+  return '<div class="t3-size"><div class="t3-size-h"><b>'+esc(label)+'</b></div><div class="t3-tot" style="flex-wrap:wrap;gap:14px;padding:12px"><span>Total Bet <b>'+money(t.bet)+'</b></span><span>Total Return <b>'+money(t.returned)+'</b></span><span>Pending Bet <b>'+money(t.pending)+'</b></span><span>Net Profit/Loss <b class="'+cls(t.net)+'">'+money(t.net)+'</b></span></div></div>';
+}
+window.t3StakeChange=function(){
+  var input=document.getElementById('t3Stake');
+  if(!input.value||!input.checkValidity())return;
+  try{localStorage.setItem(T3_STAKE_KEY,String(t3Stake()));}catch(e){}
+  if(!T3_LAST||T3_LAST.tab!==T3.tab||T3_LAST.mode!==T3.mode||RESULTS_BUSY)return;
+  var raw=T3_LAST.data;
+  var notes=((raw.grading||{}).warnings||[]).map(function(n){return '<p class="t3-note">'+esc(n)+'</p>';}).join('');
+  document.getElementById('t3Body').innerHTML=notes+(T3.tab==='today'?renderToday(raw):renderRecord(raw));
+};
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(v){if(v==null)return '-';var n=Number(v);return (n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
 function odds(v){if(v==null||v==='')return '-';var n=Number(v);return n>0?'+'+n:String(n);}
@@ -19484,6 +19558,7 @@ function renderFullToday(d){
   return h;
 }
 function renderToday(d){
+  d=t3ScaledView(d,'today');
   if(d.mode==='full')return renderFullToday(d);
   var h='<p class="t3-note">For each parlay size, the 3 categories with the best ROI from this app\'s own graded records (each day the category\'s top priced plays in its Top 10, one play per player, $'+esc(d.stake)+' per parlay; Overs and Unders never mixed; only categories with '+esc(d.min_parlays)+'+ parlays qualify). Today\'s parlay = each category\'s top priced plays that have not started. No play repeats inside the same size. Saved pregame and frozen once a game starts.</p>';
   (d.groups||[]).forEach(function(g){
@@ -19503,34 +19578,64 @@ function renderToday(d){
   return h;
 }
 function renderRecord(d){
+  d=t3ScaledView(d,'record');
   var full=d.mode==='full';
   var h=full?'<p class="t3-note">Every saved Full Category Ticket, graded from the same plays\' results in their own categories. $'+esc(d.stake)+' per ticket. Pushed legs drop out of the ticket; pending tickets do not count. Separate from the Top Picks record.</p>'
     :'<p class="t3-note">Every saved Top 3 ROI parlay, graded from the same plays\' results in their own categories. $'+esc(d.stake)+' per parlay. Pushed legs drop out of the parlay; pending parlays do not count.</p>';
+  var allSizes=[];(d.groups||[]).forEach(function(g){allSizes=allSizes.concat(g.sizes||[]);});
+  h+='<p class="t3-note">Total Bet includes all saved tickets, including pending bets. Total Return includes settled payouts and push refunds. Pending bets are not losses. Net Profit/Loss and ROI use decided results only. Amount changes are display-only and saved in this browser.</p>';
+  h+=t3TotalBar(t3Totals(allSizes,d.stake),(d.groups||[]).length>1?'All displayed models combined':'Record totals');
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
-    h+='<table class="t3-tbl"><thead><tr><th>Size</th><th>W-L</th><th>Push</th><th>Pending</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+
-      g.sizes.map(function(s){return '<tr><td>'+s.legs+'-Leg</td><td>'+s.wins+'-'+s.losses+'</td><td>'+s.pushes+'</td><td>'+s.pending+'</td><td class="'+cls(s.net)+'">'+money(s.net)+'</td><td class="'+(s.roi==null?'':cls(s.roi))+'">'+(s.roi==null?'-':pct(s.roi))+'</td></tr>';}).join('')+'</tbody></table>';
+    if((d.groups||[]).length>1)h+=t3TotalBar(t3Totals(g.sizes,d.stake),g.label+' totals');
+    h+='<div style="overflow-x:auto"><table class="t3-tbl"><thead><tr><th>Size</th><th>W-L</th><th>Push</th><th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+
+      g.sizes.map(function(s){var t=t3Totals([s],d.stake);return '<tr><td>'+s.legs+'-Leg</td><td>'+s.wins+'-'+s.losses+'</td><td>'+s.pushes+'</td><td>'+s.pending+'</td><td>'+money(t.bet)+'</td><td>'+money(t.returned)+'</td><td class="'+cls(s.net)+'">'+money(s.net)+'</td><td class="'+(s.roi==null?'':cls(s.roi))+'">'+(s.roi==null?'-':pct(s.roi))+'</td></tr>';}).join('')+'</tbody></table></div>';
     if(!g.days.length){h+='<div class="t3-empty">'+(full?'No saved Full Category Tickets yet.':'No saved Top 3 ROI parlays yet.')+'</div>';return;}
     g.days.forEach(function(day){
       var net=0,w=0,l=0,p=0;day.parlays.forEach(function(x){if(x.result==='WIN')w++;else if(x.result==='LOSS')l++;else if(x.result==='PENDING')p++;if(x.net!=null)net+=x.net;});
       h+='<details class="t3-day"><summary><span>'+esc(day.date)+'</span><span>'+w+'-'+l+(p?' &middot; '+p+' pending':'')+' &middot; <span class="'+cls(net)+'">'+money(net)+'</span></span></summary>';
       day.parlays.forEach(function(x){
         h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">'+x.legs_n+'-Leg &middot; '+(x.pos?esc(x.pos)+' &middot; ':'')+catName(x)+'</span><span><span class="t3-res t3-'+esc(x.result)+'">'+esc(x.result)+'</span> '+(x.net!=null?'<span class="'+cls(x.net)+'">'+money(x.net)+'</span>':'')+'</span></div>'+
-          legsTable(x.legs||[],true)+'<div class="t3-tot"><span>Parlay odds <b>'+esc(odds(x.parlay_odds))+'</b></span></div></div>';
+          legsTable(x.legs||[],true)+'<div class="t3-tot" style="flex-wrap:wrap;gap:10px"><span>Parlay odds <b>'+esc(odds(x.parlay_odds))+'</b></span><span>Bet <b>'+money(d.stake)+'</b></span><span>Return <b>'+(x.result==='PENDING'?'Pending':money(d.stake+(Number(x.net)||0)))+'</b></span></div></div>';
       });
       h+='</details>';
     });
   });
   return h;
 }
+var RESULTS_BUSY=false,LOAD_ID=0;
+window.t3GetResults=function(){
+  if(RESULTS_BUSY)return;
+  RESULTS_BUSY=true;
+  var button=document.getElementById('t3GetResults');
+  if(button){button.disabled=true;button.textContent='Getting results...';}
+  T3.tab='record';
+  document.getElementById('t3TabToday').classList.remove('on');
+  document.getElementById('t3TabRec').classList.add('on');
+  var mode=T3.mode,requestId=++LOAD_ID,body=document.getElementById('t3Body');
+  body.innerHTML='<div class="t3-empty">Getting final results for saved tickets... This can take a few minutes. Picks are not being rebuilt.</div>';
+  fetch('/api/top3-roi/results?full='+(mode==='full'?'true':'false'),{method:'POST',credentials:'include',cache:'no-store'})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.detail||('HTTP '+r.status));return j;});})
+    .then(function(j){
+      if(requestId!==LOAD_ID)return;
+      var pending=0;
+      (j.groups||[]).forEach(function(g){(g.sizes||[]).forEach(function(s){pending+=s.pending||0;});});
+      var notes=(j.grading||{}).warnings||[];
+      body.innerHTML='<p class="t3-note" role="status">Results refreshed. '+pending+' tickets remain pending. Unfinished games or unavailable final stats stay pending.</p>'+
+        notes.map(function(n){return '<p class="t3-note">'+esc(n)+'</p>';}).join('')+renderRecord(j);
+    })
+    .catch(function(e){if(requestId===LOAD_ID)body.innerHTML='<div class="t3-empty">'+esc(e.message||'Could not get results.')+' <button type="button" class="t3-tab" onclick="t3GetResults()">Retry Get Results</button></div>';})
+    .then(function(){RESULTS_BUSY=false;if(button){button.disabled=false;button.textContent='Get Results';}});
+};
 function load(){
   var body=document.getElementById('t3Body');if(!body)return;
+  var requestId=++LOAD_ID;
   var tab=T3.tab,mode=T3.mode,full=mode==='full';
   body.innerHTML='<div class="t3-empty">Loading '+(tab==='today'?(full?"today's Full Category Tickets":"today's Top 3 ROI parlays"):(full?'the Full Category Tickets record':'the Top 3 ROI record'))+'... (first load reads every saved record, so it can take a minute)</div>';
   fetch('/api/top3-roi'+(full?'/full':'')+(tab==='today'?'':'/record'),{credentials:'include',cache:'no-store'})
     .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.detail||('HTTP '+r.status));return j;});})
-    .then(function(j){if(T3.tab!==tab||T3.mode!==mode)return;try{body.innerHTML=tab==='today'?renderToday(j):renderRecord(j);}catch(e){console.error(e);body.innerHTML='<div class="t3-empty">Could not display this view: '+esc(e.message)+'</div>';}})
-    .catch(function(e){if(T3.tab!==tab||T3.mode!==mode)return;body.innerHTML='<div class="t3-empty">'+esc(e.message||'Unavailable right now. Please retry.')+' <button type="button" class="t3-tab" onclick="t3Show(\''+tab+'\')">Retry</button></div>';});
+    .then(function(j){if(requestId!==LOAD_ID||T3.tab!==tab||T3.mode!==mode)return;try{body.innerHTML=tab==='today'?renderToday(j):renderRecord(j);}catch(e){console.error(e);body.innerHTML='<div class="t3-empty">Could not display this view: '+esc(e.message)+'</div>';}})
+    .catch(function(e){if(requestId!==LOAD_ID||T3.tab!==tab||T3.mode!==mode)return;body.innerHTML='<div class="t3-empty">'+esc(e.message||'Unavailable right now. Please retry.')+' <button type="button" class="t3-tab" onclick="t3Show(\''+tab+'\')">Retry</button></div>';});
 }
 window.t3Show=function(tab){T3.tab=tab;document.getElementById('t3TabToday').classList.toggle('on',tab==='today');var rec=document.getElementById('t3TabRec');rec.classList.toggle('on',tab==='record');rec.textContent=T3.mode==='full'?'Full Category Record':'Top Picks Record';load();};
 window.t3Mode=function(mode){T3.mode=mode;document.getElementById('t3ModeTop').classList.toggle('on',mode==='top');document.getElementById('t3ModeFull').classList.toggle('on',mode==='full');t3Show(T3.tab);};
