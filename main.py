@@ -19546,8 +19546,8 @@ HTML = HTML.replace("</body>", _T3_UI + "</body>", 1)
 
 
 # ─── Building Bank Protocol (own record) ─────────────────────────────────────
-# Follows the MPA Consistent-Category Bank Plan report (app records through
-# Dec 4, 2026): a fixed core list of categories and ticket sizes. Single = the
+# NFL core list = OLD system only: every OLD category and ticket size (singles
+# to 5-leg) in profit in both halves of the season (records through Dec 3, 2026). Single = the
 # category's first priced play in its Top 10; N-leg = its #1..#N plays, all
 # priced (-1000 or longer) or the ticket is skipped that day. Stakes are a share
 # of the user's Monday bank, computed in the browser. Every bettable ticket
@@ -19555,15 +19555,36 @@ HTML = HTML.replace("</body>", _T3_UI + "</body>", 1)
 # every other record; it never changes picks, boards or rankings).
 _BP_SPORT = "NFL"
 _BP_CORE = [
-    ('NEW model', 'Main Top 10', 'RB Receptions (Over)', 'Overs', '', 1, 26, 0.731, 0.346),
+    # OLD system only: positive ROI in both halves of the season, singles to 5-leg
     ('OLD model', 'Edge Coach', 'Rookie Plays', 'Overs', '', 1, 21, 0.714, 0.57),
     ('OLD model', 'Main Top 10', 'WR Receptions (Over)', 'Overs', '', 1, 20, 0.75, 0.494),
+    ('OLD model', 'Edge Coach sub-categories', 'Over Line Movement: RB Total Yds Over', 'Overs', '', 1, 14, 0.786, 0.487),
+    ('OLD model', 'Edge Coach sub-categories', 'Under Line Movement: RB Total Yds Under', 'Unders', '', 1, 13, 0.769, 0.453),
+    ('OLD model', 'Edge Coach sub-categories', 'Coach Edge: Receptions Over', 'Overs', '', 1, 33, 0.545, 0.204),
+    ('OLD model', 'Edge Coach sub-categories', 'Coach Edge: Pass TDs Under', 'Unders', '', 1, 10, 0.8, 0.918),
+    ('OLD model', 'Edge Coach sub-categories', 'Double Cold: Receptions Under', 'Unders', '', 1, 12, 0.75, 0.267),
+    ('OLD model', 'Main Top 10', 'Receptions (Over)', 'Overs', '', 1, 19, 0.632, 0.279),
     ('OLD model', 'Main Top 10', 'INT Thrown (Over)', 'Overs', '', 1, 30, 0.6, 0.182),
-    ('OLD model', 'Edge Coach sub-categories', 'Receiving: Receptions Over', 'Overs', '', 1, 37, 0.541, 0.171),
-    ('NEW model', 'Main Top 10', 'TE Receptions (Over)', 'Overs', '', 2, 22, 0.455, 0.561),
-    ('NEW model', 'Main Top 10', 'RB Receptions (Over)', 'Overs', '', 2, 18, 0.444, 0.388),
-    ('NEW model', 'Edge Coach', 'Safest Bets', 'Unders', '', 2, 38, 0.632, 0.206),
-    ('NEW model', 'Edge Coach', 'Receiving', 'Overs', '', 3, 33, 0.242, 0.654),
+    ('OLD model', 'Main Top 10', 'Tackles+Ast (Over)', 'Overs', '', 1, 32, 0.625, 0.168),
+    ('OLD model', 'Hot / Cold', 'Hot Receptions', 'Overs', '', 2, 11, 0.636, 1.206),
+    ('OLD model', 'Hot / Cold', 'Hot Rec Yds', 'Overs', '', 2, 12, 0.5, 0.783),
+    ('OLD model', 'Hot / Cold', 'Double Cold Receptions', 'Unders', '', 2, 9, 0.556, 0.608),
+    ('OLD model', 'Edge Coach sub-categories', 'Kicking: FG Made Over', 'Overs', '', 2, 10, 0.6, 1.316),
+    ('OLD model', 'Main Top 10', 'Receptions (Over) - all positions, every day', 'Overs', '', 2, 39, 0.359, 0.254),
+    ('OLD model', 'Main Top 10', 'Receptions (Over)', 'Overs', '', 2, 19, 0.421, 0.497),
+    ('OLD model', 'Main Top 10', 'TE Receptions (Under)', 'Unders', '', 3, 10, 0.5, 1.671),
+    ('OLD model', 'Main Top 10', 'WR Receptions (Under)', 'Unders', '', 3, 17, 0.294, 0.596),
+    ('OLD model', 'Main Top 10', 'Receptions (Under) - all positions, every day', 'Unders', '', 3, 35, 0.257, 0.419),
+    ('OLD model', 'Main Top 10', 'Receptions (Over)', 'Overs', '', 3, 15, 0.267, 1.139),
+    ('OLD model', 'Hot / Cold', 'Cold Rec Yds', 'Unders', '', 3, 10, 0.3, 1.041),
+    ('OLD model', 'Main Top 10', 'Receptions (Under) - all positions, every day', 'Unders', '', 4, 35, 0.171, 0.771),
+    ('OLD model', 'Main Top 10', 'Receptions (Over)', 'Overs', '', 4, 14, 0.214, 2.029),
+    ('OLD model', 'Main Top 10', 'Receptions (Over) - all positions, every day', 'Overs', '', 4, 32, 0.125, 0.744),
+    ('OLD model', 'Main Top 10', 'Rec Yds (Over) - all positions, every day', 'Overs', '', 4, 34, 0.118, 0.549),
+    ('OLD model', 'Main Top 10', 'RB Rec Yds (Over)', 'Overs', '', 4, 8, 0.25, 2.332),
+    ('OLD model', 'Main Top 10', 'Receptions (Under) - all positions, every day', 'Unders', '', 5, 30, 0.167, 1.858),
+    ('OLD model', 'Main Top 10', 'WR Rec Yds (Under)', 'Unders', '', 5, 11, 0.182, 3.429),
+    ('OLD model', 'Main Top 10', 'Receptions (Over) - all positions, every day', 'Overs', '', 5, 26, 0.077, 0.877),
 ]
 _BP_CACHE: dict = {}
 _BP_LOCK = _t3_th.Lock()
@@ -19879,7 +19900,7 @@ _BP_UI = r"""
     </div>
     <div class="bp-body">
       <div id="bpToday">
-      <p class="bp-note">Tonight's bets from the Consistent-Category Bank Plan: only the core categories and ticket sizes in the report, built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-1000 or longer), or the ticket is skipped. Dollar amounts come from your bank below. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
+      <p class="bp-note">Tonight's bets from the OLD system only: every OLD category and ticket size (singles to 5-leg) that was in profit in both halves of the season (app records through Dec 3, 2026), built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-1000 or longer), or the ticket is skipped. Dollar amounts come from your bank below. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
       <div class="bp-ctl">
         <label>Monday's bank ($)<input type="number" id="bpMon" min="0" step="1" oninput="bpSave()"></label>
         <label>Current bank ($)<input type="number" id="bpCur" min="0" step="1" oninput="bpSave()"></label>
