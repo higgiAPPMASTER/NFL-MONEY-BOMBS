@@ -2193,6 +2193,86 @@ def _apply_nfl_injury_context(lines: list, roster_map: dict) -> None:
         line["injury_opportunity_factor"] = round(factor, 4)
         line["injury_opportunity_reasons"] = reasons
 
+def _nfl_inj_run_sync(factory, timeout=30):
+    """Run an async injury read from sync code (own thread + event loop)."""
+    import asyncio as _aio
+    import concurrent.futures as _cf
+    ex = _cf.ThreadPoolExecutor(max_workers=1)
+    try:
+        return ex.submit(lambda: _aio.run(factory())).result(timeout=timeout)
+    finally:
+        ex.shutdown(wait=False)
+
+
+def _nfl_inj_started(start):
+    """True only when a known start time has passed (unknown = not started)."""
+    from datetime import timezone as _tz
+    if not start:
+        return False
+    try:
+        t = datetime.fromisoformat(str(start).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=_tz.utc)
+        return datetime.now(_tz.utc) >= t
+    except (TypeError, ValueError):
+        return False
+
+
+_NFL_INJ_BLOCK_CACHE: dict = {}
+
+
+async def _nfl_injury_blocked(date_str):
+    """Normalized names of today's injured / not-playing players (ESPN roster status)."""
+    if str(date_str) < _nfl_today():
+        return set()
+    hit = _NFL_INJ_BLOCK_CACHE.get(date_str)
+    if hit and time.time() - hit[0] < 300:
+        return hit[1]
+    games = await get_espn_games(date_str)
+    roster_map = await get_espn_roster_map(games or [], date_str)
+    blocked = {k for k, v in (roster_map or {}).items()
+               if not v.get("eligible", True) or v.get("injury_excluded")}
+    _NFL_INJ_BLOCK_CACHE.clear()
+    _NFL_INJ_BLOCK_CACHE[date_str] = (time.time(), blocked)
+    return blocked
+
+
+def _nfl_injury_filter_result(result, blocked):
+    """Drop injured players' rows for games not yet kicked off (every board list)."""
+    if not isinstance(result, dict) or not blocked:
+        return result
+
+    def drop(r):
+        if not isinstance(r, dict) or not (r.get("name") or r.get("player")):
+            return False
+        if _norm(str(r.get("name") or r.get("player") or "")) not in blocked:
+            return False
+        return not _nfl_inj_started(r.get("game_start") or r.get("commence_time") or r.get("start"))
+
+    def clean(v, depth):
+        if isinstance(v, list):
+            return [x for x in v if not drop(x)]
+        if isinstance(v, dict) and depth < 3:
+            return {k: clean(x, depth + 1) for k, x in v.items()}
+        return v
+    out = dict(result)
+    for k, v in result.items():
+        if k not in ("games", "log", "game_predictions"):
+            out[k] = clean(v, 0)
+    return out
+
+
+def _nfl_injury_filter_sync(result, date_str):
+    if not isinstance(result, dict) or str(date_str) < _nfl_today():
+        return result
+    try:
+        blocked = _nfl_inj_run_sync(lambda: _nfl_injury_blocked(date_str))
+    except Exception as exc:
+        print(f"[nfl_injury] report unavailable for {date_str}: {exc}")
+        return result
+    return _nfl_injury_filter_result(result, blocked)
+
+
 async def get_espn_roster_map(espn_games: List[Dict], date_str: str) -> dict:
     """Return normalized player name -> current roster metadata for slate teams.
     Used only for current/future games in the active season; historical runs keep
@@ -2259,6 +2339,10 @@ async def get_espn_roster_map(espn_games: List[Dict], date_str: str) -> dict:
                         depth = depth_map.get(athlete_id) or {}
                         players[_norm(name)] = {
                             "team": team, "eligible": eligible,
+                            # User rule: injured / not-playing players never enter
+                            # today's picks (Out, IR, Doubtful, Questionable, etc.).
+                            "injury_excluded": injury_status in (
+                                "OUT", "DOUBTFUL", "QUESTIONABLE"),
                             "bucket": bucket,
                             "position": str(pos.get("abbreviation") or ""),
                             "name": name, "name_norm": _norm(name),
@@ -6381,6 +6465,11 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
             cached.setdefault("model_version", "NEW-v2-ewma-weather")
             cached = _new_sanitize_json(cached)
         cached = await _nfl_enrich_cached_response(cached, date_str, system)
+        if str(date_str) >= _nfl_today():
+            try:
+                cached = _nfl_injury_filter_result(cached, await _nfl_injury_blocked(date_str))
+            except Exception as _ie:
+                print(f"[nfl_injury] cached board check unavailable: {_ie}")
         await _nfl_capture_automatic_coach(cached, date_str, system)
         _schedule_alt_coach_warm(date_str, system)
         return cached
@@ -6610,7 +6699,7 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
         if ri:
             line["roster_team"] = ri.get("team", "")
             line["roster_position"] = ri.get("position", "")
-            if not ri.get("eligible", True):
+            if not ri.get("eligible", True) or ri.get("injury_excluded"):
                 continue
             if (line.get("market") == "player_rush_reception_yds"
                     and _nfl_position_group(ri.get("position")) != "RB"):
@@ -7266,7 +7355,7 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
         for source_line in batch:
             line = dict(source_line)
             info = roster_map.get(_norm(line.get("name", ""))) if roster_map else None
-            if info and not info.get("eligible", True):
+            if info and (not info.get("eligible", True) or info.get("injury_excluded")):
                 continue
             line.update({
                 "home_team": game.get("home_team", ""),
@@ -8105,7 +8194,7 @@ def _nfl_saved_response_file(date_str, scope, system):
     if scope == "week":
         def days():
             for ds in _nfl_week_dates(date_str):
-                yield _nfl_read_saved_board(ds, system) or {
+                yield _nfl_injury_filter_sync(_nfl_read_saved_board(ds, system), ds) or {
                     "date": ds, "picks": [], "all": [], "games": [],
                     "game_predictions": [], "td_picks": [],
                     "error": "No saved board for this date.",
@@ -8114,7 +8203,7 @@ def _nfl_saved_response_file(date_str, scope, system):
         if not (result.get("all") or result.get("picks") or result.get("games")):
             raise HTTPException(status_code=404, detail="No saved picks for this NFL week.")
     else:
-        result = _nfl_read_saved_board(date_str, system)
+        result = _nfl_injury_filter_sync(_nfl_read_saved_board(date_str, system), date_str)
         if not result:
             raise HTTPException(status_code=404, detail="No saved picks for this date.")
     result["system"] = system
@@ -19467,6 +19556,25 @@ def _t3_history_boards() -> dict:
 
 
 def _t3_today_boards(today: str) -> dict:
+    """Saved boards for today, minus players now on the injury report (unstarted games only)."""
+    boards = _t3_today_boards_raw(today)
+    if str(today) != _nfl_today():
+        return boards
+    try:
+        blocked = _nfl_inj_run_sync(lambda: _nfl_injury_blocked(str(today)))
+    except Exception as exc:
+        print(f"[t3] injury check unavailable for {today}: {exc}")
+        return boards
+    if not blocked:
+        return boards
+
+    def keep(r):
+        return (_norm(str(r.get("name") or "")) not in blocked
+                or _nfl_inj_started(r.get("start")))
+    return {k: [r for r in (v or []) if keep(r)] for k, v in boards.items()}
+
+
+def _t3_today_boards_raw(today: str) -> dict:
     boards: dict = {}
     for group, app_name, _, snap_cat, coach_app in _T3_NFL_SYSTEMS:
         snap = []
