@@ -21201,6 +21201,7 @@ _R30_UI = r"""
 .r30-table th,.r30-table td{text-align:right;padding:9px 8px;border-bottom:1px solid #243047}
 .r30-table th{color:#a5b4fc}.r30-table th:nth-child(2),.r30-table td:nth-child(2){text-align:left;white-space:normal;min-width:215px}
 .r30-table td small{display:block;color:#94a3b8;margin-top:4px}.r30-pos{color:#34d399}.r30-neg{color:#f87171}
+.r30-sort{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.r30-sort.on{color:#6ee7b7}
 .r30-category{border:0!important;background:none!important;padding:0!important;text-align:left;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .r30-detail{padding:12px;border:1px solid #334155;border-radius:8px;margin-bottom:15px}
 @media(max-width:600px){#r30Ov{padding:5px}.r30-head{padding:12px}.r30-controls{padding:10px 10px 0}#r30Body{padding:10px}}
@@ -21247,7 +21248,10 @@ function endpoint(){return '/api/top30-roi?mode='+MODE+'&size='+SIZE+'&month='+e
 function req(url,method){return fetch(url,{method:method||'GET',credentials:'include',cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.detail||('HTTP '+r.status));return j;});});}
 function wpct(w,l){w=Number(w)||0;l=Number(l)||0;return (w+l)?(w/(w+l)*100).toFixed(1)+'%':'-';}
 function summaryCells(c){return '<td>'+c.wins+'–'+c.losses+'</td><td><b>'+wpct(c.wins,c.losses)+'</b></td><td>'+c.pending+'</td><td>'+money(c.bet)+'</td><td>'+money(c.returned)+'</td><td>'+money(c.pending_bet)+'</td><td class="'+cls(c.net)+'">'+money(c.net)+'</td><td class="'+cls(c.roi)+'"><b>'+pct(c.roi)+'</b></td>';}
-function headers(first){return '<tr><th>'+first+'</th><th>Category / Side / System</th><th>W–L</th><th>Win %</th><th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Pending Bet</th><th>Net</th><th>ROI</th></tr>';}
+var R30SORT='roi';
+function r30WinRate(c){var d=(c.wins||0)+(c.losses||0);return d?c.wins/d:-1;}
+function sortTh(k,label){return '<th><button type="button" class="r30-sort'+(R30SORT===k?' on':'')+'" data-r30-sort="'+k+'" title="Sort by '+label+'">'+label+(R30SORT===k?' &#9660;':'')+'</button></th>';}
+function headers(first,sortable){return '<tr><th>'+first+'</th><th>Category / Side / System</th><th>W–L</th>'+(sortable?sortTh('win','Win %'):'<th>Win %</th>')+'<th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Pending Bet</th><th>Net</th>'+(sortable?sortTh('roi','ROI'):'<th>ROI</th>')+'</tr>';}
 function render(d){
   monthButtons('r30Months',d.months,MONTH,r30Month);
   var counts={1:'10 singles',2:'five 2-leg tickets: 1–2, 3–4, 5–6, 7–8, 9–10',3:'three 3-leg tickets: 1–3, 4–6, 7–9',4:'two 4-leg tickets: 1–4, 5–8',5:'two 5-leg tickets: 1–5, 6–10'};
@@ -21258,8 +21262,9 @@ function render(d){
   (d.groups||[]).forEach(function(g,gi){
     h+='<h3>'+esc(g.label)+' · '+(d.size===1?'Singles':d.size+' Legs')+'</h3><p class="r30-note">'+g.qualified+' qualified categories · '+g.below_minimum+' below the minimum · showing '+g.categories.length+' of up to 30. '+(g.label==='NEW model'?'Includes saved historical replay where no live NEW-model record exists; kept separate from OLD.':'')+'</p>';
     if(!g.categories.length){h+='<p class="r30-note">No categories have enough decided tickets for this ranking yet.</p>';return;}
-    h+='<div class="r30-scroll"><table class="r30-table"><thead>'+headers('Rank')+'</thead><tbody>';
-    g.categories.forEach(function(c,ci){h+='<tr><td>'+c.rank+'</td><td><button type="button" class="r30-category" data-r30-group="'+gi+'" data-r30-cat="'+ci+'">'+esc(c.board)+'</button><small>'+esc(c.section)+' · '+esc(c.side)+(c.system?' · System '+esc(c.system):'')+'</small><small>'+esc(c.first)+' to '+esc(c.last)+' · '+c.decided+' decided'+(c.skipped?' · '+c.skipped+' unpriced groups skipped':'')+'</small></td>'+summaryCells(c)+'</tr>';});
+    h+='<div class="r30-scroll"><table class="r30-table"><thead>'+headers('Rank',true)+'</thead><tbody>';
+    var order=g.categories.map(function(c,ci){return [c,ci];});if(R30SORT==='win')order.sort(function(a,b){return (r30WinRate(b[0])-r30WinRate(a[0]))||(b[0].wins-a[0].wins)||(a[0].rank-b[0].rank);});
+    order.forEach(function(x,oi){var c=x[0],ci=x[1];h+='<tr><td>'+(R30SORT==='win'?(oi+1)+'<small>ROI #'+c.rank+'</small>':c.rank)+'</td><td><button type="button" class="r30-category" data-r30-group="'+gi+'" data-r30-cat="'+ci+'">'+esc(c.board)+'</button><small>'+esc(c.section)+' · '+esc(c.side)+(c.system?' · System '+esc(c.system):'')+'</small><small>'+esc(c.first)+' to '+esc(c.last)+' · '+c.decided+' decided'+(c.skipped?' · '+c.skipped+' unpriced groups skipped':'')+'</small></td>'+summaryCells(c)+'</tr>';});
     h+='</tbody></table></div>';
   });
   el('r30Body').innerHTML=h;
@@ -21267,7 +21272,7 @@ function render(d){
 window.r30Amount=function(){if(!el('r30Stake').checkValidity())return;try{localStorage.setItem(STAKE_KEY,String(amount()));}catch(e){}if(LAST){render(LAST);if(FOCUS)showDetail(FOCUS);}};
 function showDetail(d){var h='<div class="r30-detail"><button type="button" onclick="r30CloseDetail()">Close daily breakdown</button><h3>'+esc(d.category.board)+' · '+esc(d.category.side)+'</h3><div class="r30-scroll"><table class="r30-table"><thead>'+headers('Date')+'</thead><tbody>';d.days.forEach(function(day){h+='<tr><td>'+esc(day.date)+'</td><td>'+day.tickets+' ticket'+(day.tickets===1?'':'s')+'</td>'+summaryCells(day)+'</tr>';});el('r30Detail').innerHTML=h+'</tbody></table></div></div>';}
 window.r30CloseDetail=function(){FOCUS=null;el('r30Detail').innerHTML='';};
-el('r30Body').addEventListener('click',function(e){var b=e.target.closest('[data-r30-cat]');if(!b||!LAST)return;var c=LAST.groups[Number(b.dataset.r30Group)].categories[Number(b.dataset.r30Cat)];if(!c)return;openRoiCat({keys:c.keys,size:SIZE,method:MODE,month:MONTH,stake:amount(),title:c.board,sub:(LAST.groups.length>1?LAST.groups[Number(b.dataset.r30Group)].label+' \u00b7 ':'')+c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
+el('r30Body').addEventListener('click',function(e){var s=e.target.closest('[data-r30-sort]');if(s){R30SORT=s.getAttribute('data-r30-sort');if(LAST){render(LAST);if(FOCUS)showDetail(FOCUS);}return;}var b=e.target.closest('[data-r30-cat]');if(!b||!LAST)return;var c=LAST.groups[Number(b.dataset.r30Group)].categories[Number(b.dataset.r30Cat)];if(!c)return;openRoiCat({keys:c.keys,size:SIZE,method:MODE,month:MONTH,stake:amount(),title:c.board,sub:(LAST.groups.length>1?LAST.groups[Number(b.dataset.r30Group)].label+' \u00b7 ':'')+c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
 window.r30Load=function(refresh,settle){
   if(SETTLING)return;
   var id=++SEQ,mode=MODE,size=SIZE,month=MONTH;
