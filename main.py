@@ -19773,6 +19773,7 @@ function odds(v){if(v==null||v==='')return '-';var n=Number(v);return n>0?'+'+n:
 function pct(v){if(v==null)return '-';var n=Number(v);return (n>0?'+':'')+n.toFixed(1)+'%';}
 function cls(v){return Number(v)>=0?'t3-pos':'t3-neg';}
 function when(s){if(!s)return '';var d=new Date(String(s));if(isNaN(d))d=new Date(String(s)+'Z');if(isNaN(d))return '';return d.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});}
+function wpct(w,l){w=Number(w)||0;l=Number(l)||0;return (w+l)?(w/(w+l)*100).toFixed(1)+'%':'-';}
 function catName(p,n){var t=esc(p.board)+' <small>'+esc(p.section)+' &middot; '+esc(p.side)+(p.system?' &middot; System '+esc(p.system):'')+'</small>';var k=(p.keys&&p.keys.length)?p.keys:(p.key?[p.key]:null);n=n||p.legs_n;if(!k||!n)return t;return '<button type="button" class="t3-catbtn" title="See every day for this category" data-rc="'+esc(JSON.stringify({keys:k,size:n,board:p.board,section:p.section,side:p.side,system:p.system||''}))+'">'+t+'</button>';}
 function legsTable(legs,graded){
   return '<table class="t3-legs">'+legs.map(function(l){
@@ -19794,7 +19795,7 @@ function renderFullToday(d){
       cats.forEach(function(c,i){
         var p=c.first,hs=p.hist||{},stake=Number(d.stake)*c.tickets.length;
         h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">#'+(i+1)+' '+catName(p)+'</span><span class="t3-roi '+cls(hs.roi)+'">ROI '+pct(hs.roi)+'</span></div>'+
-          '<div class="t3-hist">'+hs.wins+'-'+hs.losses+' in '+hs.parlays+' tickets &middot; net '+money(hs.net)+(hs.leg_hit!=null?' &middot; legs hit '+hs.leg_hit+'%':'')+' &middot; '+esc(hs.first)+' to '+esc(hs.last)+' &middot; today: '+c.tickets.length+' ticket'+(c.tickets.length===1?'':'s')+' ('+money(stake)+')</div>';
+          '<div class="t3-hist">'+hs.wins+'-'+hs.losses+' ('+wpct(hs.wins,hs.losses)+' win) in '+hs.parlays+' tickets &middot; net '+money(hs.net)+(hs.leg_hit!=null?' &middot; legs hit '+hs.leg_hit+'%':'')+' &middot; '+esc(hs.first)+' to '+esc(hs.last)+' &middot; today: '+c.tickets.length+' ticket'+(c.tickets.length===1?'':'s')+' ('+money(stake)+')</div>';
         c.tickets.forEach(function(t){
           h+='<div class="t3-tk"><div class="t3-tk-h"><b>'+esc(t.pos||'')+'</b><span>Odds '+esc(odds(t.parlay_odds))+' &middot; Pays '+money(t.payout)+' on $'+esc(d.stake)+'</span></div>'+legsTable(t.legs,false)+'</div>';
         });
@@ -19813,7 +19814,7 @@ function renderMonthlyToday(d){
       h+='<div class="t3-size"><div class="t3-size-h"><b>'+sz.legs+'-Leg · '+esc(monthName(d.month))+'</b><span>'+sz.qualified+' qualified categories</span></div>';
       if(!(sz.rankings||[]).length)h+='<div class="t3-empty">No category has '+esc(d.min_parlays)+'+ decided '+sz.legs+'-leg tickets in this month.</div>';
       (sz.rankings||[]).forEach(function(c,i){
-        h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">#'+(i+1)+' '+catName(c,sz.legs)+'</span><span class="t3-roi '+cls(c.roi)+'">ROI '+pct(c.roi)+'</span></div><div class="t3-hist">'+c.wins+'–'+c.losses+' · '+c.parlays+' decided tickets · net '+money(c.net)+' · '+esc(c.first)+' to '+esc(c.last)+'</div></div>';
+        h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">#'+(i+1)+' '+catName(c,sz.legs)+'</span><span class="t3-roi '+cls(c.roi)+'">ROI '+pct(c.roi)+'</span></div><div class="t3-hist">'+c.wins+'–'+c.losses+' ('+wpct(c.wins,c.losses)+' win) · '+c.parlays+' decided tickets · net '+money(c.net)+' · '+esc(c.first)+' to '+esc(c.last)+'</div></div>';
       });
       if((sz.picks||[]).length){
         h+='<details class="t3-par"><summary style="cursor:pointer">Today’s eligible '+(d.mode==='full'?'Full Category tickets':'Top Picks')+' — unsaved preview</summary>';
@@ -19841,7 +19842,7 @@ function renderToday(d){
       sz.picks.forEach(function(p,i){
         var hs=p.hist||{};
         h+='<div class="t3-par"><div class="t3-cat"><span class="t3-cat-n">#'+(i+1)+' '+catName(p)+'</span><span class="t3-roi '+cls(hs.roi)+'">ROI '+pct(hs.roi)+'</span></div>'+
-          '<div class="t3-hist">'+hs.wins+'-'+hs.losses+' in '+hs.parlays+' parlays &middot; net '+money(hs.net)+(hs.leg_hit!=null?' &middot; legs hit '+hs.leg_hit+'%':'')+' &middot; '+esc(hs.first)+' to '+esc(hs.last)+'</div>'+
+          '<div class="t3-hist">'+hs.wins+'-'+hs.losses+' ('+wpct(hs.wins,hs.losses)+' win) in '+hs.parlays+' parlays &middot; net '+money(hs.net)+(hs.leg_hit!=null?' &middot; legs hit '+hs.leg_hit+'%':'')+' &middot; '+esc(hs.first)+' to '+esc(hs.last)+'</div>'+
           legsTable(p.legs,false)+'<div class="t3-tot"><span>Parlay odds <b>'+esc(odds(p.parlay_odds))+'</b></span><span>Pays <b>'+money(p.payout)+'</b> on $'+esc(d.stake)+'</span></div></div>';
       });
       h+='</div>';
@@ -19862,8 +19863,8 @@ function renderRecord(d){
   (d.groups||[]).forEach(function(g){
     if((d.groups||[]).length>1)h+='<div class="t3-group">'+esc(g.label)+'</div>';
     if((d.groups||[]).length>1)h+=t3TotalBar(t3Totals(g.sizes,d.stake),g.label+' totals');
-    h+='<div style="overflow-x:auto"><table class="t3-tbl"><thead><tr><th>Size</th><th>W-L</th><th>Push</th><th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+
-      g.sizes.map(function(s){var t=t3Totals([s],d.stake);return '<tr><td>'+s.legs+'-Leg</td><td>'+s.wins+'-'+s.losses+'</td><td>'+s.pushes+'</td><td>'+s.pending+'</td><td>'+money(t.bet)+'</td><td>'+money(t.returned)+'</td><td class="'+cls(s.net)+'">'+money(s.net)+'</td><td class="'+(s.roi==null?'':cls(s.roi))+'">'+(s.roi==null?'-':pct(s.roi))+'</td></tr>';}).join('')+'</tbody></table></div>';
+    h+='<div style="overflow-x:auto"><table class="t3-tbl"><thead><tr><th>Size</th><th>W-L</th><th>Win %</th><th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+
+      g.sizes.map(function(s){var t=t3Totals([s],d.stake);return '<tr><td>'+s.legs+'-Leg</td><td>'+s.wins+'-'+s.losses+'</td><td><b>'+wpct(s.wins,s.losses)+'</b></td><td>'+s.pending+'</td><td>'+money(t.bet)+'</td><td>'+money(t.returned)+'</td><td class="'+cls(s.net)+'">'+money(s.net)+'</td><td class="'+(s.roi==null?'':cls(s.roi))+'">'+(s.roi==null?'-':pct(s.roi))+'</td></tr>';}).join('')+'</tbody></table></div>';
     if(!g.days.length){h+='<div class="t3-empty">'+(full?'No saved Full Category Tickets yet.':'No saved Top 3 ROI parlays yet.')+'</div>';return;}
     g.days.forEach(function(day){
       var net=0,w=0,l=0,p=0;day.parlays.forEach(function(x){if(x.result==='WIN')w++;else if(x.result==='LOSS')l++;else if(x.result==='PENDING')p++;if(x.net!=null)net+=x.net;});
@@ -21244,8 +21245,9 @@ function pct(n){return n==null?'—':(n>0?'+':'')+Number(n).toFixed(1)+'%';}
 function cls(n){return n==null?'':Number(n)>=0?'r30-pos':'r30-neg';}
 function endpoint(){return '/api/top30-roi?mode='+MODE+'&size='+SIZE+'&month='+encodeURIComponent(MONTH);}
 function req(url,method){return fetch(url,{method:method||'GET',credentials:'include',cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.detail||('HTTP '+r.status));return j;});});}
-function summaryCells(c){return '<td>'+c.wins+'–'+c.losses+'</td><td>'+c.pushes+'</td><td>'+c.pending+'</td><td>'+money(c.bet)+'</td><td>'+money(c.returned)+'</td><td>'+money(c.pending_bet)+'</td><td class="'+cls(c.net)+'">'+money(c.net)+'</td><td class="'+cls(c.roi)+'"><b>'+pct(c.roi)+'</b></td>';}
-function headers(first){return '<tr><th>'+first+'</th><th>Category / Side / System</th><th>W–L</th><th>Push</th><th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Pending Bet</th><th>Net</th><th>ROI</th></tr>';}
+function wpct(w,l){w=Number(w)||0;l=Number(l)||0;return (w+l)?(w/(w+l)*100).toFixed(1)+'%':'-';}
+function summaryCells(c){return '<td>'+c.wins+'–'+c.losses+'</td><td><b>'+wpct(c.wins,c.losses)+'</b></td><td>'+c.pending+'</td><td>'+money(c.bet)+'</td><td>'+money(c.returned)+'</td><td>'+money(c.pending_bet)+'</td><td class="'+cls(c.net)+'">'+money(c.net)+'</td><td class="'+cls(c.roi)+'"><b>'+pct(c.roi)+'</b></td>';}
+function headers(first){return '<tr><th>'+first+'</th><th>Category / Side / System</th><th>W–L</th><th>Win %</th><th>Pending</th><th>Total Bet</th><th>Total Return</th><th>Pending Bet</th><th>Net</th><th>ROI</th></tr>';}
 function render(d){
   monthButtons('r30Months',d.months,MONTH,r30Month);
   var counts={1:'10 singles',2:'five 2-leg tickets: 1–2, 3–4, 5–6, 7–8, 9–10',3:'three 3-leg tickets: 1–3, 4–6, 7–9',4:'two 4-leg tickets: 1–4, 5–8',5:'two 5-leg tickets: 1–5, 6–10'};
