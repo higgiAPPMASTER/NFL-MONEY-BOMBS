@@ -19778,7 +19778,7 @@ function catName(p,n){var t=esc(p.board)+' <small>'+esc(p.section)+' &middot; '+
 function legsTable(legs,graded){
   return '<table class="t3-legs">'+legs.map(function(l){
     var res=graded?'<td class="r"><span class="t3-res t3-'+esc(l.result)+'">'+esc(l.result)+'</span>'+(l.actual!=null?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td>':'';
-    return '<tr><td><div class="nm">'+esc(l.name)+(l.started&&!graded?'<span class="t3-started">STARTED</span>':'')+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+(l.start&&!graded?' &middot; '+esc(when(l.start)):'')+'</div></td>'+
+    return '<tr><td><div class="nm">'+mpaPlBtn(l)+(l.started&&!graded?'<span class="t3-started">STARTED</span>':'')+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+(l.start&&!graded?' &middot; '+esc(when(l.start)):'')+'</div></td>'+
       '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
   }).join('')+'</table>';
@@ -21116,7 +21116,7 @@ function posText(t,s){
 function dayStats(tks){var a={w:0,l:0,p:0,pe:0,net:0};tks.forEach(function(t){if(t.result==='WIN')a.w++;else if(t.result==='LOSS')a.l++;else if(t.result==='PUSH')a.p++;else a.pe++;var v=net(t);if(v!=null)a.net+=v;});return a;}
 function legsTable(legs){
   return '<table class="rc-legs">'+(legs||[]).map(function(l){
-    return '<tr><td><div class="nm">'+(l.rank!=null?'#'+esc(l.rank)+' ':'')+esc(l.name)+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'+
+    return '<tr><td><div class="nm">'+(l.rank!=null?'#'+esc(l.rank)+' ':'')+mpaPlBtn(l)+'</div><div class="sub">'+esc(l.team||'')+(l.opp?' vs '+esc(l.opp):'')+'</div></td>'+
       '<td>'+esc(l.market)+' <b>'+esc(String(l.side||'').charAt(0))+' '+esc(l.line)+'</b></td>'+
       '<td class="r">'+esc(odds(l.odds))+'<div class="sub bk">'+esc(l.book||'')+'</div></td>'+
       '<td class="r"><span class="rc-res rc-'+esc(l.result||'PENDING')+'">'+esc(l.result||'PENDING')+'</span>'+(l.actual!=null&&l.actual!==''?'<div class="sub">actual '+esc(l.actual)+'</div>':'')+'</td></tr>';
@@ -21294,6 +21294,71 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('r30Ov')
 HTML = HTML.replace('<button type="button" role="menuitem" class="nfl-menu-item" style="--c:#10b981"', '<button type="button" role="menuitem" class="nfl-menu-item" style="--c:#38bdf8" onclick="_nflNavGo(openRoi30)">Top 30 ROI Categories</button>' + '\n' + '<button type="button" role="menuitem" class="nfl-menu-item" style="--c:#10b981"', 1)
 HTML = HTML.replace("</body>", _R30_UI + "</body>", 1)
 HTML = HTML.replace("</body>", _RC_UI + "</body>", 1)
+_PLC_UI = r"""
+<style>
+.mpa-pl-btn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted rgba(148,163,184,.7);text-underline-offset:3px}
+.mpa-pl-btn:hover{color:#38bdf8}
+#ladderOverlay,#nhlLadOv,#nflLadOv{z-index:10200!important}
+#mpaPlOv{position:fixed;inset:0;z-index:10210;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#mpaPlOv .hd{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #1f2a44}
+#mpaPlOv .hd b{font-size:1.02rem;color:#fff}#mpaPlOv .hd small{display:block;color:#94a3b8;font-size:.76rem;margin-top:3px}
+#mpaPlOv .x{background:none;border:0;color:#94a3b8;font-size:1.4rem;cursor:pointer;line-height:1}
+#mpaPlOv .bd{padding:12px 16px 16px;font-size:.84rem}
+#mpaPlOv .rw{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f2a44}
+#mpaPlOv .rw span{color:#94a3b8}#mpaPlOv .nt{color:#94a3b8;font-size:.74rem;margin-top:10px;line-height:1.45}
+</style>
+<script>
+(function(){
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function norm(s){
+  s=String(s||'');try{s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(x){}
+  return s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\b(jr|sr|ii|iii|iv|v)\b/g,' ').replace(/\s+/g,' ').trim();
+}
+window.mpaPlNorm=norm;
+window.mpaPlBtn=function(l){
+  var info={n:l.name,t:l.team||'',o:l.opp||'',m:l.market||'',s:l.side||'',l:l.line,od:l.odds,b:l.book||'',r:l.result||'',a:l.actual};
+  return '<button type="button" class="mpa-pl-btn" title="Open player card" data-mpapl="'+e(JSON.stringify(info))+'">'+e(l.name)+'</button>';
+};
+function closeFb(){var o=document.getElementById('mpaPlOv');if(o)o.remove();}
+window.mpaPlClose=closeFb;
+function fallback(i){
+  closeFb();
+  var od=i.od==null||i.od===''?'':(Number(i.od)>0?'+'+Number(i.od):String(i.od));
+  var rows=[['Market',i.m],['Play',(i.s?String(i.s).toUpperCase()+' ':'')+(i.l==null?'':i.l)],['Odds',od?(od+(i.b?' · '+i.b:'')):'No saved price']];
+  if(i.r&&i.r!=='PENDING')rows.push(['Result',i.r+(i.a!=null?' (actual '+i.a+')':'')]);
+  var ov=document.createElement('div');ov.id='mpaPlOv';
+  ov.onclick=function(ev){if(ev.target===ov)closeFb();};
+  ov.innerHTML='<div class="box"><div class="hd"><div><b>'+e(i.n)+'</b><small>'+e(i.t)+(i.o?' vs '+e(i.o):'')+'</small></div><button type="button" class="x" onclick="mpaPlClose()">&times;</button></div>'
+    +'<div class="bd">'+rows.map(function(r){return '<div class="rw"><span>'+e(r[0])+'</span><b>'+e(r[1])+'</b></div>';}).join('')
+    +'<div class="nt">This player is not on the slate currently loaded in the app. Load or run that date to open the full player card.</div></div></div>';
+  document.body.appendChild(ov);
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('.mpa-pl-btn'):null;if(!b)return;
+  ev.preventDefault();ev.stopPropagation();
+  var i;try{i=JSON.parse(b.getAttribute('data-mpapl')||'{}');}catch(x){return;}
+  var ok=false;try{ok=window.mpaPlOpen(i);}catch(x){console.error('player card failed',x);ok=false;}
+  if(!ok)fallback(i);
+},true);
+})();
+</script>
+<script>
+window.mpaPlOpen=function(i){
+  var rows=window.__NFL_PLAYS__||[];
+  var want=mpaPlNorm(i.n),m=String(i.m||'').toLowerCase(),best=null,any=null;
+  rows.forEach(function(p){
+    if(!p||mpaPlNorm(p.name)!==want)return;
+    if(!any)any=p;
+    if(!best&&m&&[p.mkt,p.label,p.market].some(function(x){return String(x||'').toLowerCase()===m;}))best=p;
+  });
+  var p=best||any;if(!p||typeof openNflLadder!=='function'||typeof _ladKey!=='function')return false;
+  var key=_ladKey(p);window.__NFLLAD__=window.__NFLLAD__||{};window.__NFLLAD__[key]=p;
+  openNflLadder(key);return true;
+};
+</script>
+"""
+HTML = HTML.replace("</body>", _PLC_UI + "</body>", 1)
 
 
 # ─── Consensus Plays (own record) ───────────────────────────────────────────
