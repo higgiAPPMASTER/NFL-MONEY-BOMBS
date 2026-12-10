@@ -22461,7 +22461,10 @@ def _r30_ticket(plays, date_str, start):
                       for p, o, r in zip(plays, odds, results))
     return {"date": date_str, "position": start + 1, "legs": len(plays),
             "result": result, "net": net, "returned": returned,
-            "_signature": signature}
+            # Compact identity (hash) instead of a per-leg tuple: the rankings
+            # only compare signatures, and the tuples were the largest share of
+            # memory on the low-memory host.
+            "_signature": hash(signature)}
 
 
 def _r30_summary(tickets):
@@ -22548,12 +22551,21 @@ def _r30_build(force=False, month="", dow="", slate=""):
         cached = _R30_CACHE.get(key)
         if cached and not force and cached["as_of"] == date_str and now-cached["ts"] < _T3_CACHE_TTL:
             return cached
-        boards = _r30_boards_today(date_str)
-        _rc_keep(boards, date_str)
+        if force:
+            with _RC_LOCK:
+                _RC_STATE.clear()
+        # Reuse the shared all-time boards (never hold two copies at once).
+        boards = _rc_boards()
         months = _roi_month_options(d for days in boards.values() for d in days)
         boards = _roi_filter_boards(boards, month, dow, slate)
-        reports = {mode: {str(n): _r30_report(boards, n, mode == "full", _roi_min_tickets(month, dow))
-                          for n in _R30_SIZES} for mode in ("top", "full")}
+        reports = {}
+        for mode in ("top", "full"):
+            reports[mode] = {}
+            for n in _R30_SIZES:
+                reports[mode][str(n)] = _r30_report(boards, n, mode == "full",
+                                                    _roi_min_tickets(month, dow))
+                gc.collect()
+        boards = None
         payload = {"ts": now, "as_of": date_str, "stake": _T3_STAKE,
                    "min_tickets": _roi_min_tickets(month, dow), "reports": reports,
                    "month": month, "dow": dow, "slate": slate, "months": months}
@@ -22820,6 +22832,7 @@ def _rc_boards():
         if (st.get("boards") is not None and st.get("as_of") == date_str
                 and _t3_time.time() - st.get("ts", 0) < _RC_TTL):
             return st["boards"]
+        _RC_STATE.clear()   # release the stale copy before building a new one
         boards = _r30_boards_today(date_str)
         _rc_keep(boards, date_str)
         return boards
