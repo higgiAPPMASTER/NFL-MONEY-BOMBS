@@ -9851,7 +9851,7 @@ def _nfl_coach_funnel_score(row):
         return float(row.get("model_probability") or 0)
 
 
-def _nfl_coach_hist_select(candidates, category, alternate=False):
+def _nfl_coach_hist_select(candidates, category, alternate=False, limit=10):
     if category in _NFL_COACH_HC_CATS:
         # Hot/Cold/Double Cold: every form play qualifies, edge or not; ranked
         # by form strength, one per player, one per team/market/side, Top 10.
@@ -9867,7 +9867,8 @@ def _nfl_coach_hist_select(candidates, category, alternate=False):
                 continue
             seen_players.add(player_key)
             unique.append(row)
-        return _nfl_coach_one_per_team_market(unique)[:10]
+        unique = _nfl_coach_one_per_team_market(unique)
+        return unique[:limit] if limit else unique
     candidates = [row for row in candidates if not row.get("hc_only")]
     if category == "game_team_best":
         # Best play per game and per team: every team's strongest positive
@@ -9908,7 +9909,8 @@ def _nfl_coach_hist_select(candidates, category, alternate=False):
                 continue
             seen_players.add(player_key)
             unique.append(row)
-        return _nfl_coach_one_per_team_market(unique)[:10]
+        unique = _nfl_coach_one_per_team_market(unique)
+        return unique[:limit] if limit else unique
     if category == "app_hit_rate_100":
         rows = [
             dict(row) for row in candidates
@@ -9982,8 +9984,7 @@ def _nfl_coach_hist_select(candidates, category, alternate=False):
         seen_players.add(player_key)
         unique.append(row)
     unique = _nfl_coach_one_per_team_market(unique)
-    limit = 10
-    return unique[:limit]
+    return unique[:limit] if limit else unique
 
 def _nfl_coach_game_key(team, opponent):
     values = sorted([
@@ -10245,6 +10246,75 @@ def _nfl_coach_summary(rows):
     return totals
 
 
+_NFL_COACH_ALL_SUFFIX = "_all"
+_NFL_COACH_MARKETS_CAT = "market_top10"
+
+
+def _nfl_coach_market_lists(candidates):
+    """Every play the Markets dropdown generator would rank, per market:
+    positive Coach Edge, standard lines, odds -1000 or better, one play per
+    player within the market, one per team/market/side. No Top 10 cap."""
+    pool = [dict(r) for r in candidates or []
+            if not r.get("hc_only") and not r.get("alternate")
+            and float(r.get("coach_edge") or 0) > 0
+            and float(r.get("odds") or 0) >= -1000]
+    by_market = {}
+    for r in pool:
+        label = str(r.get("market_label") or "").strip() or PROP_LABELS.get(r.get("market"), "")
+        label = PROP_LABELS.get(label, label)
+        if label:
+            r["market_label"] = label
+            by_market.setdefault(label, []).append(r)
+    out = []
+    for label in sorted(by_market):
+        rows = sorted(by_market[label], key=lambda x: (-float(x.get("coach_edge") or 0),
+                                                       -float(x.get("model_probability") or 0),
+                                                       str(x.get("player") or "")))
+        unique, seen = [], set()
+        for r in rows:
+            key = str(r.get("player") or "").strip().lower()
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            unique.append(r)
+        for rank, r in enumerate(_nfl_coach_one_per_team_market(unique), 1):
+            r["market_rank"] = rank
+            out.append(r)
+    return out
+
+
+def _nfl_coach_save_all(date_str, category, rows, system="OLD", captured_at=None):
+    """Bank EVERY qualifying play for one preset (no Top 10 cap) in its own
+    ledger app. The Coach record keeps its Top 10; this list only feeds the
+    ROI category reports. Same pregame rule: never written after a kickoff."""
+    try:
+        captured_at = captured_at or datetime.now(timezone.utc)
+        frozen, kickoffs = [], []
+        for raw in rows or []:
+            kickoff = _nfl_coach_kickoff(raw.get("game_start"))
+            if not kickoff or kickoff <= captured_at:
+                return "not_pregame"
+            kickoffs.append(kickoff)
+            frozen.append({**dict(raw), "captured_at": captured_at.isoformat(),
+                           "result": "PENDING", "actual": None, "units": None})
+        if not frozen:
+            return "empty"
+        deadline = min(kickoffs).isoformat()
+        for row in frozen:
+            row["snapshot_deadline"] = deadline
+        cfg = _nfl_store_config(system)
+        return _nfl_sb_save_latest_unlocked(
+            "mpa_track_ledger", {
+                "app": cfg["coach"] + _NFL_COACH_ALL_SUFFIX, "date": date_str,
+                "category": category, "side": "ALL",
+                "wins": 0, "losses": 0, "locked": False,
+                "locked_at": deadline, "detail": frozen,
+            }, captured_at.isoformat())
+    except Exception as exc:
+        print(f"[nfl_coach_track] all-plays save failed {date_str} {category}: {exc}")
+        return "error"
+
+
 def _nfl_auto_capture_coach_categories(
         date_str: str, result: dict, system: str = "OLD") -> dict:
     """Bank every existing standard preset independently of main-slate capture."""
@@ -10303,6 +10373,12 @@ def _nfl_auto_capture_coach_categories(
                 "wins": 0, "losses": 0, "locked": False,
                 "locked_at": deadline, "detail": frozen,
             }, captured_at.isoformat())
+        _nfl_coach_save_all(date_str, category,
+                            _nfl_coach_hist_select(candidates, category, limit=None),
+                            system, captured_at)
+    market_status = _nfl_coach_save_all(
+        date_str, _NFL_COACH_MARKETS_CAT, _nfl_coach_market_lists(candidates), system)
+    print(f"[nfl_coach_track] markets dropdown lists {date_str} {system}: {market_status}")
     print("[nfl_coach_track] automatic preset capture "
           f"{date_str} {system}: {statuses}")
     return statuses
@@ -10374,6 +10450,11 @@ def _nfl_auto_capture_alt_coach(
         }, generated_at.isoformat())
     print("[nfl_coach_track] cached alternate preset capture "
           f"{date_str} {system}: {status} ({len(frozen)} plays)")
+    if status in ("saved", "updated"):
+        _nfl_coach_save_all(date_str, "alt_line_edge",
+                            _nfl_coach_hist_select(eligible, "alt_line_edge",
+                                                   alternate=True, limit=None),
+                            system, generated_at)
     return status
 
 def _nfl_official_capture_allowed(date_str: str, result: dict) -> bool:
@@ -12034,7 +12115,7 @@ def _nfl_coach_capture_identity(row):
     except (TypeError, ValueError):
         return None
 
-def _nfl_coach_canonical_capture(date_str, category, filters=None, system: str = "OLD"):
+def _nfl_coach_canonical_capture(date_str, category, filters=None, system: str = "OLD", limit=10):
     """Rebuild the complete current preset from server-owned cached picks."""
     if category == "alt_line_edge":
         source = _alt_coach_cache_get(
@@ -12045,18 +12126,28 @@ def _nfl_coach_canonical_capture(date_str, category, filters=None, system: str =
                  if isinstance(source, dict) else [])
         candidates = _nfl_coach_filter_candidates(
             _nfl_coach_tracking_candidates(picks), filters)
-        return _nfl_coach_hist_select(candidates, category, alternate=True)
+        return _nfl_coach_hist_select(candidates, category, alternate=True, limit=limit)
     source = _new_cache_get(date_str) if str(system).upper() == "NEW" else _cache_get(date_str)
     picks = ((source.get("coach_candidates") or source.get("all")
               or source.get("picks") or [])
              if isinstance(source, dict) else [])
     candidates = _nfl_coach_filter_candidates(
         _nfl_coach_tracking_candidates(picks), filters)
-    return _nfl_coach_hist_select(candidates, category)
+    return _nfl_coach_hist_select(candidates, category, limit=limit)
 
 def _nfl_grade_coach_ledger(system: str = "OLD"):
     cfg = _nfl_store_config(system)
-    for saved in _nfl_coach_ledger_rows(cfg["coach"]):
+    for coach_app in (cfg["coach"], cfg["coach"] + _NFL_COACH_ALL_SUFFIX):
+        _nfl_grade_coach_app(coach_app)
+
+
+def _nfl_grade_coach_app(coach_app):
+    # Only unlocked snapshots need grading; reading just those keeps the season
+    # under the 1000-row read limit.
+    rows = _nfl_sb_get("mpa_track_ledger", {"app": f"eq.{coach_app}", "side": "eq.ALL",
+                       "locked": "eq.false", "select": "date,category,detail,locked",
+                       "limit": "1000"}) or []
+    for saved in rows:
         if saved.get("locked") or not isinstance(saved.get("detail"), list):
             continue
         try:
@@ -12076,14 +12167,14 @@ def _nfl_grade_coach_ledger(system: str = "OLD"):
                     "wins": counted["wins"],
                     "losses": counted["losses"],
                 }
-                if _nfl_sb_lock_coach_cas(current, graded, summary, cfg["coach"]):
+                if _nfl_sb_lock_coach_cas(current, graded, summary, coach_app):
                     break
                 if attempt:
                     print("[nfl_coach_track] CAS retry lost for "
                           f"{current['date']} {current['category']}")
                     break
                 latest = _nfl_sb_get("mpa_track_ledger", {
-                    "app": f"eq.{cfg['coach']}",
+                    "app": f"eq.{coach_app}",
                     "date": f"eq.{current['date']}",
                     "category": f"eq.{current['category']}",
                     "side": "eq.ALL",
@@ -12234,6 +12325,13 @@ async def nfl_coach_track_capture(request: Request, token: str = ""):
     if save_state == "error":
         raise HTTPException(
             503, "AI Coach Track Record could not be persisted; nothing was saved.")
+    if save_state in ("saved", "updated"):
+        try:
+            _nfl_coach_save_all(date_str, category,
+                                _nfl_coach_canonical_capture(date_str, category, None, system, limit=None),
+                                system, now)
+        except Exception as exc:
+            print(f"[nfl_coach_track] all-plays capture failed {date_str} {category}: {exc}")
     if save_state == "refused":
         return {
             "ok":True, "status":"no_update",
@@ -20025,6 +20123,8 @@ def _t3_add(boards: dict, key: tuple, date_str: str, p: dict, rank, i: int, side
         _sv = p.get(_sk)
         if _sv is not None and _sv != "":
             row[_dk] = _sv
+    if p.get("_coach_extra"):
+        row["_coach_extra"] = True
     boards.setdefault(k, {}).setdefault(date_str, []).append(row)
 
 
@@ -20660,13 +20760,69 @@ def _t3_get_results(full: bool = False, mode: str = "") -> dict:
         _T3_RESULTS_LOCK.release()
 
 
+# ─── Background jobs for slow saved-record reports ─────────────────────────
+# Render's proxy ends a request after about 100 seconds and returns an HTML
+# error page (the browser then shows a JSON error). Slow reports therefore run
+# in a background thread; each request waits up to _MPA_JOB_WAIT seconds, then
+# answers 202 + X-MPA-Pending and the page's fetch wrapper asks again until the
+# finished result is ready. Same functions, same results; only the waiting moved.
+_MPA_JOBS: dict = {}
+_MPA_JOBS_LOCK = _t3_th.Lock()
+_MPA_JOB_WAIT = 20
+_MPA_JOB_KEEP = 180
+
+
+class _MpaPending(Exception):
+    pass
+
+
+async def _mpa_bg(fn, *args):
+    key = (getattr(fn, "__name__", repr(fn)), repr(args))
+    now = _t3_time.time()
+    with _MPA_JOBS_LOCK:
+        for k, j in list(_MPA_JOBS.items()):
+            if j["done"].is_set() and now - j["end"] > _MPA_JOB_KEEP:
+                _MPA_JOBS.pop(k, None)
+        job = _MPA_JOBS.get(key)
+        if job is None:
+            job = {"done": _t3_th.Event(), "res": None, "exc": None, "end": 0.0}
+
+            def _run(job=job):
+                try:
+                    job["res"] = fn(*args)
+                except BaseException as exc:  # handed to the waiting request
+                    job["exc"] = exc
+                finally:
+                    job["end"] = _t3_time.time()
+                    job["done"].set()
+            _MPA_JOBS[key] = job
+            _t3_th.Thread(target=_run, daemon=True).start()
+    finished = await asyncio.to_thread(job["done"].wait, _MPA_JOB_WAIT)
+    if not finished:
+        raise _MpaPending()
+    with _MPA_JOBS_LOCK:
+        if _MPA_JOBS.get(key) is job:
+            _MPA_JOBS.pop(key, None)
+    if job["exc"] is not None:
+        raise job["exc"]
+    return job["res"]
+
+
+def _mpa_pending_reply():
+    from fastapi.responses import JSONResponse as _JRP
+    return _JRP({"pending": True, "detail": "Still calculating from saved records. This page keeps checking automatically."},
+                status_code=202, headers={"X-MPA-Pending": "1", "Cache-Control": "no-store"})
+
+
 def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
     from fastapi.responses import JSONResponse as _JR
 
     async def reply(work, *args):
         try:
-            return _JR(await asyncio.to_thread(work, *args),
+            return _JR(await _mpa_bg(work, *args),
                        headers={"Cache-Control": "no-store"})
+        except _MpaPending:
+            return _mpa_pending_reply()
         except Exception as exc:
             print(f"[t3] ROI request failed: {exc!r}")
             return _JR({"detail": "ROI results are unavailable right now. Saved tickets are unchanged. Please retry."},
@@ -20753,7 +20909,63 @@ def _t3_nfl_official(boards, group, date_str, rows):
         _t3_add(boards, (group, sec, board, ""), date_str, p, p.get("rank"), i, side)
 
 
-def _t3_nfl_coach(boards, group, preset, date_str, rows, actuals):
+def _t3_nfl_coach(boards, group, preset, date_str, rows, actuals, all_rows=None):
+    """Preset board = the saved Coach Top 10. Sub-categories (one market and
+    side) use every qualifying play saved that day when available."""
+    if all_rows is None:
+        _t3_nfl_coach_add(boards, group, preset, date_str, rows, actuals, True, True)
+    else:
+        _t3_nfl_coach_add(boards, group, preset, date_str, rows, actuals, True, False)
+        top_ids = {(_t3_name(p.get("player") or p.get("name")), p.get("market"),
+                    str(p.get("side") or "").upper()) for p in rows or [] if isinstance(p, dict)}
+        extra = [dict(p, _coach_extra=True)
+                 if (_t3_name(p.get("player") or p.get("name")), p.get("market"),
+                     str(p.get("side") or "").upper()) not in top_ids else p
+                 for p in all_rows if isinstance(p, dict)]
+        _t3_nfl_coach_add(boards, group, preset, date_str, extra, actuals, False, True)
+
+
+def _t3_nfl_coach_all(coach_app, preset, date_str=None):
+    """date -> full qualifying list saved for one preset (newer dates only)."""
+    q = {"app": f"eq.{coach_app}{_NFL_COACH_ALL_SUFFIX}", "category": f"eq.{preset}",
+         "select": "date,detail"}
+    if date_str:
+        q["date"] = f"eq.{date_str}"
+    out = {}
+    try:
+        for r in _t3_iter(q):
+            if isinstance(r.get("detail"), list) and r["detail"]:
+                out[r.get("date")] = r["detail"]
+    except Exception as exc:
+        print(f"[t3] all-plays read failed {coach_app} {preset}: {exc}")
+    return out
+
+
+def _t3_nfl_coach_markets(boards, group, coach_app, actuals_by_date, date_str=None, pending=False):
+    """Coach Markets dropdown lists: one category per market and side."""
+    for d, rows in _t3_nfl_coach_all(coach_app, _NFL_COACH_MARKETS_CAT, date_str).items():
+        actuals = None if pending else (actuals_by_date.get(d) or {})
+        for i, p in enumerate(rows or []):
+            if not isinstance(p, dict):
+                continue
+            side = str(p.get("side") or "").upper()
+            res = None if pending else _t3_result(p.get("result"))
+            if res is None and actuals:
+                a = actuals.get((_t3_name(p.get("player")), p.get("market") or p.get("source_market")))
+                try:
+                    line = float(p.get("line") if p.get("line") is not None else 0.5)
+                except (TypeError, ValueError):
+                    line = None
+                if a is not None and line is not None:
+                    res = "PUSH" if a == line else ("WIN" if (a > line) == (side == "OVER") else "LOSS")
+            ml = p.get("market_label") or PROP_LABELS.get(p.get("market"), p.get("market") or "")
+            ml = PROP_LABELS.get(ml, ml)
+            q = dict(p, name=p.get("player") or p.get("name"), result=res, market_label=ml)
+            _t3_add(boards, (group, "Edge Coach markets", f"Market Top 10: {ml} {side.title()}", ""),
+                    d, q, p.get("market_rank"), i, side)
+
+
+def _t3_nfl_coach_add(boards, group, preset, date_str, rows, actuals, preset_board, sub_boards):
     for i, p in enumerate(rows or []):
         if not isinstance(p, dict):
             continue
@@ -20768,11 +20980,16 @@ def _t3_nfl_coach(boards, group, preset, date_str, rows, actuals):
             if a is not None and line is not None:
                 res = "PUSH" if a == line else ("WIN" if (a > line) == (side == "OVER") else "LOSS")
         ml = p.get("market_label") or PROP_LABELS.get(p.get("market"), p.get("market") or "")
+        # Early saved rows (Sept 13) carry the raw market key as their label;
+        # map it to the normal label so each market stays one category.
+        ml = PROP_LABELS.get(ml, ml)
         q = dict(p, name=p.get("player") or p.get("name"), result=res, market_label=ml)
         title = _T3_NFL_COACH[preset]
-        _t3_add(boards, (group, "Edge Coach", title, ""), date_str, q, None, i, side)
-        _t3_add(boards, (group, "Edge Coach sub-categories", f"{title}: {ml} {side.title()}", ""),
-                date_str, q, None, i, side)
+        if preset_board:
+            _t3_add(boards, (group, "Edge Coach", title, ""), date_str, q, None, i, side)
+        if sub_boards:
+            _t3_add(boards, (group, "Edge Coach sub-categories", f"{title}: {ml} {side.title()}", ""),
+                    date_str, q, None, i, side)
 
 
 def _t3_nfl_scores(date_str: str, snap=None) -> dict:
@@ -20868,12 +21085,16 @@ def _t3_history_boards() -> dict:
     for group, _, _, _, coach_app in _T3_NFL_SYSTEMS:
         for preset in _T3_NFL_COACH:
             live_days = set()
+            full_lists = _t3_nfl_coach_all(coach_app, preset)
             for r in _t3_iter({"app": f"eq.{coach_app}", "category": f"eq.{preset}",
                                "select": "date,detail"}):
                 det = r.get("detail")
                 live_days.add(r.get("date"))
                 _t3_nfl_coach(boards, group, preset, r.get("date"),
-                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {})
+                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {},
+                              full_lists.get(r.get("date")))
+            if preset == next(iter(_T3_NFL_COACH)):
+                _t3_nfl_coach_markets(boards, group, coach_app, actuals)
             if group != "NEW model":
                 continue
             for r in _t3_iter({"app": "eq.nfl_new_coach_historical", "category": f"eq.{preset}",
@@ -20947,13 +21168,17 @@ def _t3_today_boards_raw(today: str) -> dict:
             if group == "OLD model":
                 sc = _t3_nfl_scores(today, snap)
                 _t3_nfl_receiving(boards, today, rows, lambda: sc)
+        _t3_nfl_coach_markets(boards, group, coach_app, {}, today, pending=True)
         for preset in _T3_NFL_COACH:
+            full = _t3_nfl_coach_all(coach_app, preset, today).get(today)
             for r in _t3_read({"app": f"eq.{coach_app}", "category": f"eq.{preset}",
                                "date": f"eq.{today}", "select": "date,detail"}):
                 det = r.get("detail")
                 if isinstance(det, list):
                     _t3_nfl_coach(boards, group, preset, today,
-                                  [dict(p, result=None) for p in det if isinstance(p, dict)], None)
+                                  [dict(p, result=None) for p in det if isinstance(p, dict)], None,
+                                  [dict(p, result=None) for p in full if isinstance(p, dict)]
+                                  if full else None)
     return {k: v.get(today) or [] for k, v in boards.items()}
 
 
@@ -21385,7 +21610,7 @@ def _bp_core_from(boards: dict) -> dict:
         seen, picked, k = set(), [], 0
         for r in rr:
             ks = [("s", tuple(r["nets"])), ("b", r["g"], r["sec"], r["board"], r["side"])]
-            if r["sec"] == "Edge Coach sub-categories":
+            if r["sec"] in ("Edge Coach sub-categories", "Edge Coach markets"):
                 ks.append(("m", r["board"].split(": ", 1)[-1], r["side"]))
             if any(x in seen for x in ks):
                 continue
@@ -21657,21 +21882,29 @@ async def bank_protocol_today(dow: str = "", slate: str = ""):
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await asyncio.to_thread(_bp_build, True, dow, slate))
+        return _JR(await _mpa_bg(_bp_build, True, dow, slate))
+    except _MpaPending:
+        return _mpa_pending_reply()
     except Exception as exc:
         print(f"[bank-protocol] build failed: {exc!r}")
         return _JR({"detail": "Building Bank Protocol is unavailable right now. Please retry."}, status_code=503)
+
+
+def _bp_record_job():
+    try:
+        _bp_build(True)
+    except Exception as exc:
+        print(f"[bank-protocol] capture before record failed: {exc!r}")
+    return _bp_record()
 
 
 @app.get("/api/bank-protocol/record")
 async def bank_protocol_record():
     from fastapi.responses import JSONResponse as _JR
     try:
-        try:
-            await asyncio.to_thread(_bp_build, True)
-        except Exception as exc:
-            print(f"[bank-protocol] capture before record failed: {exc!r}")
-        return _JR(await asyncio.to_thread(_bp_record))
+        return _JR(await _mpa_bg(_bp_record_job))
+    except _MpaPending:
+        return _mpa_pending_reply()
     except Exception as exc:
         print(f"[bank-protocol] record failed: {exc!r}")
         return _JR({"detail": "Bank Protocol Record is unavailable right now. Please retry."}, status_code=503)
@@ -22111,12 +22344,16 @@ def _r30_source_boards() -> dict:
     for group, _, _, _, coach_app in _T3_NFL_SYSTEMS:
         for preset in _T3_NFL_COACH:
             live_days = set()
+            full_lists = _t3_nfl_coach_all(coach_app, preset)
             for r in _t3_iter({"app": f"eq.{coach_app}", "category": f"eq.{preset}",
                                "select": "date,detail"}):
                 det = r.get("detail")
                 live_days.add(r.get("date"))
                 _t3_nfl_coach(boards, group, preset, r.get("date"),
-                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {})
+                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {},
+                              full_lists.get(r.get("date")))
+            if preset == next(iter(_T3_NFL_COACH)):
+                _t3_nfl_coach_markets(boards, group, coach_app, actuals)
             if group != "NEW model":
                 continue
             for r in _t3_iter({"app": "eq.nfl_new_coach_historical", "category": f"eq.{preset}",
@@ -22412,8 +22649,10 @@ async def roi30_slate_splits(mode: str = "top", size: int = 1, month: str = "", 
         return _JR({"detail": "Choose Top Picks or Full Category and a size from 1 to 5."},
                    status_code=400)
     try:
-        payload = await asyncio.to_thread(_r30_slate_splits, mode, size, month, dow, refresh)
+        payload = await _mpa_bg(_r30_slate_splits, mode, size, month, dow, refresh)
         return _JR(payload, headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
     except Exception as exc:
         print(f"[slate-splits] record read failed: {exc!r}")
         return _JR({"detail": "Saved category results could not be read. Retry; no picks were changed."},
@@ -22431,15 +22670,25 @@ async def roi30_categories(mode: str = "top", size: int = 1, refresh: bool = Fal
         return _JR({"detail": "Choose Top Picks or Full Category and a size from 1 to 5."},
                    status_code=400)
     try:
-        payload = await asyncio.to_thread(_r30_build, refresh, month, dow, slate)
+        payload = await _mpa_bg(_r30_build, refresh, month, dow, slate)
         return _JR(_r30_public(payload, mode, size, category),
                    headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
     except ValueError as exc:
         return _JR({"detail": str(exc)}, status_code=404)
     except Exception as exc:
         print(f"[top30-roi] record read failed: {exc!r}")
         return _JR({"detail": "Saved category results could not be read. Retry; no picks were changed."},
                    status_code=503)
+
+
+def _r30_results_job(mode, size, month, dow, slate):
+    settled = _t3_get_results(False)
+    payload = _r30_build(True, month, dow, slate)
+    result = _r30_public(payload, mode, size)
+    result["grading"] = settled.get("grading") or {}
+    return result
 
 
 @app.post("/api/top30-roi/results")
@@ -22452,11 +22701,10 @@ async def roi30_results(mode: str = "top", size: int = 1, month: str = "", dow: 
     if mode not in ("top", "full") or size not in _R30_SIZES:
         return _JR({"detail": "Choose a valid method and ticket size."}, status_code=400)
     try:
-        settled = await asyncio.to_thread(_t3_get_results, False)
-        payload = await asyncio.to_thread(_r30_build, True, month, dow, slate)
-        result = _r30_public(payload, mode, size)
-        result["grading"] = settled.get("grading") or {}
-        return _JR(result, headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_r30_results_job, mode, size, month, dow, slate),
+                   headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
     except Exception as exc:
         print(f"[top30-roi] settlement failed: {exc!r}")
         return _JR({"detail": "Results could not be fully updated. Retry Get Results; saved picks are unchanged."},
@@ -22590,8 +22838,10 @@ async def roi_category_history(key: str = "", size: int = 1, method: str = "top"
     if not key or size not in (1, 2, 3, 4, 5) or method not in ("top", "full", "bank"):
         return _JR({"detail": "Choose a category, a method and a ticket size from 1 to 5."}, status_code=400)
     try:
-        return _JR(await asyncio.to_thread(_rc_category, key, size, method, month, dow, slate),
+        return _JR(await _mpa_bg(_rc_category, key, size, method, month, dow, slate),
                    headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
     except LookupError as exc:
         return _JR({"detail": str(exc)}, status_code=404)
     except Exception as exc:
@@ -23271,7 +23521,24 @@ window.mpaPlHarvestGlobals=function(){
 if(window.fetch){
   var of=window.fetch;
   window.fetch=function(){
-    var p=of.apply(this,arguments);
+    var self=this,args=arguments,started=Date.now();
+    function go(){
+      return of.apply(self,args).then(function(r){
+        if(r&&r.status===202&&r.headers&&r.headers.get('x-mpa-pending')==='1'&&Date.now()-started<900000){
+          return new Promise(function(res){setTimeout(res,2500);}).then(go);
+        }
+        try{
+          var u=String((args[0]&&args[0].url)||args[0]||'');
+          var ct0=(r&&r.headers&&r.headers.get('content-type'))||'';
+          if(r&&!r.ok&&u.indexOf('/api/')>=0&&ct0.indexOf('json')<0&&typeof Response!=='undefined'){
+            return new Response(JSON.stringify({detail:'The server took too long or restarted (HTTP '+r.status+'). Please press Retry; nothing was changed.'}),
+              {status:r.status||503,headers:{'Content-Type':'application/json'}});
+          }
+        }catch(x){}
+        return r;
+      });
+    }
+    var p=go();
     p.then(function(r){
       try{
         var ct=(r&&r.headers&&r.headers.get('content-type'))||'';
@@ -23318,7 +23585,13 @@ def _cp_plays(day_boards: dict, now_utc=None) -> list:
             continue
         if _t3_re.search(r"TD Scor|Anytime TD", kp["board"]):
             continue
-        for i, p in enumerate(_t3_top(rows or [])):
+        if kp["section"] == "Edge Coach markets":
+            continue  # full market lists are not part of the approved Consensus rule
+        top_rows = _t3_top(rows or [])
+        if kp["section"] == "Edge Coach sub-categories":
+            # Only plays that made the Coach Top 10 count, as when the rule was set.
+            top_rows = [p for p in top_rows if not p.get("_coach_extra")]
+        for i, p in enumerate(top_rows):
             o = _t3_odds(p.get("odds"))
             if o is None:
                 continue
@@ -23575,21 +23848,29 @@ def _t3_capture_bg():
 async def consensus_plays_today():
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await asyncio.to_thread(_cp_today, True), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_cp_today, True), headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
     except Exception as exc:
         print(f"[consensus] today failed: {exc!r}")
         return _JR({"detail": "Consensus Plays are unavailable right now. Please retry."}, status_code=503)
+
+
+def _cp_record_job(force=False):
+    try:
+        _cp_today(True)
+    except Exception as exc:
+        print(f"[consensus] capture before record failed: {exc!r}")
+    return _cp_record(force)
 
 
 @app.get("/api/consensus-plays/record")
 async def consensus_plays_record(force: bool = False):
     from fastapi.responses import JSONResponse as _JR
     try:
-        try:
-            await asyncio.to_thread(_cp_today, True)
-        except Exception as exc:
-            print(f"[consensus] capture before record failed: {exc!r}")
-        return _JR(await asyncio.to_thread(_cp_record, force), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_cp_record_job, force), headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
     except Exception as exc:
         print(f"[consensus] record failed: {exc!r}")
         return _JR({"detail": "Consensus Record is unavailable right now. Please retry."}, status_code=503)
@@ -23599,7 +23880,9 @@ async def consensus_plays_record(force: bool = False):
 async def consensus_plays_results():
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await asyncio.to_thread(_cp_get_results), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_cp_get_results), headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
     except Exception as exc:
         print(f"[consensus] get results failed: {exc!r}")
         return _JR({"detail": str(exc) or "Could not get Consensus results right now. Please retry."}, status_code=503)
