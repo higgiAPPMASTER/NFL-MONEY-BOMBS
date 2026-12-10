@@ -6019,12 +6019,13 @@ def _nfl_attach_funnels(result: dict, rankings: dict, df=None, schedule_rows=Non
 _NFL_HC_FORMS = (("HOT", "Hot", "OVER"), ("COLD", "Cold", "UNDER"),
                  ("DOUBLE", "Double Cold", "UNDER"))
 _NFL_HC_FORM_LABEL = {code: label for code, label, _ in _NFL_HC_FORMS}
+_NFL_HC_FORM_LABEL["PF"] = "Position Funnel"  # Position Funnel spotlight record
 _NFL_HC_PASS_MARKETS = frozenset((
     "player_pass_yds", "player_pass_tds", "player_pass_completions",
     "player_pass_attempts", "player_reception_yds", "player_receptions"))
 _NFL_HC_RUSH_MARKETS = frozenset((
     "player_rush_yds", "player_rush_attempts", "player_rush_reception_yds"))
-_NFL_HC_CATEGORY_PREFIXES = ("Hot ", "Cold ", "Double Cold ")
+_NFL_HC_CATEGORY_PREFIXES = ("Hot ", "Cold ", "Double Cold ", "Position Funnel ")
 
 
 def _nfl_hc_category(form: str, market: str) -> str:
@@ -6316,6 +6317,8 @@ def _nfl_attach_hot_cold(result: dict, rankings: dict, df=None, season=None,
     # Tag the board plays so Coach/parlays can read each side's form.
     index = {}
     for row in ranked:
+        if row.get("hcForm") == "PF":
+            continue
         index.setdefault((str(row["pid"]), row["market"], row["pick"]), []).append(
             {"form": row["hcForm"], "rank": row["hcRank"],
              "strength": row["hcStrength"], "hits": row["hcHits"],
@@ -6331,6 +6334,322 @@ def _nfl_attach_hot_cold(result: dict, rankings: dict, df=None, season=None,
         if tags:
             pick["hc"] = tags
     result["hot_cold"] = ranked
+    return result
+
+
+# ── Position Funnel (NBA-style DvP funnel: QB / RB / WR / TE) ────────────────
+# Each defense is ranked by what it allows per game to one position group in
+# one phase (Passing = QB pass yds, Rushing = RB/QB rush yds, Receiving =
+# WR/TE/RB rec yds). Rank 1 = allows the fewest (toughest). Top 10 toughest =
+# UNDER funnels, Bottom 10 softest = OVER funnels. Each player is then checked
+# vs today's line in his games against that same tier of defense: Home, Away
+# and Combined (this season + last regular season). Genuine standard lines
+# only; rides the frozen pregame snapshot with hcForm "PF" and has its own
+# spotlight record (never in Track Record totals). Never alters model picks.
+_NFL_PF_FORM = "PF"
+_NFL_PF_LABEL = "Position Funnel"
+_NFL_PF_TIER = 10
+_NFL_PF_TOP = 10
+_NFL_PF_LIMIT = 20
+_NFL_PF_MARKETS = {
+    # market: (stat column, phase label, positions allowed)
+    "player_pass_yds": ("passing_yards", "Passing", ("QB",)),
+    "player_rush_yds": ("rushing_yards", "Rushing", ("RB", "QB")),
+    "player_reception_yds": ("receiving_yards", "Receiving", ("WR", "TE", "RB")),
+}
+_NFL_PF_POS_LABEL = {"QB": "QBs", "RB": "RBs", "WR": "WRs", "TE": "TEs"}
+
+
+def _nfl_pf_pos(raw) -> str:
+    p = str(raw or "").upper().strip()
+    if p in ("HB", "FB"):
+        return "RB"
+    return p if p in ("QB", "RB", "WR", "TE") else ""
+
+
+def _nfl_pf_dvp(frame, season: int) -> dict:
+    """Allowed per game by each defense to each position in each phase,
+    combined and split by the DEFENSE's venue (home/away), for one regular
+    season. Returns {(pos, col): {"teams": {def: {...}}, "n": int, "league": x}}."""
+    out = {}
+    if frame is None or frame.empty:
+        return out
+    rows = frame[frame["season"].fillna(0).astype(int) == int(season)]
+    if "season_type" in rows.columns:
+        rows = rows[rows["season_type"].fillna("REG").astype(str).str.upper() == "REG"]
+    if rows.empty:
+        return out
+    cols = [c for c in ("season", "week", "season_type", "recent_team", "opponent_team",
+                        "position", "passing_yards", "rushing_yards", "receiving_yards")
+            if c in rows.columns]
+    recs = rows[cols].to_dict("records")
+    games, venue_games, allowed = {}, {}, {}
+    for r in recs:
+        defense = _nfl_rank_norm(r.get("opponent_team"))
+        offense = _nfl_rank_norm(r.get("recent_team"))
+        if not defense or not offense:
+            continue
+        try:
+            wk = int(r.get("week") or 0)
+        except (TypeError, ValueError):
+            continue
+        off_venue = _nfl_history_venue(r)
+        def_venue = {"HOME": "AWAY", "AWAY": "HOME"}.get(off_venue, "")
+        games.setdefault(defense, set()).add(wk)
+        if def_venue:
+            venue_games.setdefault((defense, def_venue), set()).add(wk)
+        pos = _nfl_pf_pos(r.get("position"))
+        if not pos:
+            continue
+        for col in ("passing_yards", "rushing_yards", "receiving_yards"):
+            try:
+                v = float(r.get(col) or 0)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(v) or v == 0:
+                continue
+            acc = allowed.setdefault((pos, col, defense), {"ALL": 0.0, "HOME": 0.0, "AWAY": 0.0})
+            acc["ALL"] += v
+            if def_venue:
+                acc[def_venue] += v
+    for market, (col, _phase, positions) in _NFL_PF_MARKETS.items():
+        for pos in positions:
+            table = {}
+            for defense, wks in games.items():
+                n = len(wks)
+                if n < 2:
+                    continue
+                acc = allowed.get((pos, col, defense), {"ALL": 0.0, "HOME": 0.0, "AWAY": 0.0})
+                hg = len(venue_games.get((defense, "HOME"), ()))
+                ag = len(venue_games.get((defense, "AWAY"), ()))
+                table[defense] = {
+                    "avg": acc["ALL"] / n, "g": n,
+                    "home": (acc["HOME"] / hg) if hg else None, "hg": hg,
+                    "away": (acc["AWAY"] / ag) if ag else None, "ag": ag,
+                }
+            if not table:
+                continue
+            ordered = sorted(table.items(), key=lambda kv: (kv[1]["avg"], kv[0]))
+            for rank, (defense, rec) in enumerate(ordered, 1):
+                rec["rank"] = rank
+            league = sum(r["avg"] for r in table.values()) / len(table)
+            out[(pos, col)] = {"teams": table, "n": len(table), "league": league}
+    return out
+
+
+def _nfl_pf_tier_of(dvp, pos, col, defense):
+    cell = dvp.get((pos, col)) or {}
+    rec = (cell.get("teams") or {}).get(_nfl_rank_norm(defense))
+    n = cell.get("n") or 0
+    if not rec or n < 20:
+        return None, rec, n, cell.get("league")
+    tier = min(_NFL_PF_TIER, n // 3) or 1
+    if rec["rank"] <= tier:
+        return "UNDER", rec, n, cell.get("league")
+    if rec["rank"] > n - tier:
+        return "OVER", rec, n, cell.get("league")
+    return "", rec, n, cell.get("league")
+
+
+def _nfl_attach_position_funnel(result: dict, df=None, season=None, week=None,
+                                stype="REG", point_in_time: bool = False) -> dict:
+    """Append Position Funnel rows (hcForm PF) to result['hot_cold'] and a
+    compact DvP table to result['position_funnel_dvp']. Display/tracking only."""
+    result["position_funnel_dvp"] = {}
+    picks = [p for p in (result.get("all") or [])
+             if isinstance(p, dict) and not p.get("isAlternate") and not p.get("alternate")
+             and p.get("market") in _NFL_PF_MARKETS
+             and p.get("realLine") is not None and p.get("pid")]
+    if df is None or "player_id" not in df.columns or "position" not in df.columns:
+        return result
+    try:
+        season = int(season if season is not None else _cur_season)
+    except (TypeError, ValueError):
+        season = int(_cur_season)
+    frame = _nfl_stats_before_game(df, season, week or 1, stype)
+    dvp_now = _nfl_pf_dvp(frame, season)
+    basis_season = season
+    if not dvp_now:
+        basis_season = season - 1
+        dvp_now = _nfl_pf_dvp(frame, basis_season)
+    if not dvp_now:
+        return result
+    dvp_prior = _nfl_pf_dvp(frame, season - 1) if basis_season == season else dvp_now
+    # Compact DvP view for the board (rank 1 = toughest).
+    view = {}
+    for (pos, col), cell in dvp_now.items():
+        view.setdefault(col, {})[pos] = {
+            "n": cell["n"], "league": round(cell["league"], 1),
+            "teams": {t: [round(r["avg"], 1), r["rank"],
+                          round(r["home"], 1) if r["home"] is not None else None,
+                          round(r["away"], 1) if r["away"] is not None else None, r["g"]]
+                      for t, r in cell["teams"].items()}}
+    result["position_funnel_dvp"] = {"basis": basis_season, "tier": _NFL_PF_TIER, "stats": view}
+    if not picks:
+        return result
+    pids = {str(p.get("pid")) for p in picks}
+    cols = [c for c in ("player_id", "season", "week", "season_type", "opponent_team",
+                        "recent_team", "position", "passing_yards", "rushing_yards",
+                        "receiving_yards") if c in frame.columns]
+    sub = frame[frame["player_id"].astype(str).isin(pids)][cols]
+    sub = sub[sub["season"].fillna(0).astype(int).isin([season, season - 1])]
+    if "season_type" in sub.columns:
+        sub = sub[sub["season_type"].fillna("REG").astype(str).str.upper() == "REG"]
+    logs = {}
+    for row in sub.to_dict("records"):
+        logs.setdefault(str(row.get("player_id")), []).append(row)
+    for rows in logs.values():
+        rows.sort(key=lambda r: (int(r.get("season") or 0), int(r.get("week") or 0)),
+                  reverse=True)
+    out, seen = [], set()
+    for pick in picks:
+        market = pick["market"]
+        key = (str(pick.get("pid")), market)
+        if key in seen:
+            continue
+        seen.add(key)
+        col, phase, positions = _NFL_PF_MARKETS[market]
+        pos = _nfl_pf_pos(pick.get("position") or pick.get("roster_position"))
+        if pos not in positions:
+            continue
+        side, drec, n_teams, league = _nfl_pf_tier_of(dvp_now, pos, col, pick.get("opponent"))
+        if not side:
+            continue
+        try:
+            line = float(pick.get("realLine"))
+        except (TypeError, ValueError):
+            continue
+        history = logs.get(str(pick.get("pid"))) or []
+        vals = []
+        for r in history:
+            try:
+                v = float(r.get(col) or 0)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(v):
+                vals.append((r, v))
+        current = [(r, v) for r, v in vals if int(r.get("season") or 0) == season]
+        if len(current) < _nfl_hc_min_games(week):
+            continue
+        over = side == "OVER"
+        hit = (lambda v: v > line) if over else (lambda v: v < line)
+        l10 = current[:10]
+        l10_hits = sum(1 for _, v in l10 if hit(v))
+        season_hits = sum(1 for _, v in current if hit(v))
+        # Splits vs the same tier of defense (that season's own ranking).
+        tier_games = []
+        for r, v in vals:
+            table = dvp_now if int(r.get("season") or 0) == basis_season else dvp_prior
+            t_side, _, _, _ = _nfl_pf_tier_of(table or {}, pos, col, r.get("opponent_team"))
+            if t_side == side:
+                tier_games.append((r, v, _nfl_history_venue(r)))
+        venue_today = {"H": "HOME", "R": "AWAY", "HOME": "HOME", "AWAY": "AWAY"}.get(
+            str(pick.get("homeRoad") or "").upper(), "")
+        comb = [(r, v) for r, v, _ in tier_games]
+        home = [(r, v) for r, v, ven in tier_games if ven == "HOME"]
+        away = [(r, v) for r, v, ven in tier_games if ven == "AWAY"]
+        venue_split = home if venue_today == "HOME" else away if venue_today == "AWAY" else comb
+
+        def rate(rows):
+            h = sum(1 for _, v in rows if hit(v))
+            return h, len(rows)
+
+        ch, ct = rate(comb)
+        hh, ht = rate(home)
+        ah, at = rate(away)
+        vh, vt = rate(venue_split)
+        diff = (drec["avg"] - league) / league if league else 0.0
+        matchup = min(100.0, abs(diff) * 300.0)
+        l10_pct = l10_hits / len(l10) * 100
+        comb_pct = (ch + 1) / (ct + 2) * 100
+        venue_pct = (vh + 1) / (vt + 2) * 100
+        score = round(0.35 * matchup + 0.25 * l10_pct + 0.20 * comb_pct + 0.20 * venue_pct, 1)
+        try:
+            base_prob = float(pick.get("dispScore") if pick.get("dispScore") is not None
+                              else pick.get("score"))
+        except (TypeError, ValueError):
+            base_prob = None
+        pick_side = str(pick.get("pick") or "OVER").upper()
+        probability = None
+        if base_prob is not None and 0 < base_prob <= 100:
+            probability = base_prob if side == pick_side else 100.0 - base_prob
+        raw_odds = pick.get("realOdds") if over else pick.get("realUnderOdds")
+        try:
+            odds = int(float(raw_odds)) if raw_odds is not None else None
+        except (TypeError, ValueError):
+            odds = None
+        if odds is not None and (odds < -1000 or -100 < odds < 100):
+            odds = None
+        implied = _nfl_coach_hist_implied(odds) if odds is not None else None
+        edge = (round(probability - implied, 2)
+                if probability is not None and implied is not None else None)
+        def_venue = {"HOME": "AWAY", "AWAY": "HOME"}.get(venue_today, "")
+        def chip(r, v):
+            return {"d": f"W{int(r.get('week') or 0)} '{str(int(r.get('season') or 0))[-2:]}",
+                    "opp": _nfl_rank_norm(r.get("opponent_team")),
+                    "ha": {"HOME": "H", "AWAY": "A"}.get(_nfl_history_venue(r), ""),
+                    "v": round(v, 1)}
+        row = {
+            "hcRow": True, "hcForm": _NFL_PF_FORM, "pfRow": True,
+            "name": pick.get("name", ""), "pid": pick.get("pid"),
+            "team": pick.get("team", ""), "opponent": pick.get("opponent", ""),
+            "position": pos, "head": pick.get("head", ""), "homeRoad": pick.get("homeRoad"),
+            "game": pick.get("game", ""), "game_start": pick.get("game_start", ""),
+            "home_abbr": pick.get("home_abbr", ""), "away_abbr": pick.get("away_abbr", ""),
+            "market": market, "mkt": pick.get("mkt") or PROP_LABELS[market],
+            "label": pick.get("mkt") or PROP_LABELS[market],
+            "pick": side, "line": line, "realLine": line, "dispLine": line,
+            "realOdds": odds if over else None, "realUnderOdds": odds if not over else None,
+            "over_odds": odds if over else None, "under_odds": odds if not over else None,
+            "over_book": pick.get("over_book", "") if over else "",
+            "under_book": pick.get("under_book", "") if not over else "",
+            "score": probability, "dispScore": probability,
+            "implied": round(implied, 2) if implied is not None else None,
+            "edge": edge, "hcStrength": score, "pfScore": score,
+            "pfPhase": phase, "pfTag": "SOFT" if over else "TOUGH",
+            "pfDefRank": drec["rank"], "pfDefTeams": n_teams,
+            "pfAllowed": round(drec["avg"], 1), "pfLeague": round(league, 1) if league else None,
+            "pfAllowedDiff": round(diff * 100, 1),
+            "pfDefHome": round(drec["home"], 1) if drec.get("home") is not None else None,
+            "pfDefAway": round(drec["away"], 1) if drec.get("away") is not None else None,
+            "pfDefVenue": def_venue,
+            "pfElite": drec["rank"] <= 5 if not over else drec["rank"] > n_teams - 5,
+            "hcHits": l10_hits, "hcTotal": len(l10),
+            "hcAvg": round(sum(v for _, v in l10) / len(l10), 1),
+            "pfSeasonHits": season_hits, "pfSeasonTotal": len(current),
+            "pfSeasonAvg": round(sum(v for _, v in current) / len(current), 1),
+            "pfCombHits": ch, "pfCombTotal": ct,
+            "pfCombAvg": round(sum(v for _, v in comb) / ct, 1) if ct else None,
+            "pfHomeHits": hh, "pfHomeTotal": ht,
+            "pfHomeAvg": round(sum(v for _, v in home) / ht, 1) if ht else None,
+            "pfAwayHits": ah, "pfAwayTotal": at,
+            "pfAwayAvg": round(sum(v for _, v in away) / at, 1) if at else None,
+            "pfVenue": venue_today,
+            "pfTierGames": [chip(r, v) for r, v in comb[:10]],
+            "hcGames": [{"d": f"W{int(r.get('week') or 0)}",
+                         "opp": _nfl_rank_norm(r.get("opponent_team")),
+                         "v": round(v, 1)} for r, v in l10[:5]],
+            "roleRank": pick.get("roleRank"), "teamOptionRank": pick.get("teamOptionRank"),
+            "depthRank": pick.get("depthRank"),
+            "isRookie": pick.get("isRookie"), "rookieVerified": pick.get("rookieVerified"),
+            "slate_date": pick.get("slate_date", ""),
+        }
+        if pick.get("system") == "NEW":
+            row["system"] = "NEW"
+        out.append(row)
+    groups = {}
+    for row in out:
+        groups.setdefault((row["market"], row["pick"]), []).append(row)
+    ranked = []
+    for rows in groups.values():
+        rows.sort(key=lambda r: (r["pfScore"], r["edge"] if r["edge"] is not None else -999,
+                                 r["score"] or 0), reverse=True)
+        for rank, row in enumerate(rows[:_NFL_PF_LIMIT], 1):
+            row["hcRank"] = rank
+            row["hcCategory"] = _nfl_hc_category(_NFL_PF_FORM, row["market"])
+            ranked.append(row)
+    result["hot_cold"] = [r for r in (result.get("hot_cold") or [])
+                          if not (isinstance(r, dict) and r.get("hcForm") == _NFL_PF_FORM)] + ranked
     return result
 
 
@@ -6994,6 +7313,12 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
     except Exception as exc:
         result["hot_cold"] = []
         print(f"[NFL hot/cold] skipped: {exc}")
+    try:
+        await asyncio.to_thread(
+            _nfl_attach_position_funnel, result, df,
+            prop_season, prop_week, prop_type, bool(simulate))
+    except Exception as exc:
+        print(f"[NFL position funnel] skipped: {exc}")
     await asyncio.to_thread(_nfl_json_ready, result)
     if system == "NEW":
         result["system"] = "NEW"
@@ -12663,7 +12988,7 @@ body.nfl-rec-open nav{z-index:195}
   .nfl-toolbar .nfl-tb-title{font-size:1rem}
 }
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
-body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
+body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
 .nfl-pan[data-pan="gp"] .nfl-pan-bar{max-width:1468px}
 .nfl-pan-title{color:#f8fafc;font-weight:900;font-size:.95rem;letter-spacing:.02em}
@@ -13063,6 +13388,7 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#d97706" onclick="_nflNavGo(function(){_nflPanOpen('locks');})">&#128274; 80&#8211;100% Locks</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#be185d" onclick="_nflNavGo(_nflNavFunnelPicks)">&#127919; Matchup Funnels</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#ea580c" onclick="_nflNavGo(_nflNavHotCold)">&#128293; Hot / &#10052;&#65039; Cold</button>
+        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0d9488" onclick="_nflNavGo(function(){_nflPanOpen(&#39;pf&#39;);})">&#128208; Position Funnel</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#10b981" onclick="_nflNavGo(openT3Roi)">&#127942; Top 3 ROI Plays</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#22c55e" onclick="_nflNavGo(openT3Win)">&#127919; Top 3 Categories by Win %</button>
         <div class="nfl-menu-head">Records</div>
@@ -13075,6 +13401,7 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#047857" onclick="_nflNavGo(_nflNavRoiFocus)">&#128176; ROI Focus Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#be185d" onclick="_nflNavGo(_nflNavFunnels)">&#127919; Matchup Funnels Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#ea580c" onclick="_nflNavGo(openNflHcTrack)">&#128293; Hot / &#10052;&#65039; Cold Record</button>
+        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0d9488" onclick="_nflNavGo(openNflPfTrack)">&#128208; Position Funnel Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#1d4ed8" onclick="_nflNavGo(_nflNavHistorical)">&#128218; Historical Analysis</button>
         <div class="nfl-menu-head">Tools</div>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0e7490" onclick="_nflNavGo(openNflGameSim)">&#127922; 10K Game Simulator</button>
@@ -13124,7 +13451,7 @@ document.addEventListener('keydown',function(e){
   var r=document.getElementById('nflRoleRiskOv');if(r&&r.classList.contains('open'))closeNflRoleRisk();
 });
 // Every track record opens in one closable overlay; none show on the page until chosen.
-var _NFL_REC_CARDS=['nfl-main-track-card','nfl-overflow-track-card','nfl-gp-record-section','nfl-coach-track-section','nfl-gsim-record-section','nfl-hc-track-card','nfl-gsim-section'];
+var _NFL_REC_CARDS=['nfl-main-track-card','nfl-overflow-track-card','nfl-gp-record-section','nfl-coach-track-section','nfl-gsim-record-section','nfl-hc-track-card','nfl-pf-track-card','nfl-gsim-section'];
 var _nflRecHome={};
 function _nflRecHost(){
   var ov=document.getElementById('nflRecOv');
@@ -13169,7 +13496,7 @@ function _nflRecClose(){
 }
 // Boards (Game Predictor, Anytime TD, ROI Focus, Locks, Funnels, Hot/Cold) keep
 // running and rendering, but stay hidden until opened from the menu.
-var _NFL_PANS={gp:'&#128302; Game Predictor',td:'&#127944; Anytime TD Predictor',roi:'&#128176; ROI Focus',locks:'&#128274; 80&#8211;100% Locks',funnels:'&#127919; Matchup Funnels',hc:'&#128293; Hot / &#10052;&#65039; Cold'};
+var _NFL_PANS={gp:'&#128302; Game Predictor',td:'&#127944; Anytime TD Predictor',roi:'&#128176; ROI Focus',locks:'&#128274; 80&#8211;100% Locks',funnels:'&#127919; Matchup Funnels',hc:'&#128293; Hot / &#10052;&#65039; Cold',pf:'&#128208; Position Funnel'};
 function _nflPanBar(key){
   return '<div class="nfl-pan-bar"><span class="nfl-pan-title">'+(_NFL_PANS[key]||'')+'</span><button type="button" class="nfl-rec-close" onclick="_nflPanClose()" aria-label="Close">&#10005; Close</button></div>';
 }
@@ -13804,6 +14131,48 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div id="nflHcTrkSummary"></div>
     <div id="nflHcTrkBody"><p style="color:#94a3b8">Select the record, period, and date, then click Get Results.</p></div>
   </div>
+  <div id="nfl-pf-track-card" class="card" style="display:none;padding:20px 22px;border-color:#0d9488">
+    <div style="margin-bottom:14px">
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128208; Position Funnel Track Record <span id="nflPfSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
+      <div style="color:#94a3b8;font-size:.76rem;margin-top:4px">Position Funnel plays have their own record and are not shown or counted in the NFL Track Record, NFL Overflow, Matchup Funnels or Hot / Cold records. Top 10 = ranks 1&#8211;10 per market and side &middot; Overflow = ranks 11&#8211;20. Plays are saved before kickoff and graded from final box scores.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <select id="nflPfTrkSource" class="date-input" onchange="renderNflPfTrack()">
+        <option value="official">Official</option>
+        <option value="historical">Historical Analysis</option>
+      </select>
+      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Section</label>
+      <select id="nflPfTrkTier" class="date-input" onchange="renderNflPfTrack()">
+        <option value="top10">Top 10</option>
+        <option value="overflow">Overflow 11&#8211;20</option>
+      </select>
+      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Side</label>
+      <select id="nflPfTrkSide" class="date-input" onchange="renderNflPfTrack()">
+        <option value="ALL">All</option>
+        <option value="OVER">Over (soft D)</option>
+        <option value="UNDER">Under (tough D)</option>
+      </select>
+      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <select id="nflPfTrkPeriod" class="date-input" onchange="renderNflPfTrack()">
+        <option value="day">Day</option>
+        <option value="week">Week</option>
+        <option value="month">Month</option>
+        <option value="season">Season</option>
+        <option value="all">All Time</option>
+      </select>
+      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <input type="date" id="nflPfTrkDate" class="date-input" style="width:auto" onchange="renderNflPfTrack()">
+      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <input type="number" id="nflPfTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflPfTrack()">
+      <button onclick="loadNflPfTrack()" style="background:#0d9488;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
+      <button id="nflPfTrkBtnCat" onclick="nflPfTrkSetTab('cat')" style="background:#0d9488;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
+      <button id="nflPfTrkBtnList" onclick="nflPfTrkSetTab('list')" style="background:#1f2937;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">List</button>
+    </div>
+    <div id="nflPfTrkSections"></div>
+    <div id="nflPfTrkSummary"></div>
+    <div id="nflPfTrkBody"><p style="color:#94a3b8">Select the record, period, and date, then click Get Results.</p></div>
+  </div>
 </div>
 <script>
 
@@ -14042,6 +14411,14 @@ function _nflNormalParlayCandidates(){
   });
   // Hot / Cold / Double Cold: each category's Top 10 + Overflow (ranks 1-20).
   _nflHcRowsAll().forEach(function(r){
+    if(!r.name||!r.pick||!(r.hcRank>=1&&r.hcRank<=20))return;
+    var c=_nflLeg(r);
+    if(!c.dir||!_floorOk(c.odds))return;
+    c.parlayCat=_nflHcCat(r);
+    out.push(c);
+  });
+  // Position Funnel: each market/side Top 10 + Overflow (ranks 1-20).
+  _nflPfRowsAll().forEach(function(r){
     if(!r.name||!r.pick||!(r.hcRank>=1&&r.hcRank<=20))return;
     var c=_nflLeg(r);
     if(!c.dir||!_floorOk(c.odds))return;
@@ -14350,7 +14727,7 @@ function _nflSystemChanged(){
   if(typeof _nflPerfectParlayInvalidate==='function')_nflPerfectParlayInvalidate('system');
   var s=_nflSystem(),badge=document.getElementById('nflSystemBadge');
   if(badge){badge.textContent='SYSTEM: '+s;badge.style.color=s==='NEW'?'#67e8f9':'#fbbf24';}
-  ['nflCoachSystemBadge','nflTrackSystemBadge','nflOverflowSystemBadge','nflHcSystemBadge'].forEach(function(id){
+  ['nflCoachSystemBadge','nflTrackSystemBadge','nflOverflowSystemBadge','nflHcSystemBadge','nflPfSystemBadge'].forEach(function(id){
     var b=document.getElementById(id);if(b){b.textContent='SYSTEM: '+s;b.style.color=s==='NEW'?'#67e8f9':'#fbbf24';}
   });
   var status=document.getElementById('statusMsg');
@@ -14376,17 +14753,18 @@ function _nflSystemChanged(){
   window.__NFL_MYBETS__=null;window._lastParlay=null;window._nflParlayLegs=[];
   _nflCoachTrackData=null;_nflTrkData=null;_nflOvfData=null;
   _nflHcTrkData=null;_nflHcCoachData=null;_nflHcCoachErr='';_nflHcTrkLoadSeq++;
+  if(typeof _nflPfTrkData!=='undefined'){_nflPfTrkData=null;_nflPfTrkLoadSeq++;}
   _nflTrkReplayDate='';_nflCoachTrackTabMode='cat';_nflTrkTabMode='cat';_nflOvfTabMode='cat';
   ['results','nflBody','nflCoachAnswer','nflCoachCaptureStatus','nflCoachTrackSummary',
    'nflCoachTrackBody','nflTrkSummary','nflTrkBody','nflOvfSummary','nflOvfBody',
    'nflGpTrkSummary','nflGpTrkBody','parlayResult','nflMyBetsBody',
-   'nflHistoricalBody','nflHcTrkSections','nflHcTrkSummary','nflHcTrkBody'].forEach(function(id){
+   'nflHistoricalBody','nflHcTrkSections','nflHcTrkSummary','nflHcTrkBody','nflPfTrkSections','nflPfTrkSummary','nflPfTrkBody'].forEach(function(id){
      var el=document.getElementById(id);if(el)el.innerHTML='';
    });
   ['nfl-gp-modal','nfl-bet-modal','nfl-ladder-modal'].forEach(function(id){
     var el=document.getElementById(id);if(el)el.style.display='none';
   });
-  ['nflTrkSource','nflOvfSource','nflCoachTrkSource','nflHcTrkSource'].forEach(function(id){
+  ['nflTrkSource','nflOvfSource','nflCoachTrkSource','nflHcTrkSource','nflPfTrkSource'].forEach(function(id){
     var el=document.getElementById(id);if(el)el.value='official';
   });
   if(typeof _nflCoachTrackAwaitingSelection==='function')_nflCoachTrackAwaitingSelection();
@@ -15677,9 +16055,9 @@ function _nflFunnelBoard(picks){
   return html;
 }
 var _nflHcForm='HOT',_nflHcMarket='',_nflHcEdge='ALL';
-var _NFL_HC_FORM_LBL={HOT:'Hot',COLD:'Cold',DOUBLE:'Double Cold'};
+var _NFL_HC_FORM_LBL={HOT:'Hot',COLD:'Cold',DOUBLE:'Double Cold',PF:'Position Funnel'};
 function _nflHcRowsAll(){
-  return (window.__NFL_HOT_COLD__||[]).filter(function(r){return r&&r.hcRow&&!_nflGameDone(r);});
+  return (window.__NFL_HOT_COLD__||[]).filter(function(r){return r&&r.hcRow&&r.hcForm!=='PF'&&!_nflGameDone(r);});
 }
 function _nflHcCat(r){return (_NFL_HC_FORM_LBL[r.hcForm]||r.hcForm)+' '+(r.mkt||r.label||'');}
 function _nflHcSet(kind,val){
@@ -15799,6 +16177,146 @@ function _nflHotColdBoard(){
     if(ovf.length)h+='<details style="margin:10px 0"><summary style="cursor:pointer;color:#fdba74;font-weight:800;font-size:.74rem">Overflow &middot; ranks 11&#8211;20 ('+ovf.length+')</summary><div class="picks-grid" style="margin-top:10px">'+ovf.map(function(r){return _nflHcCard(r,r.hcRank);}).join('')+'</div></details>';
   });
   if(!any)h+='<div class="no-picks" style="padding:20px">No '+(_NFL_HC_FORM_LBL[_nflHcForm]||'')+' plays'+(_nflHcEdge==='POS'?' with positive edge':'')+' on this slate'+(_nflHcMarket?' for '+_esc(_nflHcMarket):'')+'.</div>';
+  return h;
+}
+// ── Position Funnel board (QB / RB / WR / TE vs Top 10 / Bottom 10 defenses) ──
+var _nflPfSide='OVER',_nflPfMarket='',_nflPfPos='',_nflPfEdge='ALL';
+function _nflPfRowsAll(){
+  return (window.__NFL_HOT_COLD__||[]).filter(function(r){return r&&r.hcRow&&r.hcForm==='PF'&&!_nflGameDone(r);});
+}
+function _nflPfSet(kind,val){
+  if(kind==='s')_nflPfSide=val;else if(kind==='m')_nflPfMarket=val;else if(kind==='p')_nflPfPos=val;else _nflPfEdge=val;
+  var body=document.getElementById('sec_position_funnel');if(body)body.innerHTML=_nflPfBoard();
+}
+function _nflPfRate(h,t){return t?h+'/'+t+' ('+Math.round(h/t*100)+'%)':'&#8212;';}
+function _nflPfCard(r,i){
+  var over=r.pick==='OVER';
+  var col=over?'#2dd4bf':'#f472b6',rgb=over?'45,212,191':'244,114,182';
+  var tag=over?'&#128208; SOFT FUNNEL':'&#128737;&#65039; TOUGH FUNNEL';
+  var odds=_nflSideOdds(r,r.pick),book=_nflSideBook(r,r.pick);
+  var sideWord=over?'Over':'Under';
+  var logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(r.team)+'.png';
+  var pos=String(r.position||'').toUpperCase();
+  var ha=r.homeRoad==='H',hasHA=r.homeRoad==='H'||r.homeRoad==='R';
+  function chips(list){
+    return (list||[]).map(function(g){
+      var v=Number(g.v),line=Number(r.realLine);
+      var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
+      var bg=res==='hit'?'rgba(74,222,128,.16)':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
+      var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#cbd5e1');
+      var where=g.ha==='A'?'@':'vs';
+      return '<span title="'+_esc((g.d||'')+' '+where+' '+(g.opp||''))+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#94a3b8;font-weight:700;font-size:.54rem">'+_esc(g.d||'')+'</small>'+(g.opp?'<small style="color:#94a3b8;font-weight:700;font-size:.54rem">'+_esc(where+' '+g.opp)+'</small>':'')+'</span>';
+    }).join('');
+  }
+  var posLbl={QB:'QBs',RB:'RBs',WR:'WRs',TE:'TEs'}[pos]||pos;
+  var defLine='&#128737;&#65039; '+_esc(r.opponent)+' allows <b>'+_esc(String(r.pfAllowed))+'</b> '+_esc(r.pfPhase||'')+' yds/game to '+_esc(posLbl)
+    +' &middot; rank <b>#'+r.pfDefRank+' of '+r.pfDefTeams+'</b> ('+(over?'softest':'toughest')+')'
+    +(r.pfLeague!=null?' &middot; league avg '+_esc(String(r.pfLeague))+' ('+(r.pfAllowedDiff>0?'+':'')+_esc(String(r.pfAllowedDiff))+'%)':'');
+  var defVen='';
+  if(r.pfDefHome!=null||r.pfDefAway!=null){
+    defVen='&#127967;&#65039; '+_esc(r.opponent)+' D at home: <b>'+(r.pfDefHome!=null?_esc(String(r.pfDefHome)):'&#8212;')+'</b> &middot; on the road: <b>'+(r.pfDefAway!=null?_esc(String(r.pfDefAway)):'&#8212;')+'</b>'
+      +(r.pfDefVenue?' &middot; today they are '+(r.pfDefVenue==='HOME'?'at home':'on the road'):'');
+  }
+  var tierWord=over?'Bottom-10 (soft)':'Top-10 (tough)';
+  var li=[defLine];
+  if(defVen)li.push(defVen);
+  li.push('&#128202; vs '+tierWord+' '+_esc(r.pfPhase||'')+' D &middot; Combined <b>'+_nflPfRate(r.pfCombHits,r.pfCombTotal)+'</b> '+sideWord+(r.pfCombAvg!=null?' &middot; avg '+_esc(String(r.pfCombAvg)):''));
+  li.push('&#127968; Home '+_nflPfRate(r.pfHomeHits,r.pfHomeTotal)+(r.pfHomeAvg!=null?' (avg '+_esc(String(r.pfHomeAvg))+')':'')+' &middot; &#9992;&#65039; Away '+_nflPfRate(r.pfAwayHits,r.pfAwayTotal)+(r.pfAwayAvg!=null?' (avg '+_esc(String(r.pfAwayAvg))+')':''));
+  li.push('&#128197; Last '+r.hcTotal+': <b>'+r.hcHits+'/'+r.hcTotal+' '+sideWord+'</b> &middot; avg '+_esc(String(r.hcAvg))+' &middot; season '+_nflPfRate(r.pfSeasonHits,r.pfSeasonTotal)+' &middot; avg '+_esc(String(r.pfSeasonAvg)));
+  var why='<div class="nfw-box" style="background:rgba('+rgb+',.07);border-color:rgba('+rgb+',.35)">'
+    +'<div class="nfw-head" style="color:'+col+'"><span>Why '+_esc(r.pick)+' '+_esc(String(r.realLine))+(r.pfElite?' <span class="nfw-strong" style="background:'+col+'">ELITE</span>':'')+'</span><span class="nfw-score" style="color:'+col+'">'+tag+'</span></div>'
+    +'<ul class="nfw-list">'+li.map(function(x){return '<li style="border-top-color:rgba('+rgb+',.15)">'+x+'</li>';}).join('')+'</ul>'
+    +((r.pfTierGames||[]).length?'<div style="margin-top:6px;font-size:.68rem;font-weight:900;color:'+col+';letter-spacing:.04em">GAMES VS '+(over?'SOFT':'TOUGH')+' '+_esc(String(r.pfPhase||'').toUpperCase())+' DEFENSES</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+chips(r.pfTierGames)+'</div>':'<div style="color:#64748b;font-size:.66rem;margin-top:4px">No games yet vs this tier of defense.</div>')
+    +((r.hcGames||[]).length?'<div style="margin-top:6px;font-size:.68rem;font-weight:900;color:'+col+';letter-spacing:.04em">LAST '+(r.hcGames||[]).length+' GAMES</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+chips(r.hcGames)+'</div>':'')
+    +'</div>';
+  var prob=r.score!=null?Number(r.score).toFixed(1)+'%':'&#8212;';
+  var edgeTxt=r.edge!=null?(Number(r.edge)>0?'+':'')+Number(r.edge).toFixed(1)+' pts':'&#8212;';
+  var edgePos=r.edge!=null&&Number(r.edge)>0;
+  var lineHtml='<span class="ln">'+_esc(String(r.realLine))+'</span> <span class="od">'+(odds!=null?_esc(String(odds))+' &middot; '+_esc(book||'Book unavailable'):'Odds unavailable')+'</span>';
+  return '<div class="pick-card '+_accFor(r.mkt)+'" style="border-color:rgba('+rgb+',.45)">'
+    +'<div class="pc-rank">'+(i!=null?i:'')+'</div>'
+    +'<div class="pc-top"><div class="hs-wrap"><span class="hs-ini">'+_esc(_initials(r.name))+'</span>'
+    +(r.head?'<img class="hs-img" src="'+_esc(r.head)+'" onerror="this.style.display=&#39;none&#39;"/>':'')
+    +'<img class="pc-logo" src="'+_esc(logo)+'" onerror="this.style.display=&#39;none&#39;"/></div>'
+    +'<div class="pc-id"><div class="pc-name">'+_esc(r.name)+'</div>'
+    +'<div class="pc-meta">'+(pos?'<span class="pc-pos">'+_esc(pos)+'</span>':'')+_esc(r.team)+' vs '+_esc(r.opponent)+' '+(hasHA?'<span class="'+(ha?'home':'away')+'">'+(ha?'HOME':'AWAY')+'</span>':'')+'</div>'
+    +'<div class="pc-mkt">'+_esc(r.mkt||r.label||'')+' &middot; '+_esc(r.pick)+'</div></div></div>'
+    +why
+    +'<div class="pc-line-row"><span>'+lineHtml+'</span><span class="od">Odds / Book</span></div>'
+    +'<div class="pc-stats">'
+    +'<div class="pc-stat"><div class="k">Funnel score</div><div class="v" style="color:'+col+'">'+_esc(String(r.pfScore))+'</div></div>'
+    +'<div class="pc-stat"><div class="k">D rank</div><div class="v gold">#'+r.pfDefRank+'</div></div>'
+    +'<div class="pc-stat"><div class="k">App estimate</div><div class="v">'+prob+'</div></div>'
+    +'<div class="pc-stat"><div class="k">Edge</div><div class="v" style="color:'+(edgePos?'#4ade80':'#f87171')+'">'+edgeTxt+'</div></div>'
+    +'</div>'
+    +'<div class="pc-foot"><span class="pc-score">'+prob+'</span><span style="display:flex;gap:6px">'+_nflBetBtn(r,r.pick)+'</span></div>'
+    +'</div>';
+}
+function _nflPfDvpTable(){
+  var d=(window._nflState||{}).d||{},dvp=d.position_funnel_dvp||{},stats=dvp.stats||{};
+  var groups=[['passing_yards','QB','Passing yds allowed to QBs'],['rushing_yards','RB','Rushing yds allowed to RBs'],['receiving_yards','WR','Receiving yds allowed to WRs'],['receiving_yards','TE','Receiving yds allowed to TEs'],['receiving_yards','RB','Receiving yds allowed to RBs']];
+  var h='';
+  groups.forEach(function(g){
+    var cell=(stats[g[0]]||{})[g[1]];if(!cell)return;
+    var teams=Object.keys(cell.teams||{}).map(function(t){var x=cell.teams[t];return {t:t,avg:x[0],rank:x[1],home:x[2],away:x[3],g:x[4]};});
+    teams.sort(function(a,b){return a.rank-b.rank;});
+    var n=teams.length,tier=Math.min(dvp.tier||10,Math.floor(n/3))||1;
+    function pill(x,soft){
+      return '<span title="Home '+(x.home!=null?x.home:'-')+' / Away '+(x.away!=null?x.away:'-')+' &middot; '+x.g+' games" style="display:inline-flex;gap:4px;align-items:center;padding:2px 7px;border-radius:999px;font-size:.64rem;font-weight:800;background:'+(soft?'rgba(45,212,191,.14)':'rgba(244,114,182,.14)')+';color:'+(soft?'#5eead4':'#f9a8d4')+'">#'+x.rank+' '+_esc(x.t)+' <small style="color:#cbd5e1">'+x.avg+'</small></span>';
+    }
+    var tough=teams.slice(0,tier),soft=teams.slice(n-tier).reverse();
+    h+='<div style="margin:8px 0;padding:8px 10px;border:1px solid #1e293b;border-radius:10px;background:#0a101c">'
+      +'<div style="font-size:.7rem;font-weight:900;color:#e2e8f0;margin-bottom:5px">'+_esc(g[2])+' <span style="color:#64748b;font-weight:700">&middot; league avg '+cell.league+'</span></div>'
+      +'<div style="font-size:.62rem;color:#f9a8d4;font-weight:900;margin:2px 0">TOUGHEST 10 &#8594; UNDER</div><div style="display:flex;gap:4px;flex-wrap:wrap">'+tough.map(function(x){return pill(x,false);}).join('')+'</div>'
+      +'<div style="font-size:.62rem;color:#5eead4;font-weight:900;margin:6px 0 2px">SOFTEST 10 &#8594; OVER</div><div style="display:flex;gap:4px;flex-wrap:wrap">'+soft.map(function(x){return pill(x,true);}).join('')+'</div></div>';
+  });
+  if(!h)return '';
+  return '<details style="margin:8px 0"><summary style="cursor:pointer;color:#5eead4;font-weight:900;font-size:.76rem">&#128737;&#65039; Defense vs Position rankings ('+(dvp.basis||'')+' season)</summary>'+h+'</details>';
+}
+function _nflPfBoard(){
+  var d=(window._nflState||{}).d||{};
+  if(!d.position_funnel_dvp)return '<div class="no-picks" style="padding:24px">This board was created before Position Funnel existed. Run the slate again to build it.</div>';
+  var rows=_nflPfRowsAll();
+  var markets=[],seenM={};
+  rows.forEach(function(r){var m=r.mkt||r.label||'';if(m&&!seenM[m]){seenM[m]=1;markets.push(m);}});
+  var order=['Pass Yds','Rush Yds','Rec Yds'];
+  markets.sort(function(a,b){var ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
+  if(_nflPfMarket&&markets.indexOf(_nflPfMarket)<0)_nflPfMarket='';
+  function btn(kind,val,label,cur){
+    var on=cur===val;
+    return '<button type="button" onclick="_nflPfSet(&#39;'+kind+'&#39;,&#39;'+val+'&#39;)" aria-pressed="'+on+'" style="background:'+(on?'#0d9488':'#111827')+';color:'+(on?'#fff':'#cbd5e1')+';border:1px solid '+(on?'#0d9488':'#374151')+';border-radius:8px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer">'+label+'</button>';
+  }
+  var counts={};rows.forEach(function(r){if(r.pick===_nflPfSide){var m=r.mkt||r.label||'';counts[m]=(counts[m]||0)+1;}});
+  var sel='<select onchange="_nflPfSet(&#39;m&#39;,this.value)" style="background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700">'
+    +'<option value=""'+(_nflPfMarket===''?' selected':'')+'>All markets</option>'
+    +markets.map(function(m){return '<option value="'+_esc(m)+'"'+(_nflPfMarket===m?' selected':'')+'>'+_esc(m)+' ('+(counts[m]||0)+')</option>';}).join('')+'</select>';
+  var h='<ul class="nfw-intro" style="background:rgba(45,212,191,.06);border-color:rgba(45,212,191,.28)">'
+    +'<li>&#128208; Every defense is ranked by what it allows per game to each position: <b>Passing</b> (QBs), <b>Rushing</b> (RBs, QBs), <b>Receiving</b> (WRs, TEs, RBs)</li>'
+    +'<li><b style="color:#5eead4">Over</b> = today vs a Bottom-10 (softest) defense for that position &middot; <b style="color:#f9a8d4">Under</b> = vs a Top-10 (toughest) defense</li>'
+    +'<li>&#128202; Each player is checked vs today&#39;s line in his games vs the same tier of defense: <b>Home</b>, <b>Away</b> and <b>Combined</b> (this season + last season)</li>'
+    +'<li>&#127919; Funnel score = 35% matchup size + 25% last 10 + 20% combined tier split + 20% today&#39;s venue tier split &middot; genuine sportsbook lines only &middot; Top 10 per market and side, 11&#8211;20 are Overflow</li></ul>'
+    +_nflPfDvpTable()
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">'
+    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800">Side</span>'+btn('s','OVER','&#128208; Over &middot; soft D',_nflPfSide)+btn('s','UNDER','&#128737;&#65039; Under &middot; tough D',_nflPfSide)
+    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Market</span>'+sel
+    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Position</span>'+btn('p','','All',_nflPfPos)+btn('p','QB','QB',_nflPfPos)+btn('p','RB','RB',_nflPfPos)+btn('p','WR','WR',_nflPfPos)+btn('p','TE','TE',_nflPfPos)
+    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">View</span>'+btn('e','ALL','All qualifying',_nflPfEdge)+btn('e','POS','Positive Edge Only',_nflPfEdge)
+    +'</div>';
+  var list=(_nflPfMarket?[_nflPfMarket]:markets),any=false;
+  list.forEach(function(m){
+    var picked=rows.filter(function(r){return r.pick===_nflPfSide&&(r.mkt||r.label)===m;});
+    if(_nflPfPos)picked=picked.filter(function(r){return String(r.position||'').toUpperCase()===_nflPfPos;});
+    if(_nflPfEdge==='POS')picked=picked.filter(function(r){return r.edge!=null&&Number(r.edge)>0;});
+    picked.sort(function(a,b){return (a.hcRank||99)-(b.hcRank||99);});
+    if(!picked.length)return;
+    any=true;
+    var top=picked.filter(function(r){return (r.hcRank||99)<=10;}),ovf=picked.filter(function(r){return (r.hcRank||99)>10;});
+    var col=_nflPfSide==='OVER'?'#2dd4bf':'#f472b6';
+    h+='<div style="font-size:.74rem;font-weight:900;color:'+col+';letter-spacing:.06em;margin:14px 0 6px">POSITION FUNNEL '+_esc(m).toUpperCase()+' &middot; '+_nflPfSide+' &middot; TOP 10 ('+top.length+')</div>';
+    h+=top.length?'<div class="picks-grid">'+top.map(function(r){return _nflPfCard(r,r.hcRank);}).join('')+'</div>':'<div style="color:#64748b;font-size:.72rem">No Top 10 plays in this view.</div>';
+    if(ovf.length)h+='<details style="margin:10px 0"><summary style="cursor:pointer;color:'+col+';font-weight:800;font-size:.74rem">Overflow &middot; ranks 11&#8211;20 ('+ovf.length+')</summary><div class="picks-grid" style="margin-top:10px">'+ovf.map(function(r){return _nflPfCard(r,r.hcRank);}).join('')+'</div></details>';
+  });
+  if(!any)h+='<div class="no-picks" style="padding:20px">No Position Funnel '+(_nflPfSide==='OVER'?'Over':'Under')+' plays'+(_nflPfPos?' for '+_nflPfPos+'s':'')+(_nflPfEdge==='POS'?' with positive edge':'')+' on this slate.</div>';
   return h;
 }
 function openNflTeamRanks(){
@@ -17437,6 +17955,8 @@ function _nflPaint(q){
     +_collapseSec('matchup_funnels','&#127919; Matchup Funnels',_nflFunnelBoard(picks),true)+'</div></div>';
   h+='<div class="nfl-pan" data-pan="hc" onclick="if(event.target===this)_nflPanClose()">'+_nflPanBar('hc')+'<div class="nfl-pan-inner">'
     +_collapseSec('hot_cold','&#128293; Hot / &#10052;&#65039; Cold',_nflHotColdBoard(),true)+'</div></div>';
+  h+='<div class="nfl-pan" data-pan="pf" onclick="if(event.target===this)_nflPanClose()">'+_nflPanBar('pf')+'<div class="nfl-pan-inner">'
+    +_collapseSec('position_funnel','&#128208; Position Funnel',_nflPfBoard(),true)+'</div></div>';
   // NBA-style board: pick games + one category, then its Top 10 shows.
   h+='<div id="nflCatWrap" style="scroll-margin-top:96px">'+_nflCatHtml()+'</div>';
 
@@ -17716,7 +18236,7 @@ function renderNflOverflowDay(){
   var selected=_nflTrkFilterDates(dates,selDate,period),rows=[];
   selected.forEach(function(d){(d.detail||[]).forEach(function(r){
     var result=String(r.result||'PENDING').toUpperCase();
-    if(_nflIsHcCat(r.category))return;
+    if(_nflIsHcCat(r.category)||_nflIsPfCat(r.category))return;
     if(result==='WIN'||result==='LOSS'||result==='PENDING')rows.push(Object.assign({},r,{record_date:d.date,result:result}));
   });});
   _nflRenderRecordBook(
@@ -18104,7 +18624,7 @@ function renderNflTrackDay(){
   function flatten(days){
     var out=[];
     days.forEach(function(d){(d.detail||[]).forEach(function(r){
-      if(_nflIsHcCat(r.category))return;
+      if(_nflIsHcCat(r.category)||_nflIsPfCat(r.category))return;
       out.push(Object.assign({record_date:d.date},r));
     });});
     return out.map(function(r){return Object.assign({},r,{result:String(r.result||'PENDING').toUpperCase()});})
@@ -18383,9 +18903,100 @@ function renderNflHcTrack(){
     body.innerHTML=_nflHcTrkTabMode==='cat'?_nflTrkCatHtml(rows,stake):_nflTrkListHtml(rows,stake);
   }
 }
+function _nflIsPfCat(cat){return String(cat||'').indexOf('Position Funnel ')===0;}
+// ── Position Funnel Track Record (own record; never in other records) ──
+var _nflPfTrkData=null,_nflPfTrkTabMode='cat',_nflPfTrkLoadSeq=0;
+function _nflPfTrkVal(id,dflt){var el=document.getElementById(id);return el&&el.value?el.value:dflt;}
+function _nflPfTrkStake(){var n=parseFloat(_nflPfTrkVal('nflPfTrkStake','20'));return isFinite(n)&&n>0?n:20;}
+function openNflPfTrack(){
+  var dp=document.getElementById('nflPfTrkDate');
+  if(dp&&!dp.value)dp.value=_nflTodayLocal();
+  _nflRecOpen('nfl-pf-track-card');
+  if(!_nflPfTrkData)loadNflPfTrack();else renderNflPfTrack();
+}
+function nflPfTrkSetTab(tab){
+  _nflPfTrkTabMode=tab==='list'?'list':'cat';
+  var bc=document.getElementById('nflPfTrkBtnCat'),bl=document.getElementById('nflPfTrkBtnList');
+  if(bc)bc.style.background=_nflPfTrkTabMode==='cat'?'#0d9488':'#1f2937';
+  if(bl)bl.style.background=_nflPfTrkTabMode==='list'?'#0d9488':'#1f2937';
+  renderNflPfTrack();
+}
+async function loadNflPfTrack(){
+  var body=document.getElementById('nflPfTrkBody'),sum=document.getElementById('nflPfTrkSummary'),secs=document.getElementById('nflPfTrkSections');
+  var loadSeq=++_nflPfTrkLoadSeq;
+  var requestedSystem=_nflSystem(),requestGeneration=_nflSystemGeneration,
+      requestController=_nflTrackController(new AbortController());
+  var selected=_nflPfTrkVal('nflPfTrkDate','');
+  if(body)body.innerHTML='<p style="color:#9ca3af;padding:24px">Loading Position Funnel record&#8230;</p>';
+  if(sum)sum.innerHTML='';if(secs)secs.innerHTML='';
+  try{
+    var r=await fetch('/api/track-record?grade=true&date_str='+encodeURIComponent(selected)+'&system='+encodeURIComponent(requestedSystem),{signal:requestController.signal});
+    if(!r.ok){var t=await r.text();throw new Error(t||'Could not load the Position Funnel record');}
+    var board=await r.json();
+    if(loadSeq!==_nflPfTrkLoadSeq||!_nflRequestCurrent(requestGeneration,requestedSystem))return;
+    if(String(board.system||'OLD')!==requestedSystem)throw new Error('The record returned a different model system. Click Get Results again.');
+    _nflPfTrkData=board;
+    renderNflPfTrack();
+  }catch(e){
+    if(loadSeq!==_nflPfTrkLoadSeq||!_nflRequestCurrent(requestGeneration,requestedSystem))return;
+    if(body)body.innerHTML='<p style="color:#f87171;padding:16px">'+_esc((e&&e.message)||'Error loading the Position Funnel record')+'</p>';
+  }finally{_nflUntrackController(requestController);}
+}
+function _nflPfTrkRows(tier){
+  if(!_nflPfTrkData)return [];
+  var selDate=_nflPfTrkVal('nflPfTrkDate',''),period=_nflPfTrkVal('nflPfTrkPeriod','day');
+  var hist=_nflPfTrkVal('nflPfTrkSource','official')==='historical';
+  var side=_nflPfTrkVal('nflPfTrkSide','ALL');
+  var data=_nflPfTrkData,dates,rows=[];
+  if(tier==='overflow')dates=hist?(data.historical_overflow_dates||[]):(data.overflow_dates||[]);
+  else dates=hist?(data.historical_dates||[]):(data.dates||[]);
+  _nflTrkFilterDates(dates,selDate,period).forEach(function(d){(d.detail||[]).forEach(function(r){
+    if(!_nflIsPfCat(r.category))return;
+    var result=String(r.result||'PENDING').toUpperCase();
+    if(result==='WIN'||result==='LOSS'||result==='PENDING')rows.push(Object.assign({},r,{record_date:d.date,result:result}));
+  });});
+  if(side!=='ALL')rows=rows.filter(function(r){return String(r.side||'').toUpperCase()===side;});
+  return rows;
+}
+function renderNflPfTrack(){
+  var sum=document.getElementById('nflPfTrkSummary'),body=document.getElementById('nflPfTrkBody'),secs=document.getElementById('nflPfTrkSections');
+  if(!sum||!body||!_nflPfTrkData)return;
+  var tier=_nflPfTrkVal('nflPfTrkTier','top10'),stake=_nflPfTrkStake();
+  var selDate=_nflPfTrkVal('nflPfTrkDate',''),period=_nflPfTrkVal('nflPfTrkPeriod','day');
+  var label=_nflTrkPeriodLabel(selDate,period);
+  var hist=_nflPfTrkVal('nflPfTrkSource','official')==='historical';
+  var tiers=[['top10','Top 10'],['overflow','Overflow 11&#8211;20']];
+  if(secs)secs.innerHTML=(hist?'<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:9px;padding:9px 12px;margin-bottom:10px;color:#fbbf24;font-size:.76rem;font-weight:800">Historical Analysis &#8212; saved point-in-time replays; excluded from the official record.</div>':'')
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+tiers.map(function(t){
+      var rows=_nflPfTrkRows(t[0]),on=t[0]===tier,x=_nflHcTrkTotals(rows,stake),col=x.net>=0?'#4ade80':'#f87171';
+      var inner='<span style="color:#fff;font-weight:900">'+x.w+'-'+x.l+'</span>'
+        +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+        +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
+        +(x.roi!=null?'<span style="font-family:monospace;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
+        +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'');
+      return '<button type="button" onclick="var s=document.getElementById(&#39;nflPfTrkTier&#39;);if(s){s.value=&#39;'+t[0]+'&#39;;renderNflPfTrack();}" aria-pressed="'+on+'" style="flex:1;min-width:190px;text-align:left;background:'+(on?'rgba(13,148,136,.22)':'#111827')+';border:1px solid '+(on?'#14b8a6':'#293548')+';border-radius:10px;padding:9px 11px;cursor:pointer;color:#e2e8f0">'
+        +'<div style="font-size:.66rem;color:#5eead4;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">'+t[1]+'</div>'
+        +'<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;font-size:.78rem">'+inner+'</div></button>';
+    }).join('')+'</div>';
+  var rows=_nflPfTrkRows(tier);
+  if(!rows.length){
+    sum.innerHTML='<p style="color:#9ca3af;padding:12px;text-align:center">No '+(hist?'historical':'official')+' Position Funnel '+(tier==='overflow'?'Overflow':'Top 10')+' picks for '+_esc(label)+'.</p>';
+    body.innerHTML='';return;
+  }
+  var x=_nflHcTrkTotals(rows,stake),col=x.net>=0?'#4ade80':'#f87171';
+  sum.innerHTML='<div class="nfl-trk-sum">'
+    +'<span style="color:#9ca3af;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
+    +'<span style="font-size:1.05rem;font-weight:900;color:#fff"><span style="color:#4ade80">'+x.w+'</span>/<span style="color:#f87171">'+(x.w+x.l)+'</span>'
+    +(x.rate!=null?' <span style="color:#9ca3af;font-size:.85rem;font-weight:600">('+x.rate.toFixed(1)+'%)</span>':'')+'</span>'
+    +'<span style="font-family:monospace;font-weight:800;color:'+col+'">Net '+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
+    +(x.roi!=null?'<span style="font-family:monospace;font-weight:700;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
+    +(x.pending?'<span style="color:#9ca3af;font-weight:800">'+x.pending+' pending</span>':'')
+    +'<span style="color:#6b7280;font-size:.8rem">$'+stake+'/play &middot; ROI uses priced plays only &middot; pushes are not wins</span></div>';
+  body.innerHTML=_nflPfTrkTabMode==='cat'?_nflTrkCatHtml(rows,stake):_nflTrkListHtml(rows,stake);
+}
 function _nflSpotlightCat(cat){
   cat=String(cat||'');
-  return cat.indexOf('Matchup Funnels')===0||cat.indexOf('ROI Focus')===0||cat.indexOf('Hot ')===0||cat.indexOf('Cold ')===0||cat.indexOf('Double Cold ')===0;
+  return cat.indexOf('Matchup Funnels')===0||cat.indexOf('ROI Focus')===0||cat.indexOf('Hot ')===0||cat.indexOf('Cold ')===0||cat.indexOf('Double Cold ')===0||cat.indexOf('Position Funnel ')===0;
 }
 function _nflTrkListHtml(decided,stake){
   if(!decided.length) return '<p style="color:#6b7280;padding:20px;text-align:center">No saved picks yet.</p>';
@@ -18408,7 +19019,7 @@ function _nflTrkListHtml(decided,stake){
     });
     if(index>=0)catOrder.splice.apply(catOrder,[index+1,0].concat(positionCategories));
   });
-  [['Hot','#fb923c'],['Cold','#60a5fa'],['Double Cold','#22d3ee']].forEach(function(f){
+  [['Hot','#fb923c'],['Cold','#60a5fa'],['Double Cold','#22d3ee'],['Position Funnel','#2dd4bf']].forEach(function(f){
     ['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Rush Yds','RB Total Yds','Rush Att','Rec Yds','Receptions','Tackles+Ast','Sacks','Def INT','Kick Pts','FG Made'].forEach(function(m){
       catOrder.push(f[0]+' '+m);catColors[f[0]+' '+m]=f[1];
     });
@@ -19482,7 +20093,8 @@ def _t3_nfl_official(boards, group, date_str, rows):
             continue
         side = str(p.get("side") or "").upper()
         sec = ("Special boards" if cat in _T3_NFL_SPECIAL
-               else "Hot / Cold" if cat.startswith(("Hot ", "Cold ", "Double ")) else "Main Top 10")
+               else "Hot / Cold" if cat.startswith(("Hot ", "Cold ", "Double "))
+               else "Position Funnel" if cat.startswith("Position Funnel ") else "Main Top 10")
         board = f"{cat} ({side.title()})" if cat in ("80-100% Locks", "Matchup Funnels", "ROI Focus") else cat
         _t3_add(boards, (group, sec, board, ""), date_str, p, p.get("rank"), i, side)
 
