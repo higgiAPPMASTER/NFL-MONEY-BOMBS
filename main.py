@@ -9561,6 +9561,28 @@ _NFL_LEDGER_CAT = "__official_ledger__"
 _NFL_DETAIL_CAT = "__official_detail__"
 _NFL_OVERFLOW_CAT = "__official_overflow__"
 _NFL_HIST_CAT = "__historical_replay__"
+# Season-start backfill of newer spotlight categories (Hot/Cold forms, Double
+# Hot, Position Funnel, Streaks, Matchup Funnels), rebuilt point-in-time from
+# each day's saved pregame board. Separate store: official rows are never edited.
+_NFL_BACKFILL_DETAIL_CAT = "__backfill_detail__"
+_NFL_BACKFILL_OVERFLOW_CAT = "__backfill_overflow__"
+
+
+def _nfl_backfill_rows(app_name, kind="detail"):
+    """date -> backfilled record rows (OLD model only; empty for NEW)."""
+    if app_name != "nfl":
+        return {}
+    cat = _NFL_BACKFILL_DETAIL_CAT if kind == "detail" else _NFL_BACKFILL_OVERFLOW_CAT
+    out = {}
+    try:
+        for r in _nfl_sb_get("mpa_track_ledger", {
+                "app": "eq.nfl", "category": f"eq.{cat}", "locked": "eq.true",
+                "select": "date,detail", "limit": "400"}) or []:
+            if r.get("date") and isinstance(r.get("detail"), list):
+                out[r["date"]] = [x for x in r["detail"] if isinstance(x, dict)]
+    except Exception as exc:
+        print(f"[nfl backfill] read failed {kind}: {exc}")
+    return out
 _NFL_TRK_STAKE = 20.0
 _NFL_TRK_TOP   = 10   # picks per market+direction that count in main record
 _NFL_MOVEMENT_CATEGORIES = frozenset((
@@ -11913,6 +11935,9 @@ async def nfl_track_record(grade: bool = False, date_str: str = "", system: str 
         ]
         for r in (led_rows or [])
     }
+    for d, extra in _nfl_backfill_rows(cfg["app"], "detail").items():
+        if d in detail_by_date:
+            detail_by_date[d] = detail_by_date[d] + extra
     selected_date = date_str or _nfl_today()
     needs_recovery = not _nfl_record_has_regular_props(detail_by_date.get(selected_date))
     if needs_recovery and selected_date not in selected_grade:
@@ -11994,6 +12019,9 @@ async def nfl_track_record(grade: bool = False, date_str: str = "", system: str 
         }
         for r in (overflow_rows or []) if r.get("date")
     ]
+    _bf_ovf = _nfl_backfill_rows(cfg["app"], "overflow")
+    for saved in overflow_dates:
+        saved["detail"] = saved["detail"] + _bf_ovf.get(saved["date"], [])
     for saved in overflow_dates:
         if saved["date"] in pending_overflow:
             recovered = pending_overflow[saved["date"]]
@@ -20125,6 +20153,8 @@ def _t3_add(boards: dict, key: tuple, date_str: str, p: dict, rank, i: int, side
             row[_dk] = _sv
     if p.get("_coach_extra"):
         row["_coach_extra"] = True
+    if p.get("backfilled") or p.get("_backfill"):
+        row["_backfill"] = True
     boards.setdefault(k, {}).setdefault(date_str, []).append(row)
 
 
@@ -21063,10 +21093,11 @@ def _t3_history_boards() -> dict:
     real_days = {}
     for group, app_name, det_cat, _, _ in _T3_NFL_SYSTEMS:
         real_days[group] = set()
+        bf_det = _nfl_backfill_rows(app_name, "detail")
         for r in _t3_iter({"app": f"eq.{app_name}", "category": f"eq.{det_cat}",
                            "select": "date,detail"}):
             d = r.get("date")
-            det = [p for p in (r.get("detail") or []) if isinstance(p, dict)
+            det = [p for p in (r.get("detail") or []) + bf_det.get(d, []) if isinstance(p, dict)
                    and _t3_result(p.get("result")) is not None]
             real_days[group].add(d)
             _t3_nfl_add_actuals(actuals, d, det)
@@ -21090,9 +21121,20 @@ def _t3_history_boards() -> dict:
                                "select": "date,detail"}):
                 det = r.get("detail")
                 live_days.add(r.get("date"))
+                full = full_lists.get(r.get("date"))
+                det = det if isinstance(det, list) else []
+                if not det and full:
+                    det = [p for p in full if isinstance(p, dict) and p.get("coach_top10")]
                 _t3_nfl_coach(boards, group, preset, r.get("date"),
-                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {},
-                              full_lists.get(r.get("date")))
+                              det, actuals.get(r.get("date")) or {}, full)
+            for d, full in full_lists.items():
+                if d in live_days:
+                    continue
+                # Backfilled day with no saved Coach row: the rebuilt Top 10
+                # (flagged coach_top10) is the preset board.
+                top = [p for p in full if isinstance(p, dict) and p.get("coach_top10")]
+                live_days.add(d)
+                _t3_nfl_coach(boards, group, preset, d, top, actuals.get(d) or {}, full)
             if preset == next(iter(_T3_NFL_COACH)):
                 _t3_nfl_coach_markets(boards, group, coach_app, actuals)
             if group != "NEW model":
@@ -22324,10 +22366,11 @@ def _r30_source_boards() -> dict:
     real_days = {}
     for group, app_name, det_cat, _, _ in _T3_NFL_SYSTEMS:
         real_days[group] = set()
+        bf_det = _nfl_backfill_rows(app_name, "detail")
         for r in _t3_iter({"app": f"eq.{app_name}", "category": f"eq.{det_cat}",
                            "select": "date,detail"}):
             d = r.get("date")
-            det = [p for p in (r.get("detail") or []) if isinstance(p, dict)]
+            det = [p for p in (r.get("detail") or []) + bf_det.get(d, []) if isinstance(p, dict)]
             real_days[group].add(d)
             _t3_nfl_add_actuals(actuals, d, det)
             _t3_nfl_official(boards, group, d, det)
@@ -22349,9 +22392,20 @@ def _r30_source_boards() -> dict:
                                "select": "date,detail"}):
                 det = r.get("detail")
                 live_days.add(r.get("date"))
+                full = full_lists.get(r.get("date"))
+                det = det if isinstance(det, list) else []
+                if not det and full:
+                    det = [p for p in full if isinstance(p, dict) and p.get("coach_top10")]
                 _t3_nfl_coach(boards, group, preset, r.get("date"),
-                              det if isinstance(det, list) else [], actuals.get(r.get("date")) or {},
-                              full_lists.get(r.get("date")))
+                              det, actuals.get(r.get("date")) or {}, full)
+            for d, full in full_lists.items():
+                if d in live_days:
+                    continue
+                # Backfilled day with no saved Coach row: the rebuilt Top 10
+                # (flagged coach_top10) is the preset board.
+                top = [p for p in full if isinstance(p, dict) and p.get("coach_top10")]
+                live_days.add(d)
+                _t3_nfl_coach(boards, group, preset, d, top, actuals.get(d) or {}, full)
             if preset == next(iter(_T3_NFL_COACH)):
                 _t3_nfl_coach_markets(boards, group, coach_app, actuals)
             if group != "NEW model":
@@ -23591,6 +23645,8 @@ def _cp_plays(day_boards: dict, now_utc=None) -> list:
         if kp["section"] == "Edge Coach sub-categories":
             # Only plays that made the Coach Top 10 count, as when the rule was set.
             top_rows = [p for p in top_rows if not p.get("_coach_extra")]
+        # Season-start backfills are research data, not part of the Consensus rule.
+        top_rows = [p for p in top_rows if not p.get("_backfill")]
         for i, p in enumerate(top_rows):
             o = _t3_odds(p.get("odds"))
             if o is None:
@@ -23614,6 +23670,8 @@ def _cp_plays(day_boards: dict, now_utc=None) -> list:
                                  "rank": i + 1, "odds": int(o), "book": p.get("book") or "", "sig": sig}
             if p.get("result") and not e["p"].get("result"):
                 e["p"] = dict(e["p"], result=p.get("result"), actual=p.get("actual"))
+            if e["p"].get("actual") is None and p.get("actual") is not None:
+                e["p"] = dict(e["p"], actual=p.get("actual"))  # display only
     out = []
     for e in found.values():
         if len(e["cats"]) < _CP_MIN_BOARDS or not (_CP_LO <= e["odds"] <= _CP_HI):
