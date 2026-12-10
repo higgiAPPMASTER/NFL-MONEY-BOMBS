@@ -6706,6 +6706,7 @@ def _nfl_attach_position_funnel(result: dict, df=None, season=None, week=None,
 # Display/tracking only; never alters model picks.
 _NFL_STREAK_FORM = "STREAK"
 _NFL_STREAK_MIN = 2
+_NFL_STREAK_TOP10_FROM = "2026-12-10"
 
 
 def _nfl_attach_streaks(result: dict, df=None, season=None, week=None,
@@ -6810,6 +6811,10 @@ def _nfl_attach_streaks(result: dict, df=None, season=None, week=None,
                 odds = None
             if odds is not None and (odds < -1000 or -100 < odds < 100):
                 odds = None
+            if odds is None:
+                # User rule (Dec 10, 2026): Streaks are priced only; an unpriced
+                # streak is skipped and the next priced one moves up.
+                continue
             implied = _nfl_coach_hist_implied(odds) if odds is not None else None
             edge = (round(probability - implied, 2)
                     if probability is not None and implied is not None else None)
@@ -11218,6 +11223,10 @@ def _nfl_grade_date(date_str: str, snap: list, box_override: dict = None) -> dic
         if (form not in _NFL_HC_FORM_LABEL or direction not in ("OVER", "UNDER")
                 or hc_rank < 1 or (hc_rank > 20 and form != _NFL_STREAK_FORM)):
             continue
+        # Streaks tracked as Top 10 Over + Top 10 Under per market from
+        # Dec 10, 2026 (earlier dates keep every saved streak).
+        if form == _NFL_STREAK_FORM and str(date_str) >= _NFL_STREAK_TOP10_FROM and hc_rank > 10:
+            continue
         ident = (_norm(p.get("name") or ""), mk, form)
         hc_category = (p.get("hcCategory")
                        or _nfl_hc_category(form, mk, p.get("hcPos") or ""))
@@ -14422,7 +14431,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   <div id="nfl-st-track-card" class="card" style="display:none;padding:20px 22px;border-color:#e11d48">
     <div style="margin-bottom:14px">
       <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128293; Streaks vs Opponent Track Record <span id="nflStSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
-      <div style="color:#94a3b8;font-size:.76rem;margin-top:4px">Every displayed streak play (100% vs today&#39;s opponent at today&#39;s venue, 2+ games, every market) has its own record and is not shown or counted in the NFL Track Record, NFL Overflow, Matchup Funnels, Hot / Cold or Position Funnel records. No Top 10 cap. Plays are saved before kickoff and graded from final box scores. Anytime TD streaks are shown but never counted in totals.</div>
+      <div style="color:#94a3b8;font-size:.76rem;margin-top:4px">Streak plays (100% vs today&#39;s opponent at today&#39;s venue, 2+ games, every market) have their own record. From Dec 10, 2026 only each market&#39;s Top 10 priced Overs and Top 10 priced Unders are tracked (earlier dates saved every streak). It is not shown or counted in the NFL Track Record, NFL Overflow, Matchup Funnels, Hot / Cold or Position Funnel records. Plays are saved before kickoff and graded from final box scores. Anytime TD streaks are shown but never counted in totals.</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
@@ -14707,8 +14716,8 @@ function _nflNormalParlayCandidates(){
     c.parlayCat=_nflHcCat(r);
     out.push(c);
   });
-  // Streaks vs Opponent: every displayed 100% home/away streak play.
-  _nflStRowsAll().forEach(function(r){
+  // Streaks vs Opponent: each market's Top 10 priced Overs + Top 10 priced Unders.
+  _nflStTop(_nflStRowsAll()).forEach(function(r){
     if(!r.name||!r.pick)return;
     var c=_nflLeg(r);
     if(!c.dir||!_floorOk(c.odds))return;
@@ -16495,6 +16504,15 @@ var _nflStSide='ALL',_nflStMarket='',_nflStMin=2,_nflStPos='';
 function _nflStRowsAll(){
   return (window.__NFL_HOT_COLD__||[]).filter(function(r){return r&&r.hcRow&&r.hcForm==='STREAK'&&!_nflGameDone(r);});
 }
+// Top 10 priced Overs + Top 10 priced Unders per market (unpriced skipped; next priced moves up).
+function _nflStTop(rows){
+  var n={};
+  return (rows||[]).filter(function(r){return _nflSideOdds(r,r.pick)!=null;}).sort(function(a,b){
+    return (b.streak-a.streak)||((a.hcRank||999)-(b.hcRank||999));
+  }).filter(function(r){
+    var k=(r.mkt||r.label||'')+'|'+r.pick;n[k]=(n[k]||0)+1;return n[k]<=10;
+  });
+}
 function _nflStSet(kind,val){
   if(kind==='s')_nflStSide=val;else if(kind==='m')_nflStMarket=val;else if(kind==='n')_nflStMin=Number(val)||2;else _nflStPos=val;
   var body=document.getElementById('sec_streaks');if(body)body.innerHTML=_nflStBoard();
@@ -16550,8 +16568,8 @@ function _nflStCard(r,i){
 function _nflStBoard(){
   var d=(window._nflState||{}).d||{};
   if(!Array.isArray(d.hot_cold))return '<div class="no-picks" style="padding:24px">This board was created before Streaks existed. Run the slate again to build it.</div>';
-  var all=_nflStRowsAll();
-  var rows=all.filter(function(r){return (_nflStSide==='ALL'||r.pick===_nflStSide)&&r.streak>=_nflStMin&&(!_nflStPos||String(r.position||'').toUpperCase()===_nflStPos);});
+  var all=_nflStTop(_nflStRowsAll());
+  var rows=_nflStTop(_nflStRowsAll().filter(function(r){return r.streak>=_nflStMin&&(!_nflStPos||String(r.position||'').toUpperCase()===_nflStPos);})).filter(function(r){return _nflStSide==='ALL'||r.pick===_nflStSide;});
   var markets=[];all.forEach(function(r){var m=r.mkt||r.label||'';if(m&&markets.indexOf(m)<0)markets.push(m);});
   var order=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Rush Yds','RB Total Yds','Rush Att','Rec Yds','Receptions','Anytime TD','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'];
   markets.sort(function(a,b){var x=order.indexOf(a),y=order.indexOf(b);return (x<0?99:x)-(y<0?99:y)||a.localeCompare(b);});
@@ -16567,25 +16585,29 @@ function _nflStBoard(){
   var h='<ul class="nfw-intro" style="background:rgba(251,113,133,.06);border-color:rgba(251,113,133,.28)">'
     +'<li>&#128293; A streak = the player beat today&#39;s line in <b>every</b> one of his most recent games vs today&#39;s opponent <b>at today&#39;s venue</b> (home or away), any season &#8212; e.g. QB Pass Yds Over at home vs this team 3/3</li>'
     +'<li>100% only &#8212; one miss ends the streak &middot; minimum 2 games, no maximum &middot; longest streaks first</li>'
-    +'<li>Every market, Over and Under (Anytime TD = Over only) &middot; genuine sportsbook lines only &middot; odds never shorter than -1000</li>'
-    +'<li>&#128203; Every play is saved before kickoff to its own Streaks Record &middot; regular-season games only during the regular season</li></ul>'
+    +'<li><b>Top 10 Overs and Top 10 Unders in every market</b> (Anytime TD = Over only) &middot; <b>priced plays only</b> &#8212; a streak with no sportsbook price is skipped and the next priced one moves up &middot; odds never shorter than -1000</li>'
+    +'<li>&#128203; Every Top 10 play is saved before kickoff to its own Streaks Record &middot; regular-season games only during the regular season</li></ul>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">'
     +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800">Side</span>'+btn('s','ALL','All',_nflStSide)+btn('s','OVER','Overs',_nflStSide)+btn('s','UNDER','Unders',_nflStSide)
     +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Market</span>'+sel
     +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Streak</span>'+btn('n',2,'2+',_nflStMin)+btn('n',3,'3+',_nflStMin)+btn('n',4,'4+',_nflStMin)+btn('n',5,'5+',_nflStMin)
     +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Position</span>'+btn('p','','All',_nflStPos)+btn('p','QB','QB',_nflStPos)+btn('p','RB','RB',_nflStPos)+btn('p','WR','WR',_nflStPos)+btn('p','TE','TE',_nflStPos)
-    +'<span style="color:#fda4af;font-size:.74rem;font-weight:900;margin-left:6px">'+all.length+' streaks &middot; longest '+longest+'</span>'
+    +'<span style="color:#fda4af;font-size:.74rem;font-weight:900;margin-left:6px">'+all.length+' Top 10 plays &middot; longest '+longest+'</span>'
     +'</div>';
   var list=(_nflStMarket?[_nflStMarket]:markets),any=false;
   list.forEach(function(m,mi){
     var picked=rows.filter(function(r){return (r.mkt||r.label)===m;});
     if(!picked.length)return;
     any=true;
-    picked.sort(function(a,b){return (b.streak-a.streak)||((a.pick==='OVER'?0:1)-(b.pick==='OVER'?0:1))||((a.hcRank||99)-(b.hcRank||99));});
-    var o=picked.filter(function(r){return r.pick==='OVER';}).length;
+    var ov=picked.filter(function(r){return r.pick==='OVER';}),un=picked.filter(function(r){return r.pick!=='OVER';});
+    var sub=function(arr,label,color){
+      if(!arr.length)return '';
+      return '<div style="font-size:.7rem;font-weight:900;color:'+color+';letter-spacing:.08em;margin:10px 0 4px">TOP 10 '+label+' ('+arr.length+')</div>'
+        +'<div class="picks-grid">'+arr.map(function(r,k){return _nflStCard(r,k+1);}).join('')+'</div>';
+    };
     h+='<details'+(mi<3||_nflStMarket?' open':'')+' style="margin:12px 0;border:1px solid #1e293b;border-radius:10px;padding:6px 10px;background:#0a101c">'
-      +'<summary style="cursor:pointer;font-size:.76rem;font-weight:900;color:#fb7185;letter-spacing:.06em">STREAKS &middot; '+_esc(m).toUpperCase()+' <span style="color:#94a3b8;font-weight:700">('+picked.length+' &middot; '+o+' Over / '+(picked.length-o)+' Under &middot; longest '+picked[0].streak+')</span></summary>'
-      +'<div class="picks-grid" style="margin-top:10px">'+picked.map(function(r,k){return _nflStCard(r,k+1);}).join('')+'</div></details>';
+      +'<summary style="cursor:pointer;font-size:.76rem;font-weight:900;color:#fb7185;letter-spacing:.06em">STREAKS &middot; '+_esc(m).toUpperCase()+' <span style="color:#94a3b8;font-weight:700">('+ov.length+' Over / '+un.length+' Under &middot; longest '+picked[0].streak+')</span></summary>'
+      +sub(ov,'OVERS','#4ade80')+sub(un,'UNDERS','#60a5fa')+'</details>';
   });
   if(!any)h+='<div class="no-picks" style="padding:20px">No unbroken '+_nflStMin+'+ game streaks match this view on the slate.</div>';
   return h;
