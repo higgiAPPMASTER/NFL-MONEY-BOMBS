@@ -6962,6 +6962,12 @@ async def _nfl_capture_automatic_coach(result, date_str, system):
         print(f"[nfl_coach_track] automatic capture failed: {exc}")
         statuses = {"automatic_capture": "error"}
     result["coach_tracking_statuses"] = statuses
+    try:
+        result["td_heat_tracking"] = await asyncio.to_thread(
+            _nfl_auto_capture_td_heat, date_str, result)
+    except Exception as exc:
+        print(f"[nfl_td_heat] automatic capture failed: {exc}")
+        result["td_heat_tracking"] = "error"
     failed = [category for category, status in statuses.items() if status == "error"]
     if failed:
         warning = (
@@ -7372,6 +7378,9 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
     # analyzes every sportsbook-listed roster-eligible QB/RB/WR/TE TD quote so
     # backups, rookies, and depth players remain visible to the independent
     # sparse-history model.
+    # TD Heat Check reads the untrimmed genuine Anytime TD quotes so OLD and
+    # NEW runs build the same model-independent list.
+    td_heat_lines = _nfl_td_heat_lines(all_lines)
     if system == "OLD":
         all_lines = await asyncio.to_thread(
             _analysis_prop_lines, all_lines, analysis_df)
@@ -7442,6 +7451,15 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
         key=lambda x: (float(x.get("score") or x.get("dispScore") or 0),
                        float(x.get("valueEdge") or 0)),
         reverse=True)
+    # TD Heat Check (Coach-only, own record): current-season TD streaks and
+    # trends. Built before the analysis frame is released.
+    try:
+        td_heat = await asyncio.to_thread(
+            _nfl_build_td_heat, td_heat_lines, analysis_df)
+    except Exception as exc:
+        td_heat = []
+        print(f"[NFL td heat] skipped: {exc}")
+    td_heat_lines = None
     if not simulate:
         # Player analysis is complete. Release the two-season frame and every
         # slate-derived lookup before Game Predictor and durable snapshot JSON
@@ -7505,6 +7523,7 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
         if p.get("odds_warning")
     ]
     result  = {"picks":picks, "all":all_results, "td_picks":td_picks, "date":date_str,
+               "td_heat": td_heat,
                "defense_schema_version": 3,
                "games":games_out, "qualified":len(picks),
                "prop_coverage_complete": prop_coverage_complete,
@@ -8508,7 +8527,7 @@ def _nfl_merge_week_results(anchor_date: str, daily_results: list,
         "week_start": dates[0],
         "week_end": dates[-1],
         "week_dates": dates,
-        "picks": [], "all": [], "td_picks": [], "games": [],
+        "picks": [], "all": [], "td_picks": [], "td_heat": [], "games": [],
         "game_predictions": [], "qualified": 0,
         "skipped_matchups": [],
         "daily_status": [],
@@ -8539,7 +8558,7 @@ def _nfl_merge_week_results(anchor_date: str, daily_results: list,
         else:
             successful_tracking.append(
                 result.get("official_tracking") is True)
-        for key in ("all", "picks", "td_picks"):
+        for key in ("all", "picks", "td_picks", "td_heat"):
             source_rows = result.get(key) or []
             for row in source_rows:
                 target = row if consume else dict(row)
@@ -10583,10 +10602,11 @@ def _nfl_save_board_snapshots(date_str: str, result: dict, system: str = "OLD"):
         mini = {
             key: value for key, value in result.items()
             if key not in ("picks", "all", "td_picks", "game_predictions", "games",
-                           "hot_cold")
+                           "hot_cold", "td_heat")
         }
         mini.update({
             "date": date_str,
+            "td_heat": [p for p in (result.get("td_heat") or []) if _same_game(p)],
             "hot_cold": [p for p in (result.get("hot_cold") or []) if _same_game(p)],
             "picks": [p for p in (result.get("picks") or []) if _same_game(p)],
             "all": [p for p in (result.get("all") or []) if _same_game(p)],
@@ -10681,9 +10701,10 @@ def _nfl_load_board_snapshots(date_str: str, system: str = "OLD"):
     merged = {
         key: value for key, value in parts[-1].items()
         if key not in ("picks", "all", "td_picks", "game_predictions", "games",
-                       "hot_cold")
+                       "hot_cold", "td_heat")
     }
-    for key in ("picks", "all", "td_picks", "game_predictions", "games", "hot_cold"):
+    for key in ("picks", "all", "td_picks", "game_predictions", "games", "hot_cold",
+                "td_heat"):
         merged[key] = [
             item for part in parts for item in (part.get(key) or [])
         ]
@@ -12175,7 +12196,7 @@ def _nfl_grade_coach_ledger(system: str = "OLD"):
         _nfl_grade_coach_app(coach_app)
 
 
-def _nfl_grade_coach_app(coach_app):
+def _nfl_grade_coach_app(coach_app, summary_fn=None):
     # Only unlocked snapshots need grading; reading just those keeps the season
     # under the 1000-row read limit.
     rows = _nfl_sb_get("mpa_track_ledger", {"app": f"eq.{coach_app}", "side": "eq.ALL",
@@ -12196,7 +12217,7 @@ def _nfl_grade_coach_app(coach_app):
                 # newer pre-kickoff capture with stale PENDING detail.
                 if not terminal:
                     break
-                counted = _nfl_coach_summary(graded)
+                counted = (summary_fn or _nfl_coach_summary)(graded)
                 summary = {
                     "wins": counted["wins"],
                     "losses": counted["losses"],
@@ -13817,6 +13838,7 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#ea580c" onclick="_nflNavGo(openNflHcTrack)">&#128293; Hot / &#10052;&#65039; Cold Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0d9488" onclick="_nflNavGo(openNflPfTrack)">&#128208; Position Funnel Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#e11d48" onclick="_nflNavGo(openNflStTrack)">&#128293; Streaks Record</button>
+        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#dc2626" onclick="_nflNavGo(openNflTdHeatTrack)">&#127777;&#65039; TD Heat Check Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#1d4ed8" onclick="_nflNavGo(_nflNavHistorical)">&#128218; Historical Analysis</button>
         <div class="nfl-menu-head">Tools</div>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0e7490" onclick="_nflNavGo(openNflGameSim)">&#127922; 10K Game Simulator</button>
@@ -13866,7 +13888,7 @@ document.addEventListener('keydown',function(e){
   var r=document.getElementById('nflRoleRiskOv');if(r&&r.classList.contains('open'))closeNflRoleRisk();
 });
 // Every track record opens in one closable overlay; none show on the page until chosen.
-var _NFL_REC_CARDS=['nfl-main-track-card','nfl-overflow-track-card','nfl-gp-record-section','nfl-coach-track-section','nfl-gsim-record-section','nfl-hc-track-card','nfl-pf-track-card','nfl-st-track-card','nfl-gsim-section'];
+var _NFL_REC_CARDS=['nfl-main-track-card','nfl-overflow-track-card','nfl-gp-record-section','nfl-coach-track-section','nfl-gsim-record-section','nfl-hc-track-card','nfl-pf-track-card','nfl-st-track-card','nfl-gsim-section','nfl-tdheat-track-card'];
 var _nflRecHome={};
 function _nflRecHost(){
   var ov=document.getElementById('nflRecOv');
@@ -14287,7 +14309,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div class="ncx-tabs" role="tablist">
       <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>6</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="pos" onclick="_ncxTab('pos')">&#127944; By Position <span>6</span></button>
-      <button type="button" class="ncx-tab" data-ncx-tab="trd" onclick="_ncxTab('trd')">&#128293; Hot / Cold &amp; Trends <span>6</span></button>
+      <button type="button" class="ncx-tab" data-ncx-tab="trd" onclick="_ncxTab('trd')">&#128293; Hot / Cold &amp; Trends <span>8</span></button>
     </div>
     <div class="nfl-coach-presets ncx-panels">
       <div class="ncx-grid" data-ncx-panel="top">
@@ -14314,6 +14336,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#22c55e" onclick="askNflMovementCoach('OVER')"><b class="ncx-t">Biggest Over Line Movement</b><small>Lines that jumped since open</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflMovementCoach('UNDER')"><b class="ncx-t">Biggest Under Line Movement</b><small>Lines that dropped since open</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#ec4899" onclick="askNflFunnelCoach()"><b class="ncx-t">&#127919; Matchup Funnels · Top 10</b><small>Pass and run funnel defenses</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#dc2626" onclick="askNflTdHeatCoach()"><b class="ncx-t">&#127777;&#65039; TD Heat Check · Top 10</b><small>This season&#39;s hottest TD scorers</small></button>
       </div>
     </div>
     <div class="ncx-bar nfl-coach-filter-box" id="nflCoachFilterBox">
@@ -20866,6 +20889,11 @@ def _t3_get_results(full: bool = False, mode: str = "") -> dict:
                 except Exception as exc:
                     print(f"[t3] {system} {label} settlement failed: {exc!r}")
                     warnings.append(system + " " + label + " results could not be fully updated. Retry Get Results.")
+        try:
+            _nfl_grade_td_heat()
+        except Exception as exc:
+            print(f"[t3] TD Heat Check settlement failed: {exc!r}")
+            warnings.append("TD Heat Check results could not be fully updated. Retry Get Results.")
         _t3_history(force=True)
         _mpa_rebuild_bg()
         result = _t3_record(full, "", mode == "win")
@@ -24968,3 +24996,499 @@ _DWS_UI = _dw_ui_from_bp(
           "today's day of week. Singles already locked today stay.</li>"))
 HTML = HTML.replace('onclick="_nflNavGo(openDowBank)">&#128197; Day of Week Win % Bank</button>', 'onclick="_nflNavGo(openDowBank)">&#128197; Day of Week Win % Bank</button>' + '\n        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#f472b6" onclick="_nflNavGo(openDowSingles)">&#127919; Day of Week Singles Bank</button>', 1)
 HTML = HTML.replace("</body>", _DWS_UI + "</body>", 1)
+
+
+# ─── TD Heat Check (Edge Coach section with its own record) ─────────────────
+# Separate from TD Scorers, the Anytime TD Predictor and every TD record.
+# Built only from THIS season's games on the player's current team: active TD
+# streak, season TD-game rate, last-4 TD rate, multi-TD games, rising trend,
+# touch trend (carries + targets), opponent TDs allowed to the position and
+# team TDs per game. Genuine standard Anytime TD prices only (-1000 or longer).
+# Unlike the observation-only TD rows elsewhere, this record counts W/L,
+# profit and ROI in its own namespace only.
+_NFL_TD_HEAT_APP = "nfl_td_heat_track"
+_NFL_TD_HEAT_CAT = "td_heat_check"
+_NFL_TD_HEAT_TOP = 10
+_NFL_TD_HEAT_MIN_GAMES = 4
+_NFL_TD_HEAT_MIN_RATE = 0.5
+_NFL_TD_HEAT_POSITIONS = ("QB", "RB", "WR", "TE")
+
+
+def _nfl_td_heat_lines(lines):
+    """Genuine standard Anytime TD quotes before any candidate trimming."""
+    return [dict(pl) for pl in (lines or [])
+            if isinstance(pl, dict) and pl.get("market") == "player_anytime_td"
+            and not pl.get("is_alternate")]
+
+
+def _nfl_td_heat_clamp(value, lo, hi):
+    return max(lo, min(hi, value))
+
+
+def _nfl_td_heat_num(value):
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return None
+    return out if math.isfinite(out) else None
+
+
+def _nfl_build_td_heat(td_lines, frame):
+    if frame is None or not td_lines or "anytime_td" not in getattr(frame, "columns", []):
+        return []
+    seasons = frame["season"].fillna(0).astype(int)
+    season = frame.attrs.get("nfl_target_season")
+    if season is None:
+        season = int(seasons.max()) if len(seasons) else None
+    if season is None:
+        return []
+    cur = frame[seasons == int(season)]
+    if cur.empty:
+        return []
+    cols = [c for c in ("player_display_name", "player_id", "headshot_url", "position",
+                        "recent_team", "opponent_team", "season", "week", "season_type",
+                        "anytime_td", "carries", "targets", "receptions")
+            if c in cur.columns]
+    cur = cur[cols]
+    # League context from this season only.
+    team_weeks, opp_weeks = {}, {}
+    team_tds, pos_allowed = {}, {}
+    for r in cur.to_dict("records"):
+        tds = _nfl_td_heat_num(r.get("anytime_td")) or 0.0
+        wk = (str(r.get("season_type") or "REG").upper(), int(r.get("week") or 0))
+        team = _nfl_rank_norm(r.get("recent_team"))
+        opp = _nfl_rank_norm(r.get("opponent_team"))
+        pos = _nfl_position_group(r.get("position"))
+        if team:
+            team_weeks.setdefault(team, set()).add(wk)
+            team_tds[team] = team_tds.get(team, 0.0) + tds
+        if opp:
+            opp_weeks.setdefault(opp, set()).add(wk)
+            if pos in _NFL_TD_HEAT_POSITIONS:
+                key = (opp, pos)
+                pos_allowed[key] = pos_allowed.get(key, 0.0) + tds
+    team_games_total = sum(len(v) for v in team_weeks.values())
+    league_team_pg = (sum(team_tds.values()) / team_games_total) if team_games_total else None
+    opp_games_total = sum(len(v) for v in opp_weeks.values())
+    league_pos_pg = {}
+    for pos in _NFL_TD_HEAT_POSITIONS:
+        total = sum(v for (o, p), v in pos_allowed.items() if p == pos)
+        league_pos_pg[pos] = (total / opp_games_total) if opp_games_total else None
+
+    lookup = {"df_ref": None, "groups": {}, "matches": {}}
+    out, seen = [], set()
+    for line in td_lines:
+        name = str(line.get("name") or "").strip()
+        key = _nfl_player_identity_key(name)
+        if not name or not key or key in seen:
+            continue
+        if line.get("coach_eligible") is False:
+            continue
+        odds = _nfl_td_heat_num(line.get("over_odds"))
+        if odds is None:
+            continue
+        odds = int(odds)
+        if odds < -1000 or -100 < odds < 100:
+            continue
+        hist = _nfl_player_history(cur, name, lookup)
+        if hist is None or hist.empty:
+            continue
+        hist = hist.sort_values(["week"])
+        home = _nfl_rank_norm(line.get("home_abbr"))
+        away = _nfl_rank_norm(line.get("away_abbr"))
+        latest_team = _nfl_rank_norm(hist["recent_team"].iloc[-1]) if "recent_team" in hist.columns else ""
+        team = _nfl_rank_norm(line.get("roster_team")) or latest_team
+        if team not in (home, away) or not home or not away:
+            continue
+        opp = away if team == home else home
+        pos = _nfl_position_group(line.get("roster_position")
+                                  or (_first_str(hist["position"]) if "position" in hist.columns else ""))
+        if pos not in _NFL_TD_HEAT_POSITIONS:
+            continue
+        games, week_seen = [], set()
+        for r in hist.to_dict("records"):
+            if _nfl_rank_norm(r.get("recent_team")) != team:
+                continue  # current team only
+            wk = (str(r.get("season_type") or "REG").upper(), int(r.get("week") or 0))
+            if wk in week_seen:
+                continue
+            tds = _nfl_td_heat_num(r.get("anytime_td"))
+            if tds is None:
+                continue
+            week_seen.add(wk)
+            touches = (_nfl_td_heat_num(r.get("carries")) or 0.0) + (
+                _nfl_td_heat_num(r.get("targets"))
+                if _nfl_td_heat_num(r.get("targets")) is not None
+                else (_nfl_td_heat_num(r.get("receptions")) or 0.0))
+            games.append({"week": wk[1], "opp": _nfl_rank_norm(r.get("opponent_team")),
+                          "tds": tds, "touches": touches})
+        g = len(games)
+        if g < _NFL_TD_HEAT_MIN_GAMES:
+            continue
+        vals = [x["tds"] for x in games]
+        td_games = sum(1 for v in vals if v >= 1)
+        rate = td_games / g
+        if rate < _NFL_TD_HEAT_MIN_RATE:
+            continue
+        streak = 0
+        for v in reversed(vals):
+            if v < 1:
+                break
+            streak += 1
+        last4 = vals[-4:]
+        l4_hits = sum(1 for v in last4 if v >= 1)
+        if not (streak >= 2 or l4_hits >= 3):
+            continue
+        multi = sum(1 for v in vals if v >= 2)
+        total_tds = sum(vals)
+        early = vals[:-4]
+        early_rate = (sum(1 for v in early if v >= 1) / len(early)) if early else rate
+        trend = l4_hits / len(last4) - early_rate
+        touches = [x["touches"] for x in games]
+        season_touch = sum(touches) / g
+        recent_touch = sum(touches[-3:]) / len(touches[-3:])
+        touch_ratio = (recent_touch / season_touch) if season_touch > 0 else 1.0
+        opp_g = len(opp_weeks.get(opp, ()))
+        league_pos = league_pos_pg.get(pos)
+        allowed_pg = (pos_allowed.get((opp, pos), 0.0) / opp_g) if opp_g else None
+        if league_pos and allowed_pg is not None:
+            opp_factor = ((allowed_pg * opp_g + league_pos * 3) / (opp_g + 3)) / league_pos
+        else:
+            opp_factor = 1.0
+        team_g = len(team_weeks.get(team, ()))
+        team_pg = (team_tds.get(team, 0.0) / team_g) if team_g else None
+        if league_team_pg and team_pg is not None:
+            team_factor = ((team_pg * team_g + league_team_pg * 3) / (team_g + 3)) / league_team_pg
+        else:
+            team_factor = 1.0
+        score = (rate * 30 + (l4_hits / len(last4)) * 20 + min(streak, 5) / 5 * 15
+                 + min(multi / g * 3, 1.0) * 10
+                 + (_nfl_td_heat_clamp(trend, -0.5, 0.5) + 0.5) * 10
+                 + (_nfl_td_heat_clamp(touch_ratio, 0.7, 1.3) - 0.7) / 0.6 * 5
+                 + (_nfl_td_heat_clamp(opp_factor, 0.6, 1.5) - 0.6) / 0.9 * 10
+                 + (_nfl_td_heat_clamp(team_factor, 0.7, 1.4) - 0.7) / 0.7 * 5)
+        heat_score = round(score / 105 * 100, 1)
+        season_shrunk = (td_games + 0.35 * 3) / (g + 3)
+        recent_shrunk = (l4_hits + 0.35) / (len(last4) + 1)
+        base = 0.55 * season_shrunk + 0.45 * recent_shrunk
+        prob = base * (_nfl_td_heat_clamp(opp_factor, 0.6, 1.5) ** 0.5) \
+            * (_nfl_td_heat_clamp(team_factor, 0.7, 1.4) ** 0.35) \
+            * (_nfl_td_heat_clamp(touch_ratio, 0.7, 1.3) ** 0.35)
+        prob = round(_nfl_td_heat_clamp(prob, 0.05, 0.85) * 100, 1)
+        implied = _nfl_coach_hist_implied(odds)
+        edge = round(prob - implied, 1) if implied is not None else None
+        tier = ("BLAZING" if heat_score >= 75 else "HOT" if heat_score >= 60 else "WARM")
+        reasons = [f"TD in {td_games} of {g} games this season ({round(rate * 100)}%)"]
+        if streak >= 2:
+            reasons.append(f"{streak}-game TD streak")
+        reasons.append(f"TD in {l4_hits} of last {len(last4)}")
+        if multi:
+            reasons.append(f"{multi} multi-TD game" + ("s" if multi != 1 else ""))
+        if trend >= 0.15:
+            reasons.append("scoring more often lately")
+        if touch_ratio >= 1.1:
+            reasons.append(f"touches up {round((touch_ratio - 1) * 100)}% (last 3 vs season)")
+        elif touch_ratio <= 0.9:
+            reasons.append(f"touches down {round((1 - touch_ratio) * 100)}% (last 3 vs season)")
+        if opp_factor >= 1.1:
+            reasons.append(f"{opp} allows {round((opp_factor - 1) * 100)}% more {pos} TDs than average")
+        elif opp_factor <= 0.9:
+            reasons.append(f"{opp} allows {round((1 - opp_factor) * 100)}% fewer {pos} TDs than average")
+        if team_factor >= 1.1:
+            reasons.append(f"{team} scores {round(team_pg, 1)} TDs a game")
+        latest = hist.iloc[-1]
+        venue = "H" if team == home else "R"
+        seen.add(key)
+        out.append({
+            "tdHeat": True, "name": name, "player": name,
+            "pid": (_first_str(hist["player_id"]) if "player_id" in hist.columns else "") or _norm(name),
+            "head": str(latest.get("headshot_url") or "") if "headshot_url" in hist.columns else "",
+            "position": pos, "team": team, "opponent": opp, "homeRoad": venue,
+            "game": line.get("game", ""), "game_start": line.get("game_start", ""),
+            "market": "player_anytime_td", "market_label": "Anytime TD", "mkt": "Anytime TD",
+            "side": "OVER", "pick": "OVER", "line": 0.5,
+            "odds": odds, "book": line.get("over_book") or "Book unavailable",
+            "model_probability": prob, "implied_probability": round(implied, 1) if implied is not None else None,
+            "coach_edge": edge, "heat_score": heat_score, "heat_tier": tier,
+            "games": g, "td_games": td_games, "td_rate": round(rate * 100, 1),
+            "streak": streak, "last4_hits": l4_hits, "last4_games": len(last4),
+            "multi_td_games": multi, "total_tds": int(total_tds),
+            "trend": round(trend * 100, 1), "touch_ratio": round(touch_ratio, 2),
+            "touches_recent": round(recent_touch, 1), "touches_season": round(season_touch, 1),
+            "opp_factor": round(opp_factor, 2),
+            "opp_pos_td_pg": round(allowed_pg, 2) if allowed_pg is not None else None,
+            "league_pos_td_pg": round(league_pos, 2) if league_pos else None,
+            "team_factor": round(team_factor, 2),
+            "team_td_pg": round(team_pg, 2) if team_pg is not None else None,
+            "injuryStatus": line.get("injury_status") or "UNVERIFIED",
+            "reasons": reasons,
+            "td_log": [{"w": x["week"], "o": x["opp"], "v": int(x["tds"])}
+                       for x in reversed(games)],
+        })
+    out.sort(key=lambda r: (-r["heat_score"], -(r["coach_edge"] if r["coach_edge"] is not None else -999),
+                            r["name"]))
+    # One player per team; no role field is attached, so the hottest player
+    # (Heat Score order) keeps the team's spot.
+    out = _nfl_coach_one_per_team_market(out)
+    for rank, row in enumerate(out, 1):
+        row["heat_rank"] = rank
+    return out
+
+
+def _nfl_td_heat_summary(rows):
+    """Own record math: TD Heat Check counts W/L, profit and ROI."""
+    totals = {"wins": 0, "losses": 0, "pushes": 0, "voids": 0, "pending": 0,
+              "units": 0.0, "staked": 0.0}
+    for row in rows or []:
+        result = str(row.get("result") or "PENDING").upper()
+        if result == "WIN": totals["wins"] += 1
+        elif result == "LOSS": totals["losses"] += 1
+        elif result == "PUSH": totals["pushes"] += 1
+        elif result == "VOID": totals["voids"] += 1
+        else: totals["pending"] += 1
+        if result in ("WIN", "LOSS"):
+            totals["staked"] += _NFL_TRK_STAKE
+            totals["units"] += float(row.get("units") or 0)
+    denom = totals["wins"] + totals["losses"]
+    totals["roi"] = round(totals["units"] / denom * 100, 1) if denom else None
+    totals["rate"] = round(totals["wins"] / denom * 100, 1) if denom else None
+    totals["units"] = round(totals["units"], 2)
+    return totals
+
+
+def _nfl_auto_capture_td_heat(date_str, result):
+    """Bank the Top 10 before kickoff. The latest pregame run replaces the
+    earlier one; the list freezes when its earliest game starts."""
+    rows = result.get("td_heat") if isinstance(result, dict) else None
+    if not isinstance(rows, list):
+        return "unavailable"
+    if result.get("simulation") or result.get("historical"):
+        return "replay"
+    if not _SB_URL or not _SB_KEY:
+        return "error"
+    try:
+        slate_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return "invalid_date"
+    if slate_date < _nfl_today_date():
+        return "not_pregame"
+    now = datetime.now(timezone.utc)
+    pool = []
+    for row in rows:
+        if not isinstance(row, dict) or str(row.get("slate_date") or date_str) != date_str:
+            continue
+        kickoff = _nfl_coach_kickoff(row.get("game_start"))
+        if (kickoff and kickoff > now
+                and kickoff.astimezone(ZoneInfo("America/New_York")).date() == slate_date):
+            pool.append(row)
+    selected = pool[:_NFL_TD_HEAT_TOP]
+    if not selected:
+        return "empty"
+    captured_at = datetime.now(timezone.utc)
+    frozen, kickoffs = [], []
+    for rank, raw in enumerate(selected, 1):
+        kickoff = _nfl_coach_kickoff(raw.get("game_start"))
+        if not kickoff or kickoff <= captured_at:
+            return "not_pregame"
+        kickoffs.append(kickoff)
+        frozen.append({**dict(raw), "heat_rank": rank,
+                       "captured_at": captured_at.isoformat(),
+                       "result": "PENDING", "actual": None, "units": None})
+    deadline = min(kickoffs).isoformat()
+    for row in frozen:
+        row["snapshot_deadline"] = deadline
+    status = _nfl_sb_save_latest_unlocked(
+        "mpa_track_ledger", {
+            "app": _NFL_TD_HEAT_APP, "date": date_str,
+            "category": _NFL_TD_HEAT_CAT, "side": "ALL",
+            "wins": 0, "losses": 0, "locked": False,
+            "locked_at": deadline, "detail": frozen,
+        }, captured_at.isoformat())
+    print(f"[nfl_td_heat] capture {date_str}: {status}")
+    return status
+
+
+def _nfl_grade_td_heat():
+    _nfl_grade_coach_app(_NFL_TD_HEAT_APP, _nfl_td_heat_summary)
+
+
+@app.get("/api/nfl/td-heat-track")
+async def nfl_td_heat_track(request: Request, token: str = "", grade: bool = False):
+    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
+    if not _verify_hub_token(tok):
+        raise HTTPException(401, "Subscription required — please log in via moneypicksarena.com")
+    if not _SB_URL or not _SB_KEY:
+        raise HTTPException(503, "TD Heat Check record storage is unavailable.")
+    if grade:
+        await asyncio.get_running_loop().run_in_executor(None, _nfl_grade_td_heat)
+    saved_rows = await asyncio.to_thread(_nfl_coach_ledger_rows, _NFL_TD_HEAT_APP)
+    days = []
+    for saved in saved_rows or []:
+        if saved.get("category") != _NFL_TD_HEAT_CAT:
+            continue
+        detail = [dict(r, date=saved.get("date")) for r in (saved.get("detail") or [])
+                  if isinstance(r, dict)]
+        detail.sort(key=lambda r: int(r.get("heat_rank") or 99))
+        days.append({"date": saved.get("date"), "locked": bool(saved.get("locked")),
+                     "summary": _nfl_td_heat_summary(detail), "rows": detail})
+    days.sort(key=lambda d: str(d.get("date") or ""), reverse=True)
+    every = [r for d in days for r in d["rows"]]
+    groups = {}
+    for r in every:
+        for label in ("Position: " + str(r.get("position") or "?"),
+                      "Tier: " + str(r.get("heat_tier") or "?")):
+            groups.setdefault(label, []).append(r)
+    breakdown = [{"label": k, "summary": _nfl_td_heat_summary(v)} for k, v in groups.items()]
+    breakdown.sort(key=lambda b: (b["summary"]["rate"] is None, -(b["summary"]["rate"] or 0)))
+    return {"stake": _NFL_TRK_STAKE, "summary": _nfl_td_heat_summary(every),
+            "breakdown": breakdown, "days": days}
+
+
+_NFL_TDHEAT_UI = """
+<div id="nfl-tdheat-track-card" class="card" style="display:none;padding:20px 22px;border-color:#dc2626">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2 style="margin:0;color:#fecaca">&#127777;&#65039; TD Heat Check Record</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="color:#94a3b8;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflTdhStake" value="100" min="1" step="1" style="width:80px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px" oninput="renderNflTdHeatTrack()"></label>
+      <button type="button" class="nfl-coach-preset" style="padding:6px 12px;background:#dc2626;color:#fff;border-radius:8px;font-weight:900" onclick="loadNflTdHeatTrack()">Get Results</button>
+    </div>
+  </div>
+  <p style="color:#94a3b8;font-size:.78rem;margin:8px 0 12px">Own record for the Edge Coach TD Heat Check Top 10. Each slate day&#39;s list is saved before kickoff (the latest pregame run replaces the earlier one) and freezes when its first game starts. Separate from TD Scorers, the Anytime TD Predictor and every other record. Wins, losses, profit and ROI count here only.</p>
+  <div id="nflTdhSummary"></div>
+  <div id="nflTdhBreakdown"></div>
+  <div id="nflTdhBody"><p style="color:#9ca3af">Click Get Results to load and grade the record.</p></div>
+</div>
+<script>
+var _nflTdhData=null;
+function _nflTdhRows(){
+  var d=(window._nflState||{}).d||{};
+  return Array.isArray(d.td_heat)?d.td_heat:null;
+}
+function askNflTdHeatCoach(){
+  var q='TD Heat Check: the Top 10 hottest touchdown scorers this season';
+  var input=document.getElementById('nflCoachInput');if(input)input.value=q;
+  var el=document.getElementById('nflCoachAnswer');if(!el)return [];
+  el.style.display='block';
+  window.__NFL_COACH_VIEW_SEQ__=(window.__NFL_COACH_VIEW_SEQ__||0)+1;
+  var all=_nflTdhRows();
+  if(all===null){
+    el.innerHTML='<div class="nfl-coach-question">'+_esc(q)+'</div><div class="nfl-coach-summary">This board was created before TD Heat Check existed. Run Picks again to build it.</div>';
+    return [];
+  }
+  var sides=_nflCoachSelectedSides();
+  if(sides.indexOf('OVER')<0){
+    el.innerHTML='<div class="nfl-coach-question">'+_esc(q)+'</div><div class="nfl-coach-summary">TD Heat Check plays are Anytime TD Overs. Turn on the OVER side to see them.</div>';
+    return [];
+  }
+  var rows=all.filter(function(p){return _nflGameFilterOn('coach',p.team,p.opponent);});
+  var groups={},order=[];
+  rows.forEach(function(p){var k=p.slate_date||'';if(!groups[k]){groups[k]=[];order.push(k);}groups[k].push(p);});
+  order.sort();
+  var intro='Built only from this season&#39;s games with the player&#39;s current team. To qualify: 4+ games played, a TD in at least half of them, and either a 2+ game TD streak or TDs in 3 of the last 4. Heat Score (0-100) weighs season TD rate, last-4 rate, the active streak, multi-TD games, scoring trend, touch trend (carries + targets, last 3 vs season), the opponent&#39;s TDs allowed to the position and the team&#39;s TDs per game. Heat probability is compared with the sportsbook price for the edge. Genuine standard Anytime TD prices only, -1000 or longer. One player per team. Separate from TD Scorers and tracked in its own TD Heat Check Record.';
+  var html='<div class="nfl-coach-question">'+_esc(q)+'</div><div class="nfl-coach-summary">'+intro+'</div>';
+  var shown=[];
+  if(!rows.length){
+    el.innerHTML=html+'<div class="nfl-coach-summary">No player meets the TD Heat Check rules on the loaded slate.</div>';
+    return [];
+  }
+  order.forEach(function(k){
+    var list=groups[k].slice().sort(function(a,b){return (b.heat_score-a.heat_score)||((b.coach_edge||0)-(a.coach_edge||0));}).slice(0,10);
+    if(k)html+='<div class="nfl-coach-question" style="margin-top:14px">'+_esc(k)+'</div>';
+    html+=list.map(function(p,i){return _nflTdhCard(p,i);}).join('');
+    shown=shown.concat(list);
+  });
+  el.innerHTML=html;
+  return shown;
+}
+function _nflTdhTierColor(t){return t==='BLAZING'?'#ef4444':(t==='HOT'?'#f97316':'#fbbf24');}
+function _nflTdhTierLabel(t){return t==='BLAZING'?'&#128293;&#128293;&#128293; BLAZING':(t==='HOT'?'&#128293;&#128293; HOT':'&#128293; WARM');}
+function _nflTdhLog(p){
+  return (p.td_log||[]).map(function(g){
+    var hit=Number(g.v)>=1;
+    return '<span title="Week '+_esc(String(g.w))+' vs '+_esc(g.o||'')+'" style="display:inline-block;min-width:34px;text-align:center;margin:2px;padding:2px 4px;border-radius:6px;font-size:.7rem;font-weight:900;background:'+(hit?'rgba(239,68,68,.2)':'#1f2937')+';color:'+(hit?'#fca5a5':'#64748b')+';border:1px solid '+(hit?'#ef4444':'#334155')+'">W'+_esc(String(g.w))+' '+(hit?g.v+'TD':'0')+'</span>';
+  }).join('');
+}
+function _nflTdhCard(p,i){
+  var logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(p.team)+'.png';
+  var col=_nflTdhTierColor(p.heat_tier),edge=Number(p.coach_edge);
+  var venue=p.homeRoad==='H'?'HOME':(p.homeRoad==='R'?'AWAY':'');
+  return '<details class="nfl-coach-play"><summary><span class="nfl-coach-ident"><span class="nfl-coach-avatar">'+_esc(_initials(p.player))
+    +(p.head?'<img src="'+_esc(p.head)+'" alt="" onerror="this.style.display=&#39;none&#39;"/>':'')
+    +'<img class="team-logo" src="'+_esc(logo)+'" alt="" onerror="this.style.display=&#39;none&#39;"/></span>'
+    +'<span><span class="nfl-coach-name">'+(i+1)+'. '+_esc(p.player)+'</span><span class="nfl-coach-meta">'
+    +(p.position?'<span class="nfl-coach-pos">'+_esc(p.position)+'</span>':'')
+    +'<span style="color:'+col+';font-weight:900">'+_nflTdhTierLabel(p.heat_tier)+' &#183; Heat '+Number(p.heat_score).toFixed(1)+'</span>'
+    +'<span>'+_esc(p.team)+' vs '+_esc(p.opponent)+'</span>'+(venue?'<span>&#183; '+venue+'</span>':'')+'</span></span></span>'
+    +'<span class="nfl-coach-pickmeta">Anytime TD<br><b style="color:#4ade80">OVER 0.5 &#183; '+_nflCoachOdds(p.odds)+'</b><br><small style="color:#94a3b8">'+_esc(p.book||'Book unavailable')+'</small></span></summary>'
+    +'<div class="nfl-coach-copy"><b style="color:'+col+'">TD in '+p.td_games+' of '+p.games+' games ('+Number(p.td_rate).toFixed(0)+'%) &#183; '+(p.streak>=2?p.streak+'-game streak &#183; ':'')+p.last4_hits+'/'+p.last4_games+' last 4 &#183; '+p.total_tds+' total TDs</b><br>'
+    +'Heat probability '+Number(p.model_probability).toFixed(1)+'% vs '+(p.implied_probability!=null?Number(p.implied_probability).toFixed(1):'&#8212;')+'% implied = <b style="color:'+(edge>=0?'#4ade80':'#f87171')+'">'+(isFinite(edge)?_nflCoachSigned(edge):'&#8212;')+' edge points</b>.<br>'
+    +'<span style="color:#cbd5e1">'+(p.reasons||[]).map(_esc).join(' &#183; ')+'</span><br>'
+    +'<span style="color:#94a3b8;font-size:.74rem">Touches '+p.touches_recent+' last 3 vs '+p.touches_season+' season &#183; '+_esc(p.opponent)+' allows '+(p.opp_pos_td_pg!=null?p.opp_pos_td_pg:'&#8212;')+' '+_esc(p.position)+' TDs/game (league '+(p.league_pos_td_pg!=null?p.league_pos_td_pg:'&#8212;')+') &#183; '+_esc(p.team)+' '+(p.team_td_pg!=null?p.team_td_pg:'&#8212;')+' TDs/game</span>'
+    +'<div style="margin-top:6px">'+_nflTdhLog(p)+'</div></div></details>';
+}
+function openNflTdHeatTrack(){
+  _nflRecOpen('nfl-tdheat-track-card');
+  if(_nflTdhData)renderNflTdHeatTrack();
+}
+function loadNflTdHeatTrack(){
+  var body=document.getElementById('nflTdhBody'),token=localStorage.getItem('__mpa_token')||'';
+  if(body)body.innerHTML='<p style="color:#94a3b8">Loading and grading the TD Heat Check record&#8230;</p>';
+  fetch('/api/nfl/td-heat-track?grade=true&token='+encodeURIComponent(token),{headers:{'Authorization':token?'Bearer '+token:''}})
+    .then(function(r){return r.json().then(function(x){if(!r.ok)throw new Error(x.detail||'Could not load the TD Heat Check record');return x;});})
+    .then(function(x){_nflTdhData=x;renderNflTdHeatTrack();})
+    .catch(function(e){if(body)body.innerHTML='<p style="color:#f87171">'+_esc(e.message||String(e))+'</p>';});
+}
+function _nflTdhTotals(rows,stake){
+  var w=0,l=0,p=0,net=0;
+  rows.forEach(function(r){
+    var res=String(r.result||'PENDING').toUpperCase();
+    if(res==='WIN'){w++;net+=Number(r.units||0)*stake;}
+    else if(res==='LOSS'){l++;net-=stake;}
+    else if(res!=='PUSH'&&res!=='VOID')p++;
+  });
+  var n=w+l;
+  return {w:w,l:l,pending:p,net:net,rate:n?w/n*100:null,roi:n?net/(n*stake)*100:null};
+}
+function _nflTdhLine(label,x){
+  var col=x.net>=0?'#4ade80':'#f87171';
+  return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#111827;border:1px solid #3f1d1d;border-radius:10px;padding:8px 11px;margin-bottom:6px;color:#e2e8f0;font-size:.8rem">'
+    +'<span style="font-weight:900;color:#fecaca;min-width:120px">'+_esc(label)+'</span>'
+    +'<span style="font-weight:900;color:#fff">'+x.w+'-'+x.l+'</span>'
+    +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+    +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
+    +(x.roi!=null?'<span style="font-family:monospace;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
+    +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'')+'</div>';
+}
+function renderNflTdHeatTrack(){
+  var sum=document.getElementById('nflTdhSummary'),brk=document.getElementById('nflTdhBreakdown'),body=document.getElementById('nflTdhBody');
+  if(!_nflTdhData||!sum||!body)return;
+  var stake=Number((document.getElementById('nflTdhStake')||{}).value)||100;
+  var days=_nflTdhData.days||[],every=[];
+  days.forEach(function(d){every=every.concat(d.rows||[]);});
+  if(!every.length){sum.innerHTML='';if(brk)brk.innerHTML='';body.innerHTML='<p style="color:#9ca3af">No TD Heat Check picks saved yet. Lists are saved automatically by Run Picks before kickoff.</p>';return;}
+  sum.innerHTML=_nflTdhLine('All time',_nflTdhTotals(every,stake));
+  var groups={},keys=[];
+  every.forEach(function(r){
+    ['Position: '+(r.position||'?'),'Tier: '+(r.heat_tier||'?')].forEach(function(k){if(!groups[k]){groups[k]=[];keys.push(k);}groups[k].push(r);});
+  });
+  var parts=keys.map(function(k){return {k:k,x:_nflTdhTotals(groups[k],stake)};});
+  parts.sort(function(a,b){if((a.x.rate==null)!==(b.x.rate==null))return a.x.rate==null?1:-1;return (b.x.rate||0)-(a.x.rate||0);});
+  if(brk)brk.innerHTML='<div style="font-size:.7rem;color:#fca5a5;font-weight:900;letter-spacing:.08em;margin:10px 0 6px">BREAKDOWN &#183; HIGHEST WIN % FIRST</div>'+parts.map(function(p){return _nflTdhLine(p.k,p.x);}).join('');
+  body.innerHTML='<div style="font-size:.7rem;color:#fca5a5;font-weight:900;letter-spacing:.08em;margin:12px 0 6px">BY DAY</div>'+days.map(function(d){
+    var x=_nflTdhTotals(d.rows||[],stake);
+    var rows=(d.rows||[]).map(function(r,i){
+      var res=String(r.result||'PENDING').toUpperCase(),rc=res==='WIN'?'#4ade80':(res==='LOSS'?'#f87171':'#fbbf24');
+      var pl=res==='WIN'?Number(r.units||0)*stake:(res==='LOSS'?-stake:0);
+      return '<tr><td style="padding:4px 6px;color:#94a3b8">'+(i+1)+'</td><td style="padding:4px 6px"><span style="color:#fff;font-weight:800">'+_esc(r.player||r.name||'')+'</span> <span style="color:#94a3b8">'+_esc(r.position||'')+' '+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</span></td>'
+        +'<td style="padding:4px 6px;color:#e2e8f0">Anytime TD OVER 0.5 '+_nflCoachOdds(r.odds)+'</td>'
+        +'<td style="padding:4px 6px;color:'+_nflTdhTierColor(r.heat_tier)+'">'+Number(r.heat_score||0).toFixed(1)+'</td>'
+        +'<td style="padding:4px 6px;color:'+rc+';font-weight:900">'+res+(r.actual!=null?' ('+r.actual+')':'')+'</td>'
+        +'<td style="padding:4px 6px;font-family:monospace;color:'+(pl>=0?'#4ade80':'#f87171')+'">'+(res==='WIN'||res==='LOSS'?(pl>=0?'+$':'-$')+Math.abs(pl).toFixed(0):'&#8212;')+'</td></tr>';
+    }).join('');
+    return '<details style="margin-bottom:8px"><summary style="cursor:pointer">'+_nflTdhLine(d.date+(d.locked?' (final)':''),x)+'</summary>'
+      +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="color:#64748b;text-align:left"><th>#</th><th>Player</th><th>Play</th><th>Heat</th><th>Result</th><th>P/L</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+  }).join('');
+}
+</script>
+"""
+HTML = HTML.replace("</body>", _NFL_TDHEAT_UI + "</body>", 1)
