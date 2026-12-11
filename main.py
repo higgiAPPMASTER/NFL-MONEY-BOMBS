@@ -8415,6 +8415,12 @@ async def api_run(request: Request):
             JOBS[job_id].update({
                 "status":"done","response_path":str(response_path),
                 "finished_at":time.time()})
+            try:
+                # The 10K Game Simulator runs automatically after every picks
+                # run and saves its pregame sims (same rules as Run Sims).
+                asyncio.create_task(_nfl_gsim_auto(date_str, scope))
+            except Exception as exc:
+                print(f"[nfl_gamesim] auto sims not scheduled: {exc}")
         except asyncio.TimeoutError:
             last_stage = JOBS.get(job_id, {}).get("progress", "starting the run")
             print(f"[Pipeline] Job timed out during: {last_stage}")
@@ -13040,6 +13046,36 @@ def _nfl_gsim_save_snapshot(games):
                                                       "wins": 0, "losses": 0, "locked": False, "detail": doc}],
                                 "app,date,category,side")
         print(f"[nfl_gamesim] snapshot {'saved' if ok else 'FAILED'}: {len(fresh)} games -> {ds}")
+
+
+_NFL_GSIM_AUTO_TS: Dict[str, float] = {}
+
+
+async def _nfl_gsim_auto(ds: str, scope: str = "day") -> None:
+    """After a picks run: run the sims for that slate (day or week) and save
+    every not-yet-started game's pregame sim to the Sim Record."""
+    key = f"{ds}:{scope}"
+    if time.time() - _NFL_GSIM_AUTO_TS.get(key, 0) < 600:
+        return
+    _NFL_GSIM_AUTO_TS[key] = time.time()
+    try:
+        waited = 0
+        while any(job.get("status") == "running" for job in JOBS.values()) and waited < 1800:
+            await asyncio.sleep(15)
+            waited += 15
+        if any(job.get("status") == "running" for job in JOBS.values()):
+            print(f"[nfl_gamesim] auto sims skipped for {ds}: a picks run is still active")
+            return
+        inp = await asyncio.wait_for(_nfl_gsim_inputs(ds, scope), timeout=180)
+        data = await asyncio.to_thread(_nfl_gsim_build, inp)
+        today = _nfl_today()
+        live = [g for g in (data.get("games") or []) if g.get("slate_date", "") >= today]
+        if live:
+            await asyncio.to_thread(_nfl_gsim_save_snapshot, live)
+        print(f"[nfl_gamesim] auto sims after run: {len(live)} upcoming games ({scope} of {ds})")
+    except Exception as exc:
+        _NFL_GSIM_AUTO_TS.pop(key, None)
+        print(f"[nfl_gamesim] auto sims after run failed: {exc!r}")
 
 
 def _nfl_gsim_profit(odds, result):
@@ -19830,7 +19866,7 @@ _NFL_GSIM_UI = r"""
     <button type="button" class="ngs-btn go" id="nflGsimRun" onclick="runNflGameSim()">&#127922; Run Sims</button>
     <button type="button" class="ngs-btn" onclick="openNflSimRecord()">&#128202; Sim Record</button>
   </div>
-  <div id="nflGsimBody"><p class="ngs-note">Pick a date and press Run Sims.</p></div>
+  <div id="nflGsimBody"><p class="ngs-note">Sims run automatically after each picks run and when this opens. Pick another date and press Run Sims to re-run.</p></div>
 </div>
 </div>
 <div id="nfl-gsim-record-section" class="ngs" style="display:none">
@@ -19925,6 +19961,7 @@ window.openNflGameSim=function(){
   var s=$('nfl-gsim-section');if(!s)return;
   if(typeof _nflRecOpen==='function')_nflRecOpen('nfl-gsim-section');else{s.style.display='block';s.scrollIntoView({behavior:'smooth',block:'start'});}
   var dp=$('datePicker'),di=$('nflGsimDate');if(di&&!di.value)di.value=(dp&&dp.value)||today();
+  if(!S.busy&&(!S.data||S.data.date!==(di&&di.value)))window.runNflGameSim();
 };
 function inPeriod(ds,per,anchor){
   if(per==='all')return true;if(per==='today')return ds===anchor;
@@ -19948,7 +19985,7 @@ window._nflGsimRecRender=function(){
   var h='<div class="ngs-tiles">'+winSort(Object.keys(M),function(m){return agg[m];}).map(function(m){var a=agg[m],n=a.w+a.l;return '<div class="ngs-tile"><div class="t">'+M[m]+'</div><div class="n">'+a.w+'-'+a.l+(a.p?'-'+a.p:'')+'</div><div style="font-size:.74rem;color:#cbd5e1">Hit rate '+(n?(a.w/n*100).toFixed(1)+'%':'-')+'</div><div style="font-size:.74rem;color:#cbd5e1">Profit <b class="'+(a.profit>=0?'ngs-pos':'ngs-neg')+'">'+(a.profit>=0?'+':'-')+'$'+Math.abs(a.profit).toFixed(2)+'</b> <span class="ngs-mut">('+a.pr+' priced)</span></div></div>';}).join('')+'</div>';
   var bl=winSort(Object.keys(bk).sort().map(function(x){return bk[x];}),function(r){return r;});
   if(bl.length)h+='<div class="ngs-h">By sim confidence</div><table class="ngs-tbl"><tr><th>Market</th><th>Sim %</th><th>W-L</th><th>Hit %</th></tr>'+bl.map(function(r){var n=r.w+r.l;return '<tr><td>'+M[r.m]+'</td><td>'+esc(r.b)+'</td><td>'+r.w+'-'+r.l+'</td><td>'+(n?(r.w/n*100).toFixed(1)+'%':'-')+'</td></tr>';}).join('')+'</table>';
-  if(!days.length)h+='<p class="ngs-note">No saved sims in this period yet. Run Sims before kickoff to save calls.</p>';
+  if(!days.length)h+='<p class="ngs-note">No saved sims in this period yet. Sims are saved automatically after each picks run.</p>';
   days.forEach(function(d){
     h+='<div class="ngs-h">'+esc(d.date)+(d.locked?'':' <span class="ngs-tag" style="background:#334155;color:#cbd5e1">OPEN</span>')+'</div><table class="ngs-tbl"><tr><th>Game</th><th>Final</th><th>Moneyline</th><th>Spread</th><th>Total</th></tr>';
     function cell(x,lbl){if(!x)return '<td class="ngs-mut">-</td>';var p=x.profit==null?'<span class="ngs-mut"> W/L only</span>':' <span class="'+(x.profit>=0?'ngs-pos':'ngs-neg')+'">'+(x.profit>=0?'+':'-')+'$'+Math.abs(x.profit*k).toFixed(2)+'</span>';return '<td>'+esc(lbl)+' '+pct(x.prob)+(x.odds!=null?' ('+odds(x.odds)+')':'')+' '+resTag(x)+p+'</td>';}
