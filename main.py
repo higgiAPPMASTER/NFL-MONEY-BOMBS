@@ -21544,13 +21544,14 @@ def _t3_nfl_official(boards, group, date_str, rows):
         if not isinstance(p, dict):
             continue
         cat = p.get("category") or ""
-        if "Overflow" in cat or p.get("is_overflow") or p.get("pool") or cat.startswith("Streaks "):
+        if "Overflow" in cat or p.get("is_overflow") or p.get("pool") or _nfl_td_observation_only(p):
             continue
         explicit_cats.add(cat)
         side = str(p.get("side") or "").upper()
         sec = ("Special boards" if cat in _T3_NFL_SPECIAL
                else "Hot / Cold" if cat.startswith(("Hot ", "Cold ", "Double "))
-               else "Position Funnel" if cat.startswith("Position Funnel ") else "Main Top 10")
+               else "Position Funnel" if cat.startswith("Position Funnel ")
+               else "Streaks" if cat.startswith("Streaks ") else "Main Top 10")
         board = f"{cat} ({side.title()})" if cat in ("80-100% Locks", "Matchup Funnels", "ROI Focus") else cat
         _t3_add(boards, (group, sec, board, ""), date_str, p, p.get("rank"), i, side)
         if sec == "Hot / Cold":
