@@ -42,11 +42,12 @@ PROP_MARKETS = [
     # passing
     "player_pass_yds", "player_pass_tds", "player_pass_completions",
     "player_pass_attempts", "player_pass_interceptions",
+    "player_pass_rush_yds", "player_pass_longest_completion",
     # rushing
     "player_rush_yds", "player_rush_reception_yds",
-    "player_rush_attempts", "player_anytime_td",
+    "player_rush_attempts", "player_anytime_td", "player_rush_longest",
     # receiving
-    "player_reception_yds", "player_receptions",
+    "player_reception_yds", "player_receptions", "player_reception_longest",
     # defense
     "player_tackles_assists", "player_solo_tackles", "player_sacks",
     # Def INT removed from the app by the user (Dec 9, 2026); label/stat/grading
@@ -67,6 +68,18 @@ ALT_PROP_MARKET_TO_BASE = {
     "player_sacks_alternate": "player_sacks",
     "player_kicking_points_alternate": "player_kicking_points",
     "player_field_goals_alternate": "player_field_goals",
+    "player_pass_rush_yds_alternate": "player_pass_rush_yds",
+    "player_pass_longest_completion_alternate": "player_pass_longest_completion",
+    "player_reception_longest_alternate": "player_reception_longest",
+    "player_rush_longest_alternate": "player_rush_longest",
+}
+# Position eligibility for the longest-play and QB combined markets.
+NFL_MARKET_POSITIONS = {
+    "player_rush_reception_yds": {"RB"},
+    "player_pass_rush_yds": {"QB"},
+    "player_pass_longest_completion": {"QB"},
+    "player_reception_longest": {"WR", "TE", "RB"},
+    "player_rush_longest": {"RB"},
 }
 ALT_PROP_MARKETS = list(ALT_PROP_MARKET_TO_BASE)
 PROP_LABELS = {
@@ -81,6 +94,10 @@ PROP_LABELS = {
     "player_sacks":"Sacks",
     "player_defensive_interceptions":"Def INT",
     "player_kicking_points":"Kick Pts", "player_field_goals":"FG Made",
+    "player_pass_rush_yds":"Pass+Rush Yds",
+    "player_pass_longest_completion":"Longest Pass",
+    "player_reception_longest":"Longest Rec",
+    "player_rush_longest":"Longest Rush",
 }
 # nfl-verse column names (offense from player_stats, defense from player_stats_def,
 # kicking from player_stats_kicking; def/kicking columns are merged in at load time)
@@ -102,6 +119,10 @@ PROP_TO_COL = {
     "player_defensive_interceptions":"def_ints",         # def CSV: def_interceptions
     "player_kicking_points":         "kicking_points",   # kicking CSV: computed
     "player_field_goals":            "fg_made",          # kicking CSV
+    "player_pass_rush_yds":          "pass_rush_yards",  # computed
+    "player_pass_longest_completion":"long_pass",        # nflverse play-by-play
+    "player_reception_longest":      "long_rec",         # nflverse play-by-play
+    "player_rush_longest":           "long_rush",        # nflverse play-by-play
 }
 
 # Full team name ↔ abbreviation
@@ -462,6 +483,10 @@ def _nfl_weather_snapshot(game, hourly):
             "player_receptions": 1 - .12 * weather_load,
             "player_rush_yds": rush_yds, "player_rush_attempts": rush_att,
             "player_rush_reception_yds": 1 + .025 * weather_load,
+            "player_pass_rush_yds": 1 - .12 * weather_load,
+            "player_pass_longest_completion": 1 - .16 * weather_load,
+            "player_reception_longest": 1 - .16 * weather_load,
+            "player_rush_longest": rush_yds,
             "player_kicking_points": kick, "player_field_goals": kick,
             "player_anytime_td": 1.0,
         }
@@ -808,7 +833,8 @@ def _schedule_alt_coach_warm(date_str: str, system: str = "OLD") -> None:
 _nfl_df = None
 _nfl_df_lock = asyncio.Lock()
 _nfl_stats_load_task = None
-_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v8.pkl"  # v8: adds solo_tackles column
+_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v9.pkl"  # v9: adds pass+rush and longest-play columns
+_NFL_LONG_PKL = _CACHE_DIR / "nfl_longest_cache_v1.pkl"
 
 # nfl-verse team codes that differ from ESPN's (ESPN is what the schedule,
 # H/A lookup and card display all use). Normalized ONCE at data load so every
@@ -1039,6 +1065,141 @@ def _dl_csv(url):
     else:
         raise last_err
 
+_NFL_PBP_URL = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{year}.csv.gz"
+_NFL_LONG_COLS = ("long_pass", "long_rec", "long_rush")
+_NFL_PBP_COLS = ("season", "week", "season_type", "passer_player_id",
+                 "receiver_player_id", "rusher_player_id", "passing_yards",
+                 "receiving_yards", "rushing_yards")
+
+
+def _dl_pbp_longest(year):
+    """Longest completion / reception / rush per player-week from nflverse
+    play-by-play. Uses the officially credited per-play yard columns, so
+    two-point tries, sacks and penalty-nullified plays are never counted."""
+    import pandas as pd
+    import tempfile
+    last_err = None
+    for attempt in range(3):
+        try:
+            with tempfile.TemporaryFile() as source:
+                with httpx.stream("GET", _NFL_PBP_URL.format(year=year),
+                                  headers={"User-Agent": "Mozilla/5.0"},
+                                  timeout=90, follow_redirects=True) as r:
+                    r.raise_for_status()
+                    deadline = time.monotonic() + 120
+                    for chunk in r.iter_bytes(chunk_size=65536):
+                        if time.monotonic() > deadline:
+                            raise TimeoutError("NFL play-by-play download exceeded 120 seconds")
+                        source.write(chunk)
+                source.seek(0)
+                parts = []
+                for chunk in pd.read_csv(source, compression="gzip", low_memory=False,
+                                         usecols=lambda c: c in _NFL_PBP_COLS,
+                                         chunksize=60000):
+                    if "season_type" in chunk.columns:
+                        chunk = chunk[chunk["season_type"].isin(["REG", "POST"])]
+                    for id_col, yd_col, out_col in (
+                            ("passer_player_id", "passing_yards", "long_pass"),
+                            ("receiver_player_id", "receiving_yards", "long_rec"),
+                            ("rusher_player_id", "rushing_yards", "long_rush")):
+                        sub = chunk[chunk[id_col].notna() & chunk[yd_col].notna()]
+                        if sub.empty:
+                            continue
+                        g = (sub.groupby([id_col, "season", "week"])[yd_col].max()
+                             .reset_index().rename(columns={id_col: "player_id", yd_col: out_col}))
+                        parts.append(g)
+            if not parts:
+                raise ValueError(f"no play-by-play rows for {year}")
+            frame = pd.concat(parts, ignore_index=True)
+            frame = frame.groupby(["player_id", "season", "week"], as_index=False)[
+                [c for c in _NFL_LONG_COLS if c in frame.columns]].max()
+            return frame
+        except Exception as exc:
+            last_err = exc
+            print(f"[NFL Data] pbp {year} attempt {attempt + 1}/3 failed: {exc}")
+            time.sleep(2 * (attempt + 1))
+    raise last_err
+
+
+def _nfl_longest_frame():
+    """All seasons' longest-play rows, disk cached like the main stats frame."""
+    import pickle
+    try:
+        if _NFL_LONG_PKL.exists() and (time.time() - _NFL_LONG_PKL.stat().st_mtime) < _NFL_PKL_TTL:
+            with _NFL_LONG_PKL.open("rb") as handle:
+                return pickle.load(handle)
+    except Exception as exc:
+        print(f"[NFL Data] longest cache load failed: {exc}")
+    import pandas as pd
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        futures = {year: ex.submit(_dl_pbp_longest, year) for year in NFL_SEASONS}
+        frames = {}
+        for year, fut in futures.items():
+            try:
+                frames[year] = fut.result()
+            except Exception as exc:
+                print(f"[NFL Data] pbp {year} unavailable: {exc}")
+    missing = [y for y in NFL_SEASONS if y not in frames]
+    if missing:
+        # Accuracy over coverage: a partial history would silently change
+        # hit rates, so the longest markets wait for a complete download.
+        print(f"[NFL Data] longest-play columns skipped; missing seasons {missing}")
+        return None
+    frame = pd.concat(frames.values(), ignore_index=True)
+    for col in _NFL_LONG_COLS:
+        frame[col] = pd.to_numeric(frame[col], downcast="float")
+    try:
+        temporary = _NFL_LONG_PKL.with_suffix(".tmp")
+        with temporary.open("wb") as handle:
+            pickle.dump(frame, handle, protocol=pickle.HIGHEST_PROTOCOL)
+        temporary.replace(_NFL_LONG_PKL)
+    except Exception as exc:
+        print(f"[NFL Data] longest cache save failed: {exc}")
+    print(f"[NFL Data] longest-play rows: {len(frame):,}")
+    return frame
+
+
+def _nfl_attach_longest(df):
+    """Merge longest completion/reception/rush onto player-week rows.
+
+    A player who had the opportunity (pass attempt, target, carry) but no
+    credited play records 0, exactly how books grade those markets. Rows with
+    no opportunity stay missing, never an Under observation."""
+    if df is None or "player_id" not in df.columns:
+        return df
+    try:
+        longest = _nfl_longest_frame()
+        if longest is None or longest.empty:
+            return df
+        import pandas as pd
+        base = df.drop(columns=[c for c in _NFL_LONG_COLS if c in df.columns])
+        keys = ["player_id", "season", "week"]
+        left = base[keys].copy()
+        left["player_id"] = left["player_id"].astype(str)
+        left["season"] = pd.to_numeric(left["season"], errors="coerce")
+        left["week"] = pd.to_numeric(left["week"], errors="coerce")
+        right = longest.copy()
+        right["player_id"] = right["player_id"].astype(str)
+        right["season"] = pd.to_numeric(right["season"], errors="coerce")
+        right["week"] = pd.to_numeric(right["week"], errors="coerce")
+        merged = left.merge(right, on=keys, how="left")
+        for col in _NFL_LONG_COLS:
+            base[col] = merged[col].to_numpy() if col in merged.columns else float("nan")
+        def opp(col):
+            return (pd.to_numeric(base[col], errors="coerce").fillna(0) > 0
+                    if col in base.columns else False)
+        base.loc[base["long_pass"].isna() & opp("attempts"), "long_pass"] = 0.0
+        base.loc[base["long_rec"].isna() & opp("targets"), "long_rec"] = 0.0
+        base.loc[base["long_rush"].isna() & opp("carries"), "long_rush"] = 0.0
+        print(f"[NFL Data] longest-play columns attached "
+              f"({int(base['long_rec'].notna().sum()):,} receiving player-weeks)")
+        return base
+    except Exception as exc:
+        print(f"[NFL Data] longest-play attach failed: {exc}")
+        return df
+
+
 def _load_nfl_stats_sync():
     """Download offense + defense + kicking CSVs from nfl-verse GitHub.
     ALL files are fetched in parallel (ThreadPoolExecutor) so total download
@@ -1063,6 +1224,13 @@ def _load_nfl_stats_sync():
                 _nfl_df["rush_rec_yards"] = (
                     _nfl_df["rushing_yards"].fillna(0)
                     + _nfl_df["receiving_yards"].fillna(0))
+            if ("pass_rush_yards" not in _nfl_df.columns
+                    and {"passing_yards", "rushing_yards"}.issubset(_nfl_df.columns)):
+                _nfl_df["pass_rush_yards"] = (
+                    _nfl_df["passing_yards"].fillna(0)
+                    + _nfl_df["rushing_yards"].fillna(0))
+            if not set(_NFL_LONG_COLS).issubset(_nfl_df.columns):
+                _nfl_df = _nfl_attach_longest(_nfl_df)
             _nfl_df = _compact_nfl_stats_frame(_nfl_df)
             print(f"[NFL Data] Loaded from disk cache: {len(_nfl_df):,} rows")
             return _nfl_df
@@ -1108,11 +1276,12 @@ def _load_nfl_stats_sync():
                 return d[name].fillna(0) if name in d.columns else 0
             d["anytime_td"]      = col("rushing_tds") + col("receiving_tds")  # scorer only — no passing TDs
             d["rush_rec_yards"]  = col("rushing_yards") + col("receiving_yards")
+            d["pass_rush_yards"] = col("passing_yards") + col("rushing_yards")
             d["tackles_assists"] = col("def_tackles_solo") + col("def_tackle_assists")
             d["solo_tackles"]    = col("def_tackles_solo")
             d["def_ints"]        = col("def_interceptions")
             d["kicking_points"]  = col("fg_made") * 3 + col("pat_made")
-            extra = ["anytime_td","rush_rec_yards","tackles_assists","solo_tackles","def_sacks","def_ints",
+            extra = ["anytime_td","rush_rec_yards","pass_rush_yards","tackles_assists","solo_tackles","def_sacks","def_ints",
                      "fg_made","kicking_points"]
             keep  = [c for c in _KEEP_COLS + extra if c in d.columns]
             return d[keep]
@@ -1169,6 +1338,10 @@ def _load_nfl_stats_sync():
             off["rush_rec_yards"] = (
                 off["rushing_yards"].fillna(0)
                 + off["receiving_yards"].fillna(0))
+        if {"passing_yards", "rushing_yards"}.issubset(off.columns):
+            off["pass_rush_yards"] = (
+                off["passing_yards"].fillna(0)
+                + off["rushing_yards"].fillna(0))
 
         # Compute anytime TD (offense only). Anytime-TD props pay when the player
         # SCORES — rushing or receiving TDs only. Passing TDs don't count (and
@@ -1231,6 +1404,7 @@ def _load_nfl_stats_sync():
         for _c in ("recent_team", "opponent_team"):
             if _c in _nfl_df.columns:
                 _nfl_df[_c] = _nfl_df[_c].replace(_NFLVERSE_TO_ESPN)
+        _nfl_df = _nfl_attach_longest(_nfl_df)
         _nfl_df = _compact_nfl_stats_frame(_nfl_df)
         print(f"[NFL Data] Total: {len(_nfl_df):,} rows "
               f"(off {len(off):,}"
@@ -2109,6 +2283,7 @@ def _apply_nfl_injury_context(lines: list, roster_map: dict) -> None:
         "player_rush_yds", "player_rush_reception_yds",
         "player_rush_attempts", "player_anytime_td",
         "player_reception_yds", "player_receptions",
+        "player_reception_longest", "player_rush_longest",
     }
     # Conservative scenario scale for a same-position teammate absence.
     # Multiple unavailable teammates still cannot exceed the 10% total cap.
@@ -2809,7 +2984,7 @@ _OPP_ADJ_COLS = {
     "attempts": "pass D", "interceptions": "INT D",
     "rushing_yards": "rush D", "rush_rec_yards": "RB total D", "carries": "rush D",
     "receiving_yards": "pass D", "receptions": "pass D",
-    "anytime_td": "TD D",
+    "anytime_td": "TD D", "pass_rush_yards": "QB total D",
 }
 _DEFF_CACHE: dict = {"df_ref": None, "maps": {}}
 _TD_CAL_CACHE: dict = {"df_ref": None, "bins": None, "report": None}
@@ -3162,7 +3337,7 @@ _DEF_CONTEXT_CACHE = {"df_ref": None, "records_by_position": None}
 _NFL_POSDEF_OFFENSIVE_STATS = {
     "passing_yards", "passing_tds", "completions", "attempts",
     "interceptions", "rushing_yards", "carries", "receiving_yards",
-    "receptions", "rush_rec_yards", "anytime_td",
+    "receptions", "rush_rec_yards", "anytime_td", "pass_rush_yards",
 }
 _NFL_POSDEF_FRAME_LOCAL = _bt_th.local()
 
@@ -3358,8 +3533,9 @@ def _nfl_defense_context_profile(df, defense, position, defense_venue):
 def _nfl_role_position(pl, stat_col):
     p = str(pl.get("roster_position") or pl.get("position") or "").upper()
     if p in {"QB","RB","FB","WR","TE"}: return "RB" if p == "FB" else p
-    return ("QB" if stat_col in {"passing_yards","passing_tds","completions","attempts","interceptions"}
-            else "RB" if stat_col in {"rushing_yards","rush_rec_yards","carries"} else "WR")
+    return ("QB" if stat_col in {"passing_yards","passing_tds","completions","attempts","interceptions",
+                                 "pass_rush_yards","long_pass"}
+            else "RB" if stat_col in {"rushing_yards","rush_rec_yards","carries","long_rush"} else "WR")
 def _nfl_role_profile(df, team, pos, name, stat_col=""):
     key=(id(df),str(team),pos)
     if key not in _ROLE_CACHE:
@@ -3684,6 +3860,111 @@ def _nfl_matchup_season_side(opp_rows, stat_col, line, venue, season_values,
     return result
 
 
+_NEW_HISTORY_MIN_MEETINGS = 2
+
+
+def _nfl_new_recent_meetings(opp_rows, target_season):
+    """NEW only: meetings from the current or previous season (rule B)."""
+    if opp_rows is None or opp_rows.empty:
+        return opp_rows
+    if target_season is None or "season" not in opp_rows.columns:
+        return opp_rows
+    seasons = opp_rows["season"].fillna(0).astype(int)
+    return opp_rows[seasons >= int(target_season) - 1]
+
+
+def _nfl_new_side_rule(opp_rows, stat_col, line, venue, season_values,
+                       recent_venue_values, position, target_season):
+    """NEW model side rule (rules A + B).
+
+    B: opponent history counts only with 2+ meetings from this season or last
+       season; single meetings and older seasons never choose the side.
+    A: QBs keep the opponent-history side lock. For every other position this
+       season's form chooses the side, and qualifying opponent history only
+       adjusts confidence (``matchupRates``).
+    """
+    recent_opp = _nfl_new_recent_meetings(opp_rows, target_season)
+    values = []
+    if recent_opp is not None and not recent_opp.empty and stat_col in recent_opp.columns:
+        values = _new_numeric_values(recent_opp, stat_col)
+    usable = values if len(values) >= _NEW_HISTORY_MIN_MEETINGS else []
+    matchup_rates = None
+    if usable:
+        matchup_rates = {
+            "OVER": round(sum(v > line for v in usable) / len(usable) * 100, 1),
+            "UNDER": round(sum(v < line for v in usable) / len(usable) * 100, 1),
+            "meetings": len(usable),
+        }
+    season_avg = (round(sum(season_values) / len(season_values), 1)
+                  if season_values else None)
+    scope = "this + last season"
+    result = {"side": None, "source": "", "reason": "",
+              "values": values, "scope": scope,
+              "seasonAvg": season_avg, "seasonGames": len(season_values),
+              "matchupRates": matchup_rates}
+    is_qb = str(position or "").upper() == "QB"
+    if is_qb and usable:
+        for side in ("OVER", "UNDER"):
+            rate = matchup_rates[side]
+            if rate >= 60:
+                hits = sum(v > line if side == "OVER" else v < line for v in usable)
+                result.update(side=side, source="MATCHUP",
+                              reason=(f"QB: {hits}/{len(usable)} {side} vs opponent "
+                                      f"({scope}) against today's {line} line "
+                                      f"({rate:.1f}%) sets the side"),
+                              primaryRate=rate)
+                return result
+
+    def venue_side(prefix):
+        if not recent_venue_values:
+            return False
+        for side, hits in (("OVER", sum(v > line for v in recent_venue_values)),
+                           ("UNDER", sum(v < line for v in recent_venue_values))):
+            rate = hits / len(recent_venue_values)
+            if rate > .50:
+                recent_scope = f"{venue} L10" if venue and _HA_LOADED else "all-venue L10"
+                result.update(side=side, source="VENUE_L10", scope=recent_scope,
+                              reason=(f"{prefix}{hits}/{len(recent_venue_values)} "
+                                      f"{side} in {recent_scope} against today's "
+                                      f"{line} line ({rate:.1%}) sets the side"),
+                              primaryRate=round(rate * 100, 1))
+                return True
+        return False
+
+    def season_side(prefix):
+        if season_avg is None or season_avg == line:
+            return False
+        side = "OVER" if season_avg > line else "UNDER"
+        hits = sum(v > line if side == "OVER" else v < line for v in season_values)
+        result.update(side=side, source="SEASON",
+                      reason=(f"{prefix}current-season average {season_avg} in "
+                              f"{len(season_values)} games is "
+                              f"{'above' if side == 'OVER' else 'below'} "
+                              f"today's {line} line"),
+                      primaryRate=round(hits / len(season_values) * 100, 1))
+        return True
+
+    if is_qb:
+        # QB fallback keeps the original order after history.
+        if venue_side("No qualifying QB opponent side; "):
+            return result
+        season_side("No opponent side or L10 majority; ")
+        return result
+    # Non-QB: this season's form decides; venue L10 only when no current-season games.
+    if season_side("This season's form: "):
+        return result
+    venue_side("No current-season games; ")
+    return result
+
+
+def _nfl_new_history_confidence(side_rate, pick, side_rule):
+    """Non-QB: blend qualifying opponent history into confidence only."""
+    rates = side_rule.get("matchupRates") if isinstance(side_rule, dict) else None
+    if side_rate is None or not pick or not rates:
+        return side_rate
+    return round(side_rate * .85 + rates.get(pick, 0) * .15, 1)
+
+
 def _nfl_clear_slate_caches():
     """Release caches whose keys are derived from one daily analysis frame.
 
@@ -3739,7 +4020,8 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
         if "position" in pdf_sorted.columns else "")
     effective_position = _nfl_position_group(
         pl.get("roster_position") or historical_position)
-    if market == "player_rush_reception_yds" and effective_position != "RB":
+    if (market in NFL_MARKET_POSITIONS
+            and effective_position not in NFL_MARKET_POSITIONS[market]):
         return None
     current_team = pl.get("roster_team") or recent_team
 
@@ -4161,16 +4443,19 @@ def _new_participation_rows(pdf, market, position, stat_col=""):
     for _, row in pdf.iterrows():
         if market in {"player_pass_yds", "player_pass_tds",
                       "player_pass_completions", "player_pass_attempts",
-                      "player_pass_interceptions"}:
+                      "player_pass_interceptions", "player_pass_rush_yds",
+                      "player_pass_longest_completion"}:
             participated = (num(row, "attempts") > 0 or
                             num(row, "completions") > 0 or
                             num(row, "passing_yards") > 0)
-        elif market in {"player_reception_yds", "player_receptions"}:
+        elif market in {"player_reception_yds", "player_receptions",
+                        "player_reception_longest"}:
             participated = (num(row, "targets") > 0 or
                             num(row, "receptions") > 0 or
                             num(row, "receiving_yards") > 0)
         elif market in {"player_rush_yds", "player_rush_attempts",
-                        "player_rush_reception_yds", "player_anytime_td"}:
+                        "player_rush_reception_yds", "player_anytime_td",
+                        "player_rush_longest"}:
             participated = (num(row, "carries") > 0 or
                             num(row, "rushing_yards") > 0 or
                             num(row, "targets") > 0 or
@@ -4253,7 +4538,7 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
     position = _nfl_position_group(pl.get("roster_position") or historical_position)
     if market == "player_anytime_td" and position not in {"QB", "RB", "WR", "TE"}:
         return None
-    if market == "player_rush_reception_yds" and position != "RB":
+    if market in NFL_MARKET_POSITIONS and position not in NFL_MARKET_POSITIONS[market]:
         return None
 
     # NEW never invents a team or assumes home.  A sportsbook backup remains
@@ -4312,9 +4597,9 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
     opp_values = _new_numeric_values(opp_rows, stat_col)
     opp_mean = _new_weighted_mean(opp_values)
     season_values = _nfl_current_season_values(participation_pdf, df, stat_col)
-    side_rule = _nfl_matchup_season_side(
+    side_rule = _nfl_new_side_rule(
         opp_rows, stat_col, line, "HOME" if home_road == "H" else "AWAY",
-        season_values, ha_values)
+        season_values, ha_values, position, df.attrs.get("nfl_target_season"))
     # Anytime TD remains a separately calibrated, one-sided market.
     history_lock = side_rule["side"] if market != "player_anytime_td" else None
     history_lock_reason = side_rule["reason"] if history_lock else ""
@@ -4421,6 +4706,8 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
             primary_rate = side_rule["primaryRate"]
             side_rate = (round(primary_rate * .70 + recent_side_rate * .30, 1)
                          if recent_side_rate is not None else primary_rate)
+            if position != "QB":
+                side_rate = _nfl_new_history_confidence(side_rate, pick, side_rule)
     # A confirmed absence is not an Under signal. Suppress the card rather than
     # letting zero participation or a stale historical rate create certainty.
     if injury_status in {"OUT", "DOUBTFUL"} and participation_probability <= 0.25:
@@ -4437,9 +4724,11 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
             try:
                 if market in {"player_pass_yds", "player_pass_tds",
                               "player_pass_completions", "player_pass_attempts",
-                              "player_pass_interceptions"}:
+                              "player_pass_interceptions", "player_pass_rush_yds",
+                              "player_pass_longest_completion"}:
                     opportunity = float(observed.get("attempts") or 0)
-                elif market in {"player_reception_yds", "player_receptions"}:
+                elif market in {"player_reception_yds", "player_receptions",
+                                "player_reception_longest"}:
                     opportunity = max(
                         float(observed.get("targets") or 0),
                         float(observed.get("receptions") or 0))
@@ -6030,9 +6319,11 @@ _NFL_HC_FORM_LABEL["PF"] = "Position Funnel"  # Position Funnel spotlight record
 _NFL_HC_FORM_LABEL["STREAK"] = "Streaks"  # Streaks vs Opponent spotlight record
 _NFL_HC_PASS_MARKETS = frozenset((
     "player_pass_yds", "player_pass_tds", "player_pass_completions",
-    "player_pass_attempts", "player_reception_yds", "player_receptions"))
+    "player_pass_attempts", "player_reception_yds", "player_receptions",
+    "player_pass_longest_completion", "player_reception_longest"))
 _NFL_HC_RUSH_MARKETS = frozenset((
-    "player_rush_yds", "player_rush_attempts", "player_rush_reception_yds"))
+    "player_rush_yds", "player_rush_attempts", "player_rush_reception_yds",
+    "player_rush_longest"))
 _NFL_HC_CATEGORY_PREFIXES = ("Hot ", "Cold ", "Double Cold ", "Double Hot ", "Position Funnel ", "Streaks ")
 
 
@@ -6050,7 +6341,8 @@ _NFL_HC_OFFENSE_MARKETS = frozenset((
     "player_pass_yds", "player_pass_tds", "player_pass_completions",
     "player_pass_attempts", "player_pass_interceptions", "player_rush_yds",
     "player_rush_attempts", "player_rush_reception_yds", "player_reception_yds",
-    "player_receptions"))
+    "player_receptions", "player_pass_rush_yds", "player_pass_longest_completion",
+    "player_reception_longest", "player_rush_longest"))
 _NFL_HC_POS_ALIAS = {"QB": "QB", "RB": "RB", "HB": "RB", "FB": "RB", "WR": "WR", "TE": "TE"}
 
 
@@ -7250,8 +7542,9 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
             line["roster_position"] = ri.get("position", "")
             if not ri.get("eligible", True) or ri.get("injury_excluded"):
                 continue
-            if (line.get("market") == "player_rush_reception_yds"
-                    and _nfl_position_group(ri.get("position")) != "RB"):
+            if (line.get("market") in NFL_MARKET_POSITIONS
+                    and _nfl_position_group(ri.get("position"))
+                    not in NFL_MARKET_POSITIONS[line.get("market")]):
                 continue
         roster_filtered.append(line)
     all_lines = roster_filtered
@@ -9014,6 +9307,15 @@ def _nfl_market_from_groups(groups: dict, market: str):
             return None
         return (rushing or 0) + (receiving or 0)
     if market == "player_rush_attempts":       return _nfl_num(g("rushing", "CAR"))
+    if market == "player_rush_longest":        return _nfl_num(g("rushing", "LONG"))
+    if market == "player_reception_longest":   return _nfl_num(g("receiving", "LONG"))
+    if market == "player_pass_rush_yds":
+        passing = _nfl_num(g("passing", "YDS"))
+        rushing = _nfl_num(g("rushing", "YDS"))
+        if passing is None:
+            return None
+        return passing + (rushing or 0)
+    # player_pass_longest_completion needs team context; see _nfl_box_lookup_raw.
     if market == "player_anytime_td":
         rt = _nfl_num(g("rushing", "TD"))
         ct = _nfl_num(g("receiving", "TD"))
@@ -9105,14 +9407,77 @@ def _nfl_box_lookup_raw(date_str: str):
                         continue
                     bucket = per_athlete.setdefault(name, {})
                     bucket[gname] = dict(zip(labels, stats_arr))
+            # Longest completion is not in ESPN's passing box. When exactly one
+            # player completed a pass, the team's longest reception is his
+            # longest completion. Otherwise fall back to nflverse play-by-play.
+            completed_passers = []
+            team_long_rec = None
+            for name, groups in per_athlete.items():
+                comp = _nfl_made((groups.get("passing") or {}).get("C/ATT"))[0]
+                if comp:
+                    completed_passers.append(name)
+                lr = _nfl_num((groups.get("receiving") or {}).get("LONG"))
+                if lr is not None:
+                    team_long_rec = lr if team_long_rec is None else max(team_long_rec, lr)
             for name, groups in per_athlete.items():
                 ps: dict = {"final": is_final}
                 for mk in _NFL_BET_STAT_KEYS:
                     v = _nfl_market_from_groups(groups, mk)
                     if v is not None:
                         ps[mk] = v
+                if "passing" in groups:
+                    comp = _nfl_made(groups["passing"].get("C/ATT"))[0]
+                    long_pass = None
+                    if comp == 0:
+                        long_pass = 0.0
+                    elif comp and len(completed_passers) == 1 and team_long_rec is not None:
+                        long_pass = team_long_rec
+                    elif comp and is_final:
+                        long_pass = _nfl_pbp_long_pass(ev, name)
+                    if long_pass is not None:
+                        ps["player_pass_longest_completion"] = long_pass
+                    elif comp and is_final:
+                        complete = False  # retry until play-by-play publishes
                 results[_nfl_player_name_key(name)] = ps
     return results, complete
+
+
+_NFL_PBP_LONG_PASS_CACHE: dict = {}
+_NFL_PBP_LONG_PASS_TTL = 6 * 3600
+
+
+def _nfl_pbp_long_pass(event: dict, name: str):
+    """Longest completion for a multi-passer game from nflverse play-by-play.
+
+    Returns None until nflverse publishes the game; the bet then stays pending
+    rather than being graded from an incomplete source."""
+    try:
+        season = int((event.get("season") or {}).get("year"))
+        stype = "POST" if str((event.get("season") or {}).get("type")) == "3" else "REG"
+        week = _nflverse_week(stype, int((event.get("week") or {}).get("number")))
+    except Exception:
+        return None
+    cached = _NFL_PBP_LONG_PASS_CACHE.get(season)
+    if not cached or time.time() - cached["ts"] > _NFL_PBP_LONG_PASS_TTL:
+        try:
+            frame = _dl_pbp_longest(season)
+        except Exception as exc:
+            print(f"[nfl_box] play-by-play longest pass unavailable: {exc}")
+            _NFL_PBP_LONG_PASS_CACHE[season] = {"ts": time.time(), "table": {}}
+            return None
+        id_names = {}
+        base = _nfl_df
+        if base is not None and {"player_id", "player_display_name"}.issubset(base.columns):
+            ids = base[["player_id", "player_display_name"]].dropna().drop_duplicates("player_id")
+            id_names = {str(k): _nfl_player_name_key(v) for k, v in zip(ids["player_id"], ids["player_display_name"])}
+        table = {}
+        for row in frame[frame["long_pass"].notna()].itertuples(index=False):
+            key = id_names.get(str(row.player_id))
+            if key:
+                table[(key, int(row.week))] = float(row.long_pass)
+        cached = {"ts": time.time(), "table": table}
+        _NFL_PBP_LONG_PASS_CACHE[season] = cached
+    return cached["table"].get((_nfl_player_name_key(name), int(week)))
 
 
 def _nfl_settle_cached(bet: dict, name_stats: dict) -> bool:
@@ -9633,6 +9998,12 @@ _NFL_COACH_HC_CAT_SPECS = (
     ("wr_receptions", "player_receptions", "WR", "WR Receptions"),
     ("te_receptions", "player_receptions", "TE", "TE Receptions"),
     ("rb_receptions", "player_receptions", "RB", "RB Receptions"),
+    ("qb_pass_rush_yds", "player_pass_rush_yds", "QB", "QB Pass+Rush Yds"),
+    ("qb_long_pass", "player_pass_longest_completion", "QB", "QB Longest Pass"),
+    ("wr_long_rec", "player_reception_longest", "WR", "WR Longest Rec"),
+    ("te_long_rec", "player_reception_longest", "TE", "TE Longest Rec"),
+    ("rb_long_rec", "player_reception_longest", "RB", "RB Longest Rec"),
+    ("rb_long_rush", "player_rush_longest", "RB", "RB Longest Rush"),
     ("tackles_ast", "player_tackles_assists", "", "Tackles+Ast"),
     ("solo_tackles", "player_solo_tackles", "", "Solo Tackles"),
     ("sacks", "player_sacks", "", "Sacks"),
@@ -14376,7 +14747,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div class="ncx-tabs" role="tablist">
       <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>6</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="pos" onclick="_ncxTab('pos')">&#127944; By Position <span>6</span></button>
-      <button type="button" class="ncx-tab" data-ncx-tab="hc" onclick="_ncxTab('hc')">&#128293; Hot / Cold <span>96</span></button>
+      <button type="button" class="ncx-tab" data-ncx-tab="hc" onclick="_ncxTab('hc')">&#128293; Hot / Cold <span>120</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="trd" onclick="_ncxTab('trd')">&#128200; Trends &amp; TDs <span>4</span></button>
     </div>
     <div class="nfl-coach-presets ncx-panels">
@@ -14421,6 +14792,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <div class="ncx-mk"><div class="ncx-mk-t">WR Receptions</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;WR Receptions&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;WR Receptions&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;WR Receptions&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;WR Receptions&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">TE Receptions</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;TE Receptions&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;TE Receptions&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;TE Receptions&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;TE Receptions&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">RB Receptions</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Receptions&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Receptions&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Receptions&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Receptions&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Pass+Rush Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Pass+Rush Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Pass+Rush Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Pass+Rush Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Pass+Rush Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Longest Pass</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Longest Pass&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Longest Pass&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Longest Pass&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Longest Pass&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">WR Longest Rec</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;WR Longest Rec&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;WR Longest Rec&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;WR Longest Rec&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;WR Longest Rec&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">TE Longest Rec</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;TE Longest Rec&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;TE Longest Rec&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;TE Longest Rec&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;TE Longest Rec&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">RB Longest Rec</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Longest Rec&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Longest Rec&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Longest Rec&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Longest Rec&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">RB Longest Rush</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Longest Rush&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Longest Rush&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Longest Rush&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Longest Rush&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Tackles+Ast</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Tackles+Ast&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Tackles+Ast&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Tackles+Ast&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Tackles+Ast&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Solo Tackles</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Solo Tackles&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Solo Tackles&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Solo Tackles&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Solo Tackles&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Sacks</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Sacks&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Sacks&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Sacks&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Sacks&#39;)">&#129482; 2x Cold</button></div></div>
@@ -15581,8 +15958,8 @@ async function getPicks(){
 
 // ===== NBA-style cards (NFL) =====
 window.__NFLLAD__ = window.__NFLLAD__ || {};
-var _MORDER=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Rush Yds','RB Total Yds','Rush Att','Rec Yds','Receptions','Anytime TD','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'];
-var _MLBL={'Pass Yds':'Pass','Pass TDs':'Pass TD','Completions':'Comp','Pass Att':'Att','INT Thrown':'INT','Rush Yds':'Rush','RB Total Yds':'Total Yds','Rush Att':'Carries','Rec Yds':'Rec','Receptions':'Recept','Anytime TD':'TD','Tackles+Ast':'Tkl','Solo Tackles':'Solo','Sacks':'Sacks','Def INT':'D INT','Kick Pts':'K Pts','FG Made':'FG'};
+var _MORDER=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'];
+var _MLBL={'Pass Yds':'Pass','Pass TDs':'Pass TD','Completions':'Comp','Pass Att':'Att','INT Thrown':'INT','Pass+Rush Yds':'P+R Yds','Longest Pass':'Long Pass','Longest Rush':'Long Rush','Longest Rec':'Long Rec','Rush Yds':'Rush','RB Total Yds':'Total Yds','Rush Att':'Carries','Rec Yds':'Rec','Receptions':'Recept','Anytime TD':'TD','Tackles+Ast':'Tkl','Solo Tackles':'Solo','Sacks':'Sacks','Def INT':'D INT','Kick Pts':'K Pts','FG Made':'FG'};
 _nflCoachRenderMarketFilters();
 
 function _nflGameDone(p){
@@ -15606,9 +15983,9 @@ function _initials(name){
   return (parts[0][0]+parts[parts.length-1][0]).toUpperCase();
 }
 function _accFor(mkt){
-  if(mkt==='Rush Yds'||mkt==='RB Total Yds'||mkt==='Rush Att') return 'acc-rush';
-  if(mkt==='Rec Yds') return 'acc-rec';
-  if(mkt==='Pass Yds'||mkt==='Completions'||mkt==='Pass Att'||mkt==='INT Thrown') return 'acc-pass';
+  if(mkt==='Rush Yds'||mkt==='RB Total Yds'||mkt==='Rush Att'||mkt==='Longest Rush') return 'acc-rush';
+  if(mkt==='Rec Yds'||mkt==='Longest Rec') return 'acc-rec';
+  if(mkt==='Pass Yds'||mkt==='Completions'||mkt==='Pass Att'||mkt==='INT Thrown'||mkt==='Pass+Rush Yds'||mkt==='Longest Pass') return 'acc-pass';
   if(mkt==='Receptions') return 'acc-recpt';
   if(mkt==='Anytime TD') return 'acc-td';
   if(mkt==='Pass TDs') return 'acc-ptd';
@@ -15619,6 +15996,10 @@ function _accFor(mkt){
 function _mIcon(mkt){
   if(mkt==='Rush Yds') return '🏈';
   if(mkt==='RB Total Yds') return '🏈';
+  if(mkt==='Pass+Rush Yds') return '🎯';
+  if(mkt==='Longest Pass') return '🚀';
+  if(mkt==='Longest Rush') return '💨';
+  if(mkt==='Longest Rec') return '📏';
   if(mkt==='Rush Att') return '🏃';
   if(mkt==='Rec Yds') return '🙌';
   if(mkt==='Pass Yds') return '🎯';
@@ -15700,7 +16081,10 @@ function _nflDefenseSplitHtml(p){
     player_rush_yds:'rushing yards',player_rush_attempts:'carries',
     player_rush_reception_yds:'rushing + receiving yards',
     player_reception_yds:'receiving yards',player_receptions:'receptions',
-    player_anytime_td:'rushing + receiving TDs'
+    player_anytime_td:'rushing + receiving TDs',
+    player_pass_rush_yds:'passing + rushing yards',
+    player_pass_longest_completion:'longest completion',
+    player_reception_longest:'longest reception',player_rush_longest:'longest rush'
   };
   var m=_esc(statLabels[String(p&&p.market||'')]||String(p&&p.mkt||'stat').replace(/Yds/gi,'yards').toLowerCase());
   var pg=_esc(String(p&&p.defPositionGroup||p&&p.positionGroup||p&&p.position||'position').toUpperCase());
@@ -16011,9 +16395,9 @@ window.__NFL_CAT__=window.__NFL_CAT__||{cat:'',side:'ALL',games:{}};
 var _NFL_CMD_KEY='nfl_pick_finder_v1';
 var _NFL_MKT_GROUPS=[
   {key:'all',label:'All Stats',short:'ALL',icon:'&#11088;',cats:['all']},
-  {key:'pass',label:'Passing',short:'PASS',icon:'&#127919;',mk:['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown']},
-  {key:'rush',label:'Rushing',short:'RUSH',icon:'&#127944;',mk:['Rush Yds','RB Total Yds','Rush Att']},
-  {key:'rec',label:'Receiving',short:'REC',icon:'&#129508;',mk:['Rec Yds','Receptions']},
+  {key:'pass',label:'Passing',short:'PASS',icon:'&#127919;',mk:['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass']},
+  {key:'rush',label:'Rushing',short:'RUSH',icon:'&#127944;',mk:['Rush Yds','RB Total Yds','Rush Att','Longest Rush']},
+  {key:'rec',label:'Receiving',short:'REC',icon:'&#129508;',mk:['Rec Yds','Receptions','Longest Rec']},
   {key:'td',label:'TDs',short:'TD',icon:'&#127942;',mk:['Anytime TD']},
   {key:'def',label:'Defense',short:'DEF',icon:'&#128737;&#65039;',mk:['Tackles+Ast','Solo Tackles','Sacks']},
   {key:'kick',label:'Kicking',short:'KICK',icon:'&#129461;',mk:['Kick Pts','FG Made']},
@@ -16158,7 +16542,7 @@ function _nflCmdSlateHtml(games,sel,perGame,total,anySel){
 // All Stats (offense only): hotness (last-5 hit rate on the pick side vs
 // today's line) + consistency vs today's opponent (every meeting vs today's
 // line). Display-only ranking; it never changes picks, boards or records.
-var _NFL_ALLSTATS_MKTS=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Rush Yds','RB Total Yds','Rush Att','Rec Yds','Receptions','Anytime TD'];
+var _NFL_ALLSTATS_MKTS=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD'];
 function _nflAllStatsSide(side,v,line){
   v=Number(v);line=Number(line);if(!isFinite(v)||!isFinite(line)||v===line)return null;
   return side==='UNDER'?v<line:v>line;
@@ -16651,7 +17035,7 @@ function _nflHcRowsAll(){
 }
 function _nflHcCat(r){return (_NFL_HC_FORM_LBL[r.hcForm]||r.hcForm)+' '+_nflHcKey(r);}
 function _nflHcKey(r){return (r&&r.hcPos?r.hcPos+' ':'')+((r&&(r.mkt||r.label))||'');}
-var _NFL_HC_POS_MKTS={'Pass Yds':['QB'],'Pass TDs':['QB'],'Completions':['QB'],'Pass Att':['QB'],'INT Thrown':['QB'],'Rush Yds':['RB','QB','WR'],'RB Total Yds':['RB'],'Rush Att':['RB','QB','WR'],'Rec Yds':['WR','TE','RB'],'Receptions':['WR','TE','RB']};
+var _NFL_HC_POS_MKTS={'Pass Yds':['QB'],'Pass TDs':['QB'],'Completions':['QB'],'Pass Att':['QB'],'INT Thrown':['QB'],'Rush Yds':['RB','QB','WR'],'RB Total Yds':['RB'],'Rush Att':['RB','QB','WR'],'Rec Yds':['WR','TE','RB'],'Receptions':['WR','TE','RB'],'Pass+Rush Yds':['QB'],'Longest Pass':['QB'],'Longest Rush':['RB'],'Longest Rec':['WR','TE','RB']};
 function _nflHcCatList(){var order=(typeof _MORDER!=='undefined'&&_MORDER)||[],out=[];order.forEach(function(m){if(m==='Anytime TD'||m==='Def INT')return;var ps=_NFL_HC_POS_MKTS[m];if(ps)ps.forEach(function(p){out.push(p+' '+m);});else out.push(m);});return out;}
 function _nflHcSet(kind,val){
   if(kind==='f')_nflHcForm=val;else if(kind==='m')_nflHcMarket=val;else _nflHcEdge=val;
@@ -16851,7 +17235,7 @@ function _nflStBoard(){
   var all=_nflStTop(_nflStRowsAll());
   var rows=_nflStTop(_nflStRowsAll().filter(function(r){return r.streak>=_nflStMin&&(!_nflStPos||String(r.position||'').toUpperCase()===_nflStPos);})).filter(function(r){return _nflStSide==='ALL'||r.pick===_nflStSide;});
   var markets=[];all.forEach(function(r){var m=r.mkt||r.label||'';if(m&&markets.indexOf(m)<0)markets.push(m);});
-  var order=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Rush Yds','RB Total Yds','Rush Att','Rec Yds','Receptions','Anytime TD','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'];
+  var order=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'];
   markets.sort(function(a,b){var x=order.indexOf(a),y=order.indexOf(b);return (x<0?99:x)-(y<0?99:y)||a.localeCompare(b);});
   function btn(kind,val,label,cur){
     var on=String(cur)===String(val);
@@ -17444,6 +17828,10 @@ function _nflCoachParse(question,props){
   var top=words.match(/ top +([0-9]{1,2}) /);if(top)f.limit=Math.max(1,Math.min(10,Number(top[1])));
   if(words.indexOf(' under ')>=0)f.side='UNDER';else if(words.indexOf(' over ')>=0)f.side='OVER';
   var exactMarkets=[
+    {label:'Pass+Rush Yds',terms:['passing and rushing yards','passing plus rushing yards','pass and rush yards','pass plus rush yards','pass rush yards','pass+rush yards','pass+rush yds']},
+    {label:'Longest Pass',terms:['longest pass completion','longest completion','longest pass']},
+    {label:'Longest Rec',terms:['longest reception','longest catch','longest rec']},
+    {label:'Longest Rush',terms:['longest rush','longest run','longest carry']},
     {label:'RB Total Yds',terms:['rushing and receiving yards','rushing plus receiving yards','rush and receiving yards','rush plus receiving yards','rush receiving yards','rush rec yards','combined yards','total yards']},
     {label:'Completions',terms:['qb completions','qb completion','quarterback completions','quarterback completion','pass completions','pass completion','passing completions','passing completion','completions']},
     {label:'Pass Att',terms:['qb attempts','qb attempt','quarterback attempts','quarterback attempt','pass attempts','pass attempt','passing attempts','passing attempt']},
@@ -18340,7 +18728,7 @@ function loadNflCoachTrack(){
 var _NFL_COACH_HC_KEYS={hot_form:'HOT',cold_form:'COLD',double_cold_form:'DOUBLE',double_hot_form:'DHOT'};
 (function(){
   var forms=[['HOT','hot','Hot'],['DHOT','dhot','Double Hot'],['COLD','cold','Cold'],['DOUBLE','double','Double Cold']];
-  var cats=[['qb_pass_yds','QB Pass Yds'],['qb_pass_tds','QB Pass TDs'],['qb_completions','QB Completions'],['qb_pass_att','QB Pass Att'],['qb_int_thrown','QB INT Thrown'],['rb_rush_yds','RB Rush Yds'],['qb_rush_yds','QB Rush Yds'],['wr_rush_yds','WR Rush Yds'],['rb_total_yds','RB Total Yds'],['rb_rush_att','RB Rush Att'],['qb_rush_att','QB Rush Att'],['wr_rush_att','WR Rush Att'],['wr_rec_yds','WR Rec Yds'],['te_rec_yds','TE Rec Yds'],['rb_rec_yds','RB Rec Yds'],['wr_receptions','WR Receptions'],['te_receptions','TE Receptions'],['rb_receptions','RB Receptions'],['tackles_ast','Tackles+Ast'],['solo_tackles','Solo Tackles'],['sacks','Sacks'],['kick_pts','Kick Pts'],['fg_made','FG Made']];
+  var cats=[['qb_pass_yds','QB Pass Yds'],['qb_pass_tds','QB Pass TDs'],['qb_completions','QB Completions'],['qb_pass_att','QB Pass Att'],['qb_int_thrown','QB INT Thrown'],['rb_rush_yds','RB Rush Yds'],['qb_rush_yds','QB Rush Yds'],['wr_rush_yds','WR Rush Yds'],['rb_total_yds','RB Total Yds'],['rb_rush_att','RB Rush Att'],['qb_rush_att','QB Rush Att'],['wr_rush_att','WR Rush Att'],['wr_rec_yds','WR Rec Yds'],['te_rec_yds','TE Rec Yds'],['rb_rec_yds','RB Rec Yds'],['wr_receptions','WR Receptions'],['te_receptions','TE Receptions'],['rb_receptions','RB Receptions'],['qb_pass_rush_yds','QB Pass+Rush Yds'],['qb_long_pass','QB Longest Pass'],['wr_long_rec','WR Longest Rec'],['te_long_rec','TE Longest Rec'],['rb_long_rec','RB Longest Rec'],['rb_long_rush','RB Longest Rush'],['tackles_ast','Tackles+Ast'],['solo_tackles','Solo Tackles'],['sacks','Sacks'],['kick_pts','Kick Pts'],['fg_made','FG Made']];
   forms.forEach(function(f){cats.forEach(function(c){
     var k='hc_'+f[1]+'_'+c[0];
     _NFL_COACH_HC_KEYS[k]=f[0];
@@ -19820,11 +20208,12 @@ function _nflSpotlightCat(cat){
 function _nflTrkListHtml(decided,stake){
   if(!decided.length) return '<p style="color:#6b7280;padding:20px;text-align:center">No saved picks yet.</p>';
   var catOrder=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown',
-    'Rush Yds','RB Total Yds','Rush Att','Rec Yds','Receptions','Anytime TD','Tackles+Ast','Solo Tackles',
+    'Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles',
     'Sacks','Kick Pts','FG Made','80-100% Locks','ROI Focus','ROI Focus Overflow','Matchup Funnels','Matchup Funnels Overflow'];
   var catColors={'Pass Yds':'#38bdf8','Pass TDs':'#818cf8','Completions':'#60a5fa',
     'Pass Att':'#22d3ee','INT Thrown':'#f87171','Rush Yds':'#34d399',
     'RB Total Yds':'#10b981',
+    'Pass+Rush Yds':'#0ea5e9','Longest Pass':'#7dd3fc','Longest Rush':'#6ee7b7','Longest Rec':'#d8b4fe',
     'Rush Att':'#2dd4bf','Rec Yds':'#a78bfa','Receptions':'#c084fc',
     'Anytime TD':'#fbbf24','Tackles+Ast':'#fb923c','Solo Tackles':'#fdba74','Sacks':'#f97316',
     'Def INT':'#f43f5e','Kick Pts':'#facc15','FG Made':'#fde047',
@@ -19842,7 +20231,7 @@ function _nflTrkListHtml(decided,stake){
     _nflHcCatList().forEach(function(m){catOrder.push(f[0]+' '+m);catColors[f[0]+' '+m]=f[1];});
   });
   [['Hot','#fb923c'],['Cold','#60a5fa'],['Double Cold','#22d3ee'],['Double Hot','#ef4444'],['Position Funnel','#2dd4bf'],['Streaks','#fb7185']].forEach(function(f){
-    ['Pass Yds','Pass TDs','Anytime TD','Completions','Pass Att','INT Thrown','Rush Yds','RB Total Yds','Rush Att','Rec Yds','Receptions','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'].forEach(function(m){
+    ['Pass Yds','Pass TDs','Anytime TD','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'].forEach(function(m){
       catOrder.push(f[0]+' '+m);catColors[f[0]+' '+m]=f[1];
     });
   });
@@ -21332,6 +21721,54 @@ def _t3_nfl_receiving(boards, date_str, rows, scores_fn):
                         date_str, p, rank, i, side.upper())
 
 
+def _t3_nfl_new_positions(date_str: str) -> dict:
+    """Receiving player positions from NEW's saved pregame snapshot for a date."""
+    out = {}
+    try:
+        for r in _t3_read({"app": "eq.nfl_new", "category": "eq.__new_official_picks__",
+                           "date": f"eq.{date_str}", "select": "date,detail"}, page=1):
+            for p in r.get("detail") or []:
+                if isinstance(p, dict) and p.get("market") in dict(_T3_NFL_RECV):
+                    pos = _nfl_position_group(p.get("position") or p.get("roster_position"))
+                    if pos in ("WR", "TE", "RB"):
+                        out.setdefault(_t3_name(p.get("name")), pos)
+    except Exception as exc:
+        print(f"[t3] NEW receiving positions unavailable for {date_str}: {exc}")
+    return out
+
+
+def _t3_nfl_new_receiving_split(boards, date_str, rows):
+    """NEW model, game days saved before the receiving split: file each saved
+    Rec Yds / Receptions Top 10 play under its WR / TE / RB category too, in
+    its original rank order, so the position categories carry the full
+    history. Days already saved with position categories are left alone."""
+    cats = {p.get("category") for p in rows if isinstance(p, dict)}
+    positions = None
+    for mk, lab in _T3_NFL_RECV:
+        for side in ("Over", "Under"):
+            if any(f"{pos} {lab} ({side})" in cats
+                   for pos in ("WR", "TE", "RB", "Position Unverified")):
+                continue
+            gen = [p for p in rows if isinstance(p, dict) and p.get("category") == f"{lab} ({side})"
+                   and not p.get("pool") and not p.get("is_overflow")]
+            if not gen:
+                continue
+            if positions is None:
+                positions = _t3_nfl_new_positions(date_str)
+            gen.sort(key=lambda p: (p.get("rank") or 99))
+            by_pos: dict = {}
+            for p in gen:
+                pos = (_nfl_position_group(p.get("position"))
+                       or positions.get(_t3_name(p.get("name"))) or "")
+                label = pos if pos in ("WR", "TE", "RB") else "Position Unverified"
+                by_pos.setdefault(label, []).append(p)
+            for label, items in by_pos.items():
+                for i, p in enumerate(items):
+                    _t3_add(boards, ("NEW model", "Main Top 10", f"{label} {lab} ({side})", ""),
+                            date_str, dict(p, category=f"{label} {lab} ({side})"), i + 1, i,
+                            side.upper())
+
+
 def _t3_nfl_add_actuals(actuals, d, rows):
     for p in rows:
         if p.get("actual") is not None:
@@ -21362,6 +21799,8 @@ def _t3_history_boards() -> dict:
             _t3_nfl_official(boards, group, d, det)
             if group == "OLD model":
                 _t3_nfl_receiving(boards, d, det, lambda d=d: _t3_nfl_scores(d))
+            else:
+                _t3_nfl_new_receiving_split(boards, d, det)
     for r in _t3_iter({"app": "eq.nfl_new", "category": "eq.__new_historical_replay__",
                        "locked": "eq.true", "select": "date,detail"}, page=5):
         d = r.get("date")
@@ -21371,6 +21810,7 @@ def _t3_history_boards() -> dict:
         _t3_nfl_add_actuals(actuals, d, det)
         if d not in real_days["NEW model"]:
             _t3_nfl_official(boards, "NEW model", d, det)
+            _t3_nfl_new_receiving_split(boards, d, det)
     for group, _, _, _, coach_app in _T3_NFL_SYSTEMS:
         for preset in _T3_NFL_COACH:
             live_days = set()
@@ -22634,6 +23074,8 @@ def _r30_source_boards() -> dict:
             _t3_nfl_official(boards, group, d, det)
             if group == "OLD model":
                 _t3_nfl_receiving(boards, d, det, lambda d=d: _t3_nfl_scores(d))
+            else:
+                _t3_nfl_new_receiving_split(boards, d, det)
     for r in _t3_iter({"app": "eq.nfl_new", "category": "eq.__new_historical_replay__",
                        "locked": "eq.true", "select": "date,detail"}, page=5):
         d = r.get("date")
@@ -22642,6 +23084,7 @@ def _r30_source_boards() -> dict:
         _t3_nfl_add_actuals(actuals, d, det)
         if d not in real_days["NEW model"]:
             _t3_nfl_official(boards, "NEW model", d, det)
+            _t3_nfl_new_receiving_split(boards, d, det)
     for group, _, _, _, coach_app in _T3_NFL_SYSTEMS:
         for preset in _T3_NFL_COACH:
             live_days = set()
@@ -23873,29 +24316,66 @@ document.addEventListener('click',function(ev){
 })();
 </script>
 <script>
-function mpaPlMkt(s){return String(s||'').toLowerCase().replace(/\b(double|hot|cold|top|overflow|locks?|over|under)\b/g,' ').replace(/[^a-z0-9+/ ]/g,' ').replace(/\s+/g,' ').trim();}
+var _MPA_NFL_MKT_PAT=[
+  ['Pass+Rush Yds',/(player_pass_rush_yds|pass(?:ing)?\s*(?:\+|and|plus)\s*rush(?:ing)?\s+y(?:d|ar)ds?)/i],
+  ['Longest Pass',/\b(player_pass_longest_completion|longest\s+(?:pass|completion))\b/i],
+  ['Longest Rec',/\b(player_reception_longest|longest\s+rec(?:eption)?)\b/i],
+  ['Longest Rush',/\b(player_rush_longest|longest\s+rush)\b/i],
+  ['RB Total Yds',/\b(player_rush_reception_yds|rb\s+total\s+y(?:d|ar)ds?|rush\s*\+\s*rec\s*y(?:d|ar)ds?|total\s+y(?:d|ar)ds?)\b/i],
+  ['Pass Yds',/\b(player_pass_yds|pass(?:ing)?\s+y(?:d|ar)ds?)\b/i],
+  ['Pass TDs',/\b(player_pass_tds|pass(?:ing)?\s+tds?|pass(?:ing)?\s+touchdowns?)\b/i],
+  ['Completions',/\b(player_pass_completions|pass\s+completions?|completions?)\b/i],
+  ['Pass Att',/\b(player_pass_attempts|pass(?:ing)?\s+att(?:empts?)?)\b/i],
+  ['INT Thrown',/\b(player_pass_interceptions|int\s+thrown|interceptions?\s+thrown|pass(?:ing)?\s+int(?:erceptions?)?)\b/i],
+  ['Rush Yds',/\b(player_rush_yds|rush(?:ing)?\s+y(?:d|ar)ds?)\b/i],
+  ['Rush Att',/\b(player_rush_attempts|rush(?:ing)?\s+att(?:empts?)?|carries)\b/i],
+  ['Rec Yds',/\b(player_reception_yds|rec(?:eiving)?\s+y(?:d|ar)ds?)\b/i],
+  ['Receptions',/\b(player_receptions|receptions?)\b/i],
+  ['Anytime TD',/\b(player_anytime_td|anytime\s+td|anytime\s+touchdown|td\s+scorers?|td\s+heat\s+check)\b/i],
+  ['Solo Tackles',/\b(player_solo_tackles|solo\s+tackles?)\b/i],
+  ['Tackles+Ast',/(player_tackles_assists|tackles\s*\+\s*ast(?:s|ists)?|tackles\s+and\s+assists)/i],
+  ['Sacks',/\b(player_sacks|sacks?)\b/i],
+  ['Def INT',/\b(player_defensive_interceptions|def(?:ensive)?\s+int(?:erceptions?)?)\b/i],
+  ['Kick Pts',/\b(player_kicking_points|kick(?:ing)?\s+p(?:t|oin)ts?)\b/i],
+  ['FG Made',/\b(player_field_goals|fg\s+made|field\s+goals?(?:\s+made)?)\b/i]
+];
+function mpaPlCanonMkt(s){
+  var t=String(s||'').trim();if(!t)return '';
+  for(var i=0;i<_MPA_NFL_MKT_PAT.length;i++){if(_MPA_NFL_MKT_PAT[i][1].test(t))return _MPA_NFL_MKT_PAT[i][0];}
+  return '';
+}
+function mpaPlMkt(s){return String(s||'').toLowerCase().replace(/\b(double|hot|cold|top|overflow|locks?|over|under|qb|rb|wr|te|plays?|best|safest|bets?|coach|edge|streaks?|funnel|position|matchup)\b/g,' ').replace(/[^a-z0-9+/ ]/g,' ').replace(/\s+/g,' ').trim();}
 function mpaPlPick(rows,nameOf,labelsOf,i){
-  var want=mpaPlNorm(i.n),m=mpaPlMkt(i.m),side=String(i.s||'').toUpperCase(),best=null,bs=-1;
+  var want=mpaPlNorm(i.n),wantC=mpaPlCanonMkt(i.m)||mpaPlCanonMkt(i.head),m=mpaPlMkt(i.m),side=String(i.s||'').toUpperCase(),best=null,bs=-1;
   var ln=(i.l!=null&&i.l!==''&&isFinite(Number(i.l)))?Number(i.l):null;
   rows.forEach(function(p){
     if(!p||mpaPlNorm(nameOf(p))!==want)return;
+    var pC='';
+    labelsOf(p).forEach(function(x){if(!pC)pC=mpaPlCanonMkt(x);});
+    if(wantC&&pC&&pC!==wantC)return;
     var sc=0;
-    labelsOf(p).forEach(function(x){
-      var l=mpaPlMkt(x);if(!l)return;
-      if(l===m)sc=Math.max(sc,1000);
-      else if(m&&(' '+m+' ').indexOf(' '+l+' ')>=0)sc=Math.max(sc,100+l.length);
-    });
+    if(wantC&&pC===wantC)sc=2000;
+    else{
+      labelsOf(p).forEach(function(x){
+        var l=mpaPlMkt(x);if(!l)return;
+        if(l===m)sc=Math.max(sc,1000);
+        else if(m&&(' '+m+' ').indexOf(' '+l+' ')>=0)sc=Math.max(sc,100+l.length);
+      });
+    }
+    if(wantC&&sc<100)return;
     var ps=String(p.side||p.pick||p.direction||'').toUpperCase();
     if(side&&ps&&ps.indexOf(side)>=0)sc+=50;
     var pl=p.line!=null?p.line:(p.dispLine!=null?p.dispLine:p.realLine);
     if(ln!=null&&pl!=null&&Number(pl)===ln)sc+=20;
+    if(!p.hcRow)sc+=10;
     if(sc>bs){bs=sc;best=p;}
   });
   return best;
 }
 
 window.mpaPlOpen=function(i){
-  var rows=window.__NFL_PLAYS__||[];
+  var d=(window._nflState||{}).d||{};
+  var rows=(window.__NFL_PLAYS__||[]).concat(window.__NFL_HOT_COLD__||[],d.td_picks||[]);
   var p=mpaPlPick(rows,function(r){return r.name;},function(r){return [r.mkt,r.label,r.market];},i);
   if(!p||typeof openNflLadder!=='function'||typeof _ladKey!=='function')return false;
   window.__mpaPlLastMatch=p;
@@ -23958,7 +24438,7 @@ function tick(){
   for(var i=0;i<list.length;i++)scan(list[i]);
 }
 function schedule(){if(!timer)timer=setTimeout(tick,250);}
-var BOOKS=['Sports Interaction','Hard Rock Bet','Hard Rock','BET99','BetMGM','DraftKings','FanDuel','Caesars','BetRivers','theScore Bet','theScore','ESPN BET','bet365','Bet365','Bally Bet','Fanatics','PointsBet','Pinnacle','Betway','Fliff','BetOnline','Bovada','PROLINE+','Proline','Betano','LeoVegas','888sport','Unibet','BetVictor','NorthStar Bets','Mise-o-jeu','Casumo','Betsson','TonyBet','Book unavailable'];
+var BOOKS=['Sports Interaction','Hard Rock Bet','Hard Rock','BET99','BetMGM','DraftKings','DK','FanDuel','Caesars','BetRivers','theScore Bet','theScore','ESPN BET','bet365','Bet365','Bally Bet','Fanatics','PointsBet','Pinnacle','Betway','Fliff','BetOnline','Bovada','PROLINE+','Proline','Betano','LeoVegas','888sport','Unibet','BetVictor','NorthStar Bets','Mise-o-jeu','Casumo','Betsson','TonyBet','Book unavailable'];
 function tx(el){
   if(!el)return '';
   if(el.nodeType===3)return String(el.nodeValue||'').replace(/\s+/g,' ').trim();
@@ -24010,7 +24490,35 @@ function parseRow(txt){
   }
   return out;
 }
+function _mpaCleanCoachHead(s){
+  return String(s||'').replace(/^Show\s+(the\s+)?(Top\s+\d+\s+)?/i,'').replace(/\s+plays(\s+across\s+every\s+category)?$/i,'').trim();
+}
 window.mpaPlCtx=function(b,i){
+  // 1. Edge Coach play cards (all Coach presets + TD Heat Check)
+  var cp=b.closest&&b.closest('.nfl-coach-play');
+  if(cp){
+    var pm=cp.querySelector('.nfl-coach-pickmeta');
+    var pmTxt=pm?tx(pm):'';
+    var pr=parseRow(pmTxt);
+    var mkt=mpaPlCanonMkt(pmTxt)||pr.cat||'';
+    var sm=pm&&pm.querySelector('small');
+    var bk=(sm?tx(sm):'')||pr.book||'';
+    var qEl=cp.parentElement&&cp.parentElement.querySelector('.nfl-coach-question');
+    var qTxt=qEl?_mpaCleanCoachHead(tx(qEl)):'';
+    return {n:i.n,t:'',o:'',m:mkt||qTxt,s:pr.side,l:pr.line,od:pr.odds,b:bk,head:qTxt||mkt,auto:1};
+  }
+  // 2. Main / Hot-Cold / Funnel / Streaks / Locks / TD pick cards
+  var pc=b.closest&&b.closest('.pick-card');
+  if(pc){
+    var pmEl=pc.querySelector('.pc-mkt'),lnEl=pc.querySelector('.pc-line-row .ln'),odEl=pc.querySelector('.pc-line-row .od');
+    var pmTxt2=pmEl?tx(pmEl):'',odTxt=odEl?tx(odEl):'';
+    var mkt2=mpaPlCanonMkt(pmTxt2)||cleanCat(pmTxt2.split('\u00b7')[0]);
+    var side2=/\bUNDER\b/i.test(pmTxt2)?'UNDER':(/\bOVER\b/i.test(pmTxt2)?'OVER':'');
+    var ln2=lnEl&&isFinite(Number(tx(lnEl)))?Number(tx(lnEl)):null;
+    var odR=parseRow(odTxt),head2=heading(b);
+    return {n:i.n,t:'',o:'',m:mkt2||head2,s:side2||odR.side,l:ln2!=null?ln2:odR.line,od:odR.odds,b:odR.book,head:head2,auto:1};
+  }
+  // 3. Tables (Track Records, Top 30 ROI drill-downs, Banks, Parlays) & lists
   var row=b.closest('tr,li'),txt='';
   if(row&&row.tagName==='TR'){
     var parts=[];
@@ -24018,11 +24526,12 @@ window.mpaPlCtx=function(b,i){
     txt=parts.filter(Boolean).join(' ');
   }else{
     var el=b.parentElement,full='';
-    for(var k=0;k<3&&el;k++){var t=tx(el);if(t.length>260&&full)break;full=t;el=el.parentElement;}
+    for(var k=0;k<5&&el;k++){var t=tx(el);if(t.length>260&&full)break;full=t;el=el.parentElement;}
     var at=full.indexOf(i.n);txt=(at>=0?full.slice(at+i.n.length):full).trim();
   }
-  var r=parseRow(txt.slice(0,220)),head=heading(b);
-  var cat=r.cat||head;
+  var r=parseRow(txt.slice(0,260)),head=heading(b);
+  var canon=mpaPlCanonMkt(txt)||mpaPlCanonMkt(r.cat)||mpaPlCanonMkt(head);
+  var cat=canon||r.cat||head;
   if(r.side===''&&head){var hr=parseRow(head);r.side=hr.side;}
   return {n:i.n,t:'',o:'',m:cat||head,s:r.side,l:r.line,od:r.odds,b:r.book,head:head,auto:1};
 };
