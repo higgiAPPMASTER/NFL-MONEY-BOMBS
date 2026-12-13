@@ -9614,12 +9614,48 @@ _NFL_MOVEMENT_CATEGORIES = frozenset((
     "Biggest Over Line Movement", "Biggest Under Line Movement"))
 _NFL_COACH_TRK_APP = "nfl_coach_track"
 _NFL_COACH_HIST_APP = "nfl_coach_historical"
+_NFL_COACH_HC_CAT_SPECS = (
+    ("qb_pass_yds", "player_pass_yds", "QB", "QB Pass Yds"),
+    ("qb_pass_tds", "player_pass_tds", "QB", "QB Pass TDs"),
+    ("qb_completions", "player_pass_completions", "QB", "QB Completions"),
+    ("qb_pass_att", "player_pass_attempts", "QB", "QB Pass Att"),
+    ("qb_int_thrown", "player_pass_interceptions", "QB", "QB INT Thrown"),
+    ("rb_rush_yds", "player_rush_yds", "RB", "RB Rush Yds"),
+    ("qb_rush_yds", "player_rush_yds", "QB", "QB Rush Yds"),
+    ("wr_rush_yds", "player_rush_yds", "WR", "WR Rush Yds"),
+    ("rb_total_yds", "player_rush_reception_yds", "RB", "RB RB Total Yds"),
+    ("rb_rush_att", "player_rush_attempts", "RB", "RB Rush Att"),
+    ("qb_rush_att", "player_rush_attempts", "QB", "QB Rush Att"),
+    ("wr_rush_att", "player_rush_attempts", "WR", "WR Rush Att"),
+    ("wr_rec_yds", "player_reception_yds", "WR", "WR Rec Yds"),
+    ("te_rec_yds", "player_reception_yds", "TE", "TE Rec Yds"),
+    ("rb_rec_yds", "player_reception_yds", "RB", "RB Rec Yds"),
+    ("wr_receptions", "player_receptions", "WR", "WR Receptions"),
+    ("te_receptions", "player_receptions", "TE", "TE Receptions"),
+    ("rb_receptions", "player_receptions", "RB", "RB Receptions"),
+    ("tackles_ast", "player_tackles_assists", "", "Tackles+Ast"),
+    ("solo_tackles", "player_solo_tackles", "", "Solo Tackles"),
+    ("sacks", "player_sacks", "", "Sacks"),
+    ("kick_pts", "player_kicking_points", "", "Kick Pts"),
+    ("fg_made", "player_field_goals", "", "FG Made"),
+)
+_NFL_COACH_HC_FORM_SLUGS = (
+    ("HOT", "hot", "Hot"),
+    ("DHOT", "dhot", "Double Hot"),
+    ("COLD", "cold", "Cold"),
+    ("DOUBLE", "double", "Double Cold"),
+)
+_NFL_COACH_HC_MARKET_CATS = {
+    f"hc_{fslug}_{cslug}": (form, market, pos, f"{flabel} {clabel}")
+    for form, fslug, flabel in _NFL_COACH_HC_FORM_SLUGS
+    for cslug, market, pos, clabel in _NFL_COACH_HC_CAT_SPECS
+}
 _NFL_COACH_CATS = ("app_hit_rate_100", "safest_bets", "coach_edge", "alt_line_edge",
                    "coach_over_movement", "coach_under_movement", "passing",
                    "rushing", "receiving", "defense", "kicking",
                    "td_scorers", "best_unders", "rookie_plays", "matchup_funnels",
                    "hot_form", "cold_form", "double_cold_form", "double_hot_form",
-                   "game_team_best")
+                   "game_team_best") + tuple(_NFL_COACH_HC_MARKET_CATS.keys())
 _NFL_COACH_HC_CATS = {"hot_form": "HOT", "cold_form": "COLD",
                       "double_cold_form": "DOUBLE", "double_hot_form": "DHOT"}
 _NFL_COACH_CAPTURE_GUARD_SECONDS = 120
@@ -9733,6 +9769,7 @@ def _nfl_coach_hc_candidate(pick):
         "is_rookie": bool(pick.get("rookieVerified") and pick.get("isRookie")),
         "rookie_verified": bool(pick.get("rookieVerified")),
         "hc_only": True, "hc_form": pick.get("hcForm"),
+        "hc_pos": pick.get("hcPos") or "",
         "hc_rank": pick.get("hcRank"), "hc_strength": pick.get("hcStrength"),
         "hc_hits": pick.get("hcHits"), "hc_total": pick.get("hcTotal"),
         "hc_avg": pick.get("hcAvg"), "hc_support": pick.get("hcSupport", ""),
@@ -9899,12 +9936,20 @@ def _nfl_coach_funnel_score(row):
 
 
 def _nfl_coach_hist_select(candidates, category, alternate=False, limit=10):
-    if category in _NFL_COACH_HC_CATS:
-        # Hot/Cold/Double Cold: every form play qualifies, edge or not; ranked
-        # by form strength, one per player, one per team/market/side, Top 10.
-        form = _NFL_COACH_HC_CATS[category]
-        rows = [dict(row) for row in candidates
-                if row.get("hc_only") and row.get("hc_form") == form]
+    if category in _NFL_COACH_HC_CATS or category in _NFL_COACH_HC_MARKET_CATS:
+        # Hot/Cold/Double Cold/Double Hot (overall or per market/position):
+        # every form play qualifies, edge or not; ranked by form strength,
+        # one per player, one per team/market/side, Top 10.
+        if category in _NFL_COACH_HC_MARKET_CATS:
+            form, hc_mkt, hc_pos, _lbl = _NFL_COACH_HC_MARKET_CATS[category]
+            rows = [dict(row) for row in candidates
+                    if row.get("hc_only") and row.get("hc_form") == form
+                    and row.get("market") == hc_mkt
+                    and (not hc_pos or (row.get("hc_pos") or "") == hc_pos)]
+        else:
+            form = _NFL_COACH_HC_CATS[category]
+            rows = [dict(row) for row in candidates
+                    if row.get("hc_only") and row.get("hc_form") == form]
         rows.sort(key=lambda x: (float(x.get("hc_strength") or 0),
                                  float(x.get("coach_edge") or 0)), reverse=True)
         unique, seen_players = [], set()
@@ -10420,9 +10465,10 @@ def _nfl_auto_capture_coach_categories(
                 "wins": 0, "losses": 0, "locked": False,
                 "locked_at": deadline, "detail": frozen,
             }, captured_at.isoformat())
-        _nfl_coach_save_all(date_str, category,
-                            _nfl_coach_hist_select(candidates, category, limit=None),
-                            system, captured_at)
+        if category not in _NFL_COACH_HC_MARKET_CATS:
+            _nfl_coach_save_all(date_str, category,
+                                _nfl_coach_hist_select(candidates, category, limit=None),
+                                system, captured_at)
     market_status = _nfl_coach_save_all(
         date_str, _NFL_COACH_MARKETS_CAT, _nfl_coach_market_lists(candidates), system)
     print(f"[nfl_coach_track] markets dropdown lists {date_str} {system}: {market_status}")
@@ -11387,7 +11433,7 @@ def _nfl_grade_date(date_str: str, snap: list, box_override: dict = None) -> dic
             "category": hc_category, "side": direction, "market": mk,
             "line": line_raw, "odds": odds, "rank": hc_rank,
             "result": result_val, "actual": actual, "profit": profit,
-            "hc_form": form,
+            "hc_form": form, "hc_strength": p.get("hcStrength"),
         }
         if p.get("system") == "NEW":
             row["system"] = "NEW"
@@ -12111,8 +12157,19 @@ async def nfl_track_record(grade: bool = False, date_str: str = "", system: str 
 
 # ── AI Coach Track Record (isolated namespace; never used by main/overflow) ───
 def _nfl_coach_ledger_rows(app_name=_NFL_COACH_TRK_APP):
-    return _nfl_sb_get("mpa_track_ledger", {"app": f"eq.{app_name}",
-        "side": "eq.ALL", "select": "date,category,detail,locked", "limit": "1000"}) or []
+    out, offset, step = [], 0, 1000
+    while True:
+        chunk = _nfl_sb_get("mpa_track_ledger", {
+            "app": f"eq.{app_name}", "side": "eq.ALL",
+            "select": "date,category,detail,locked",
+            "order": "date.desc,category.asc",
+            "limit": str(step), "offset": str(offset),
+        }) or []
+        out.extend(chunk)
+        if len(chunk) < step:
+            break
+        offset += step
+    return out
 
 def _nfl_coach_trusted_capture_source(date_str, raw, system: str = "OLD"):
     """Resolve the primary and side-specific pair from server-owned caches."""
@@ -13578,6 +13635,16 @@ tr:last-child td{border-bottom:none}
 .nfl-coach-presets.ncx-panels{display:block;margin:10px 0 12px}
 .ncx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ncx-grid[hidden]{display:none}
+.ncx-mk-grid{margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ncx-mk{position:relative;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;border-radius:12px;padding:9px 10px 9px 13px;overflow:hidden}
+.ncx-mk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#f97316,#38bdf8)}
+.ncx-mk-t{color:#f8fafc;font-size:.74rem;font-weight:900;margin-bottom:6px}
+.ncx-mk-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.ncx-mk-b .ncx-hcb{text-align:center;border-radius:7px;background:#0a101c;border:1px solid #1f2b3d;color:#e2e8f0;padding:5px 4px;font-size:.63rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.ncx-mk-b .ncx-hcb:hover{border-color:var(--c);color:#fff}
+.ncx-mk-b .ncx-hcb.active{border-color:var(--c);background:rgba(56,189,248,.12);color:#fff}
+@media(max-width:780px){.ncx-mk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.ncx-mk-grid{grid-template-columns:1fr}}
 .nfl-coach-preset.ncx-preset{position:relative;text-align:left;border-radius:12px;padding:11px 12px 11px 15px;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;color:#e2e8f0;overflow:hidden;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
 .ncx-preset:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
 .ncx-preset b{display:block;font-size:.76rem;font-weight:900;color:#f8fafc}
@@ -14309,7 +14376,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div class="ncx-tabs" role="tablist">
       <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>6</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="pos" onclick="_ncxTab('pos')">&#127944; By Position <span>6</span></button>
-      <button type="button" class="ncx-tab" data-ncx-tab="trd" onclick="_ncxTab('trd')">&#128293; Hot / Cold &amp; Trends <span>8</span></button>
+      <button type="button" class="ncx-tab" data-ncx-tab="hc" onclick="_ncxTab('hc')">&#128293; Hot / Cold <span>96</span></button>
+      <button type="button" class="ncx-tab" data-ncx-tab="trd" onclick="_ncxTab('trd')">&#128200; Trends &amp; TDs <span>4</span></button>
     </div>
     <div class="nfl-coach-presets ncx-panels">
       <div class="ncx-grid" data-ncx-panel="top">
@@ -14328,11 +14396,38 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#fbbf24" onclick="askNflCoachPreset('Show the best kicker prop plays','kicking')"><b class="ncx-t">Best Kicker Plays</b><small>Kicking points &amp; field goals</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#eab308" onclick="askNflTdCoach()"><b class="ncx-t">TD Scorers · Top 10</b><small>Anytime touchdown predictor</small></button>
       </div>
+      <div class="ncx-grid" data-ncx-panel="hc" hidden>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflHotColdCoach('HOT')"><b class="ncx-t">&#128293; Hot · All Categories Top 10</b><small>Players clearing their line lately</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#ef4444" onclick="askNflHotColdCoach('DHOT')"><b class="ncx-t">&#128293;&#128293; Double Hot · All Categories Top 10</b><small>Hot players with matchup support</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#3b82f6" onclick="askNflHotColdCoach('COLD')"><b class="ncx-t">&#10052;&#65039; Cold · All Categories Top 10</b><small>Players falling short lately</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#06b6d4" onclick="askNflHotColdCoach('DOUBLE')"><b class="ncx-t">&#129482; Double Cold · All Categories Top 10</b><small>Cold players with matchup support</small></button>
+      </div>
+      <div class="ncx-grid ncx-mk-grid" data-ncx-panel="hc" hidden>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Pass Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Pass Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Pass Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Pass Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Pass Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Pass TDs</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Pass TDs&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Pass TDs&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Pass TDs&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Pass TDs&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Completions</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Completions&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Completions&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Completions&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Completions&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Pass Att</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Pass Att&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Pass Att&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Pass Att&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Pass Att&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB INT Thrown</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB INT Thrown&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB INT Thrown&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB INT Thrown&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB INT Thrown&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">RB Rush Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Rush Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Rush Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Rush Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Rush Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Rush Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Rush Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Rush Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Rush Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Rush Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">WR Rush Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;WR Rush Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;WR Rush Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;WR Rush Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;WR Rush Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">RB Total Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB RB Total Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB RB Total Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB RB Total Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB RB Total Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">RB Rush Att</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Rush Att&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Rush Att&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Rush Att&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Rush Att&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">QB Rush Att</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;QB Rush Att&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;QB Rush Att&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;QB Rush Att&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;QB Rush Att&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">WR Rush Att</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;WR Rush Att&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;WR Rush Att&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;WR Rush Att&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;WR Rush Att&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">WR Rec Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;WR Rec Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;WR Rec Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;WR Rec Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;WR Rec Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">TE Rec Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;TE Rec Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;TE Rec Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;TE Rec Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;TE Rec Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">RB Rec Yds</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Rec Yds&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Rec Yds&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Rec Yds&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Rec Yds&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">WR Receptions</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;WR Receptions&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;WR Receptions&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;WR Receptions&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;WR Receptions&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">TE Receptions</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;TE Receptions&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;TE Receptions&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;TE Receptions&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;TE Receptions&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">RB Receptions</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Receptions&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Receptions&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Receptions&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Receptions&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">Tackles+Ast</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Tackles+Ast&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Tackles+Ast&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Tackles+Ast&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Tackles+Ast&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">Solo Tackles</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Solo Tackles&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Solo Tackles&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Solo Tackles&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Solo Tackles&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">Sacks</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Sacks&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Sacks&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Sacks&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Sacks&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">Kick Pts</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Kick Pts&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Kick Pts&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Kick Pts&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Kick Pts&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">FG Made</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;FG Made&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;FG Made&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;FG Made&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;FG Made&#39;)">&#129482; 2x Cold</button></div></div>
+      </div>
       <div class="ncx-grid" data-ncx-panel="trd" hidden>
-        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflHotColdCoach('HOT')"><b class="ncx-t">&#128293; Hot · Top 10</b><small>Players clearing their line lately</small></button>
-        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#3b82f6" onclick="askNflHotColdCoach('COLD')"><b class="ncx-t">&#10052;&#65039; Cold · Top 10</b><small>Players falling short lately</small></button>
-        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#06b6d4" onclick="askNflHotColdCoach('DOUBLE')"><b class="ncx-t">&#129482; Double Cold · Top 10</b><small>The deepest slumps</small></button>
-        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#ef4444" onclick="askNflHotColdCoach('DHOT')"><b class="ncx-t">&#128293;&#128293; Double Hot · Top 10</b><small>Hot players with matchup support</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#22c55e" onclick="askNflMovementCoach('OVER')"><b class="ncx-t">Biggest Over Line Movement</b><small>Lines that jumped since open</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflMovementCoach('UNDER')"><b class="ncx-t">Biggest Under Line Movement</b><small>Lines that dropped since open</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#ec4899" onclick="askNflFunnelCoach()"><b class="ncx-t">&#127919; Matchup Funnels · Top 10</b><small>Pass and run funnel defenses</small></button>
@@ -14783,8 +14878,8 @@ function _ncxTab(key){
   document.querySelectorAll('.ncx-grid').forEach(function(g){g.hidden=g.getAttribute('data-ncx-panel')!==key;});
 }
 document.addEventListener('click',function(e){
-  var preset=e.target&&e.target.closest?e.target.closest('.ncx-preset'):null;
-  if(preset){document.querySelectorAll('.ncx-preset.active').forEach(function(b){if(b!==preset)b.classList.remove('active');});preset.classList.add('active');}
+  var preset=e.target&&e.target.closest?e.target.closest('.ncx-preset,.ncx-hcb'):null;
+  if(preset){document.querySelectorAll('.ncx-preset.active,.ncx-hcb.active').forEach(function(b){if(b!==preset)b.classList.remove('active');});preset.classList.add('active');}
   document.querySelectorAll('.ncx-pop[open]').forEach(function(d){if(!d.contains(e.target))d.removeAttribute('open');});
 });
 function _nflCoachSetSides(on){
@@ -17313,7 +17408,7 @@ function _nflCoachProps(sourceCandidates){
        openingLine:p.openingLine,currentLine:p.currentLine!=null?p.currentLine:p.realLine,
        lineMove:p.lineMove,lineMovementAvailable:!!p.lineMovementAvailable,
         slate_date:p.slate_date||'',source:p,
-      hcForm:p.hcRow?p.hcForm:'',hcStrength:p.hcStrength,hcHits:p.hcHits,hcTotal:p.hcTotal,hcAvg:p.hcAvg,hcSupport:p.hcSupport||''
+      hcForm:p.hcRow?p.hcForm:'',hcPos:p.hcPos||'',hcKey:p.hcRow?_nflHcKey(p):'',hcStrength:p.hcStrength,hcHits:p.hcHits,hcTotal:p.hcTotal,hcAvg:p.hcAvg,hcSupport:p.hcSupport||''
     });
   });
   out.forEach(function(p){p.edge=p.appProb-p.implied;});
@@ -17936,8 +18031,12 @@ function askNflFunnelCoach(){
   _nflCoachAutomaticStatus();
   return shown;
 }
-function _nflHcCoachProps(form){
-  return _nflCoachProps(_nflHcRowsAll().filter(function(r){return r.hcForm===form;}));
+function _nflHcCoachProps(form,catKey){
+  return _nflCoachProps(_nflHcRowsAll().filter(function(r){
+    if(r.hcForm!==form)return false;
+    if(catKey&&_nflHcKey(r)!==catKey)return false;
+    return true;
+  }));
 }
 function _nflHcCoachPick(props,sides,scope){
   var seen={};
@@ -17952,11 +18051,11 @@ function _nflHcCoachPick(props,sides,scope){
   });
   return _nflCoachOnePerTeamMarket(rows).slice(0,10);
 }
-function askNflHotColdCoach(form){
+function askNflHotColdCoach(form,catKey){
   var label={HOT:'Hot',COLD:'Cold',DOUBLE:'Double Cold',DHOT:'Double Hot'}[form]||'Hot';
-  var q='Show the Top 10 '+label+' plays across every category';
+  var q=catKey?('Show the Top 10 '+label+' '+catKey+' plays'):('Show the Top 10 '+label+' plays across every category');
   var input=document.getElementById('nflCoachInput');if(input)input.value=q;
-  var props=_nflHcCoachProps(form);
+  var props=_nflHcCoachProps(form,catKey||'');
   var shown=_nflHcCoachPick(props,_nflCoachSelectedSides(),'coach');
   _nflCoachRender(q,shown,props.length,'hc',false);
   _nflCoachAutomaticStatus();
@@ -18239,6 +18338,15 @@ function loadNflCoachTrack(){
   });
 }
 var _NFL_COACH_HC_KEYS={hot_form:'HOT',cold_form:'COLD',double_cold_form:'DOUBLE',double_hot_form:'DHOT'};
+(function(){
+  var forms=[['HOT','hot','Hot'],['DHOT','dhot','Double Hot'],['COLD','cold','Cold'],['DOUBLE','double','Double Cold']];
+  var cats=[['qb_pass_yds','QB Pass Yds'],['qb_pass_tds','QB Pass TDs'],['qb_completions','QB Completions'],['qb_pass_att','QB Pass Att'],['qb_int_thrown','QB INT Thrown'],['rb_rush_yds','RB Rush Yds'],['qb_rush_yds','QB Rush Yds'],['wr_rush_yds','WR Rush Yds'],['rb_total_yds','RB Total Yds'],['rb_rush_att','RB Rush Att'],['qb_rush_att','QB Rush Att'],['wr_rush_att','WR Rush Att'],['wr_rec_yds','WR Rec Yds'],['te_rec_yds','TE Rec Yds'],['rb_rec_yds','RB Rec Yds'],['wr_receptions','WR Receptions'],['te_receptions','TE Receptions'],['rb_receptions','RB Receptions'],['tackles_ast','Tackles+Ast'],['solo_tackles','Solo Tackles'],['sacks','Sacks'],['kick_pts','Kick Pts'],['fg_made','FG Made']];
+  forms.forEach(function(f){cats.forEach(function(c){
+    var k='hc_'+f[1]+'_'+c[0];
+    _NFL_COACH_HC_KEYS[k]=f[0];
+    _NFL_COACH_TRACK_LABELS[k]=f[2]+' '+c[1]+' · Top 10';
+  });});
+})();
 function _nflCoachTrackRows(data,hcOnly){
   var rows=[];
   ((data||_nflCoachTrackData||{}).categories||[]).forEach(function(item){
@@ -21037,19 +21145,56 @@ _T3_NFL_RECV = (("player_receptions", "Receptions"), ("player_reception_yds", "R
 _T3_NFL_SCORES: dict = {}   # date -> {(name, market, side): board score}; past dates are final
 
 
+_T3_NFL_HC_POS_RE = _t3_re.compile(r"^(Hot|Cold|Double Cold|Double Hot) (?:QB|RB|WR|TE) (.+)$")
+
+
 def _t3_nfl_official(boards, group, date_str, rows):
+    explicit_cats = set()
+    hc_combined: dict = {}
     for i, p in enumerate(rows or []):
         if not isinstance(p, dict):
             continue
         cat = p.get("category") or ""
         if "Overflow" in cat or p.get("is_overflow") or p.get("pool") or cat.startswith("Streaks "):
             continue
+        explicit_cats.add(cat)
         side = str(p.get("side") or "").upper()
         sec = ("Special boards" if cat in _T3_NFL_SPECIAL
                else "Hot / Cold" if cat.startswith(("Hot ", "Cold ", "Double "))
                else "Position Funnel" if cat.startswith("Position Funnel ") else "Main Top 10")
         board = f"{cat} ({side.title()})" if cat in ("80-100% Locks", "Matchup Funnels", "ROI Focus") else cat
         _t3_add(boards, (group, sec, board, ""), date_str, p, p.get("rank"), i, side)
+        if sec == "Hot / Cold":
+            m = _T3_NFL_HC_POS_RE.match(cat)
+            if m:
+                comb = f"{m.group(1)} {m.group(2)}"
+                hc_combined.setdefault((comb, side), []).append((i, p))
+    for (comb, side), items in hc_combined.items():
+        if comb in explicit_cats:
+            continue
+        def _hc_key(item):
+            idx, row = item
+            try:
+                st = float(row.get("hc_strength"))
+            except (TypeError, ValueError):
+                st = None
+            try:
+                rk = int(row.get("rank") or 999)
+            except (TypeError, ValueError):
+                rk = 999
+            return (0 if st is not None else 1, -(st or 0.0), rk, idx)
+        items.sort(key=_hc_key)
+        seen_names = set()
+        rk_out = 0
+        for idx, p in items:
+            nm = _t3_name(p.get("name") or p.get("player"))
+            if not nm or nm in seen_names:
+                continue
+            seen_names.add(nm)
+            rk_out += 1
+            if rk_out > _T3_TOP_CUT:
+                break
+            _t3_add(boards, (group, "Hot / Cold", comb, ""), date_str, p, rk_out, idx, side)
 
 
 def _t3_nfl_coach(boards, group, preset, date_str, rows, actuals, all_rows=None):
