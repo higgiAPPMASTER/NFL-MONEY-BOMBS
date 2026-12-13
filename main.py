@@ -49,7 +49,7 @@ PROP_MARKETS = [
     # receiving
     "player_reception_yds", "player_receptions", "player_reception_longest",
     # defense
-    "player_tackles_assists", "player_solo_tackles", "player_sacks",
+    "player_tackles_assists", "player_solo_tackles", "player_assists", "player_sacks",
     # Def INT removed from the app by the user (Dec 9, 2026); label/stat/grading
     # mappings stay so older saved Def INT records and bets still display and settle.
     # kicking
@@ -90,7 +90,7 @@ PROP_LABELS = {
     "player_rush_reception_yds":"RB Total Yds",
     "player_anytime_td":"Anytime TD",
     "player_reception_yds":"Rec Yds", "player_receptions":"Receptions",
-    "player_tackles_assists":"Tackles+Ast", "player_solo_tackles":"Solo Tackles",
+    "player_tackles_assists":"Tackles+Ast", "player_solo_tackles":"Solo Tackles", "player_assists":"Tackle Assists",
     "player_sacks":"Sacks",
     "player_defensive_interceptions":"Def INT",
     "player_kicking_points":"Kick Pts", "player_field_goals":"FG Made",
@@ -115,6 +115,7 @@ PROP_TO_COL = {
     "player_receptions":             "receptions",
     "player_tackles_assists":        "tackles_assists",  # def CSV: def_tackles
     "player_solo_tackles":           "solo_tackles",     # def CSV: def_tackles_solo
+    "player_assists":                "tackle_assists",   # def CSV: def_tackle_assists
     "player_sacks":                  "def_sacks",        # def CSV
     "player_defensive_interceptions":"def_ints",         # def CSV: def_interceptions
     "player_kicking_points":         "kicking_points",   # kicking CSV: computed
@@ -833,7 +834,7 @@ def _schedule_alt_coach_warm(date_str: str, system: str = "OLD") -> None:
 _nfl_df = None
 _nfl_df_lock = asyncio.Lock()
 _nfl_stats_load_task = None
-_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v9.pkl"  # v9: adds pass+rush and longest-play columns
+_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v10.pkl" # v10: adds tackle_assists column
 _NFL_LONG_PKL = _CACHE_DIR / "nfl_longest_cache_v1.pkl"
 
 # nfl-verse team codes that differ from ESPN's (ESPN is what the schedule,
@@ -1279,9 +1280,10 @@ def _load_nfl_stats_sync():
             d["pass_rush_yards"] = col("passing_yards") + col("rushing_yards")
             d["tackles_assists"] = col("def_tackles_solo") + col("def_tackle_assists")
             d["solo_tackles"]    = col("def_tackles_solo")
+            d["tackle_assists"]  = col("def_tackle_assists")
             d["def_ints"]        = col("def_interceptions")
             d["kicking_points"]  = col("fg_made") * 3 + col("pat_made")
-            extra = ["anytime_td","rush_rec_yards","pass_rush_yards","tackles_assists","solo_tackles","def_sacks","def_ints",
+            extra = ["anytime_td","rush_rec_yards","pass_rush_yards","tackles_assists","solo_tackles","tackle_assists","def_sacks","def_ints",
                      "fg_made","kicking_points"]
             keep  = [c for c in _KEEP_COLS + extra if c in d.columns]
             return d[keep]
@@ -1388,7 +1390,7 @@ def _load_nfl_stats_sync():
             return pd.concat(parts, ignore_index=True) if parts else None
 
         deff = _merge_extra("def", _NFL_DEF_URL,
-            rename={"def_tackles":"tackles_assists","def_tackles_solo":"solo_tackles",
+            rename={"def_tackles":"tackles_assists","def_tackles_solo":"solo_tackles","def_tackle_assists":"tackle_assists",
                     "def_sacks":"def_sacks",
                     "def_interceptions":"def_ints"},
             computed={})
@@ -2789,7 +2791,7 @@ async def get_nfl_game_lines(event_id: str, date_str: str) -> dict:
 # there is no value in analyzing every backup and deep-roster prop first.
 _MAX_PROP_CANDIDATES_PER_TEAM_MARKET = 3
 _DEFENSIVE_PROP_MARKETS = {
-    "player_tackles_assists", "player_solo_tackles", "player_sacks",
+    "player_tackles_assists", "player_solo_tackles", "player_assists", "player_sacks",
     "player_defensive_interceptions",
 }
 
@@ -6409,6 +6411,8 @@ def _nfl_roi_focus_rows(snap, graded_rows) -> list:
             p.get("name"), p.get("market") or p.get("mkt"), "UNDER", line_raw))
         if base is None:
             continue  # push/void/unsettled rows are not stored in locked detail
+        if len(out) >= _NFL_OVF_MAX:
+            break
         rank = len(out) + 1
         row = {k: v for k, v in base.items() if k not in ("pool", "position", "receivingBoardVersion")}
         row.update({
@@ -6467,7 +6471,7 @@ def _nfl_attach_hot_cold(result: dict, rankings: dict, df=None, season=None,
                         "recent_team", "home_away", "passing_yards", "passing_tds",
                         "completions", "attempts", "interceptions", "rushing_yards",
                         "carries", "receiving_yards", "receptions", "tackles_assists",
-                        "solo_tackles", "def_sacks", "def_ints", "kicking_points", "fg_made")
+                        "solo_tackles", "tackle_assists", "def_sacks", "def_ints", "kicking_points", "fg_made")
             if c in df.columns]
     sub = df[df["player_id"].astype(str).isin(pids)][cols]
     sub = _nfl_stats_before_game(sub, season, week or 1, stype)
@@ -7021,7 +7025,7 @@ def _nfl_attach_streaks(result: dict, df=None, season=None, week=None,
                         "recent_team", "home_away", "passing_yards", "passing_tds",
                         "completions", "attempts", "interceptions", "rushing_yards",
                         "carries", "receiving_yards", "receptions", "anytime_td",
-                        "tackles_assists", "solo_tackles", "def_sacks", "def_ints",
+                        "tackles_assists", "solo_tackles", "tackle_assists", "def_sacks", "def_ints",
                         "kicking_points", "fg_made")
             if c in df.columns]
     sub = df[df["player_id"].astype(str).isin(pids)][cols]
@@ -9326,6 +9330,12 @@ def _nfl_market_from_groups(groups: dict, market: str):
     if market == "player_receptions":          return _nfl_num(g("receiving", "REC"))
     if market == "player_tackles_assists":     return _nfl_num(g("defensive", "TOT"))
     if market == "player_solo_tackles":        return _nfl_num(g("defensive", "SOLO"))
+    if market == "player_assists":
+        ast = _nfl_num(g("defensive", "AST"))
+        if ast is not None: return ast
+        tot = _nfl_num(g("defensive", "TOT"))
+        solo = _nfl_num(g("defensive", "SOLO"))
+        return max(0.0, tot - solo) if (tot is not None and solo is not None) else None
     if market == "player_sacks":               return _nfl_num(g("defensive", "SACKS"))
     if market == "player_defensive_interceptions": return _nfl_num(g("interceptions", "INT"))
     if market == "player_kicking_points":      return _nfl_num(g("kicking", "PTS"))
@@ -9975,6 +9985,7 @@ def _nfl_backfill_rows(app_name, kind="detail"):
     return out
 _NFL_TRK_STAKE = 20.0
 _NFL_TRK_TOP   = 10   # picks per market+direction that count in main record
+_NFL_OVF_MAX   = 20   # max rank per market+direction (Main 1-10 + Overflow 11-20)
 _NFL_MOVEMENT_CATEGORIES = frozenset((
     "Biggest Over Line Movement", "Biggest Under Line Movement"))
 _NFL_COACH_TRK_APP = "nfl_coach_track"
@@ -10006,6 +10017,7 @@ _NFL_COACH_HC_CAT_SPECS = (
     ("rb_long_rush", "player_rush_longest", "RB", "RB Longest Rush"),
     ("tackles_ast", "player_tackles_assists", "", "Tackles+Ast"),
     ("solo_tackles", "player_solo_tackles", "", "Solo Tackles"),
+    ("tackle_assists", "player_assists", "", "Tackle Assists"),
     ("sacks", "player_sacks", "", "Sacks"),
     ("kick_pts", "player_kicking_points", "", "Kick Pts"),
     ("fg_made", "player_field_goals", "", "FG Made"),
@@ -11748,13 +11760,19 @@ def _nfl_grade_date(date_str: str, snap: list, box_override: dict = None) -> dic
 
     lock_rows = [
         rec[1] for rec in sorted(
-            lock_best.values(), key=lambda rec: rec[0], reverse=True)
+            lock_best.values(), key=lambda rec: rec[0], reverse=True)[:_NFL_OVF_MAX]
     ]
+    all_graded_rows = main_rows + ovf_rows
     main_rows, ovf_rows = split_receiving_records(
         main_rows, ovf_rows, [p for p in (snap or []) if not p.get("hcRow")],
         PROP_LABELS)
+    # Cap every category's Overflow strictly to ranks 11-20 (Top 10 Main + Overflow 11-20).
+    ovf_rows = [
+        row for row in ovf_rows
+        if (row.get("rank") or 999) <= _NFL_OVF_MAX
+    ]
     main_rows.extend(funnel_rows)
-    main_rows.extend(_nfl_roi_focus_rows(snap, main_rows + ovf_rows))
+    main_rows.extend(_nfl_roi_focus_rows(snap, all_graded_rows))
 
     # Hot / Cold / Double Cold: own categories per market; ranks 1-10 in the
     # main record, 11-20 in NFL Overflow; never in either book's totals.
@@ -14747,7 +14765,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div class="ncx-tabs" role="tablist">
       <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>6</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="pos" onclick="_ncxTab('pos')">&#127944; By Position <span>6</span></button>
-      <button type="button" class="ncx-tab" data-ncx-tab="hc" onclick="_ncxTab('hc')">&#128293; Hot / Cold <span>120</span></button>
+      <button type="button" class="ncx-tab" data-ncx-tab="hc" onclick="_ncxTab('hc')">&#128293; Hot / Cold <span>124</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="trd" onclick="_ncxTab('trd')">&#128200; Trends &amp; TDs <span>4</span></button>
     </div>
     <div class="nfl-coach-presets ncx-panels">
@@ -14763,7 +14781,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#60a5fa" onclick="askNflCoachPreset('Show the best passing plays','passing')"><b class="ncx-t">Passing</b><small>QB yards, TDs, attempts &amp; completions</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#34d399" onclick="askNflCoachPreset('Show the best rushing plays','rushing')"><b class="ncx-t">Rushing</b><small>Rush yards, attempts &amp; RB total yards</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#c084fc" onclick="askNflCoachPreset('Show the best receiving plays','receiving')"><b class="ncx-t">Receiving</b><small>Receptions &amp; receiving yards</small></button>
-        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#94a3b8" onclick="askNflCoachPreset('Show the best defensive player prop plays','defense')"><b class="ncx-t">Best Defense Plays</b><small>Tackles, solo tackles &amp; sacks</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#94a3b8" onclick="askNflCoachPreset('Show the best defensive player prop plays','defense')"><b class="ncx-t">Best Defense Plays</b><small>Tackles, solo tackles, assists &amp; sacks</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#fbbf24" onclick="askNflCoachPreset('Show the best kicker prop plays','kicking')"><b class="ncx-t">Best Kicker Plays</b><small>Kicking points &amp; field goals</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#eab308" onclick="askNflTdCoach()"><b class="ncx-t">TD Scorers · Top 10</b><small>Anytime touchdown predictor</small></button>
       </div>
@@ -14800,6 +14818,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <div class="ncx-mk"><div class="ncx-mk-t">RB Longest Rush</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;RB Longest Rush&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;RB Longest Rush&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;RB Longest Rush&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;RB Longest Rush&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Tackles+Ast</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Tackles+Ast&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Tackles+Ast&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Tackles+Ast&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Tackles+Ast&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Solo Tackles</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Solo Tackles&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Solo Tackles&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Solo Tackles&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Solo Tackles&#39;)">&#129482; 2x Cold</button></div></div>
+        <div class="ncx-mk"><div class="ncx-mk-t">Tackle Assists</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Tackle Assists&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Tackle Assists&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Tackle Assists&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Tackle Assists&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Sacks</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Sacks&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Sacks&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Sacks&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Sacks&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">Kick Pts</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;Kick Pts&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;Kick Pts&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;Kick Pts&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;Kick Pts&#39;)">&#129482; 2x Cold</button></div></div>
         <div class="ncx-mk"><div class="ncx-mk-t">FG Made</div><div class="ncx-mk-b"><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#f97316" onclick="askNflHotColdCoach(&#39;HOT&#39;,&#39;FG Made&#39;)">&#128293; Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#ef4444" onclick="askNflHotColdCoach(&#39;DHOT&#39;,&#39;FG Made&#39;)">&#128293;&#128293; 2x Hot</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#3b82f6" onclick="askNflHotColdCoach(&#39;COLD&#39;,&#39;FG Made&#39;)">&#10052;&#65039; Cold</button><button type="button" class="nfl-coach-preset ncx-hcb" style="--c:#06b6d4" onclick="askNflHotColdCoach(&#39;DOUBLE&#39;,&#39;FG Made&#39;)">&#129482; 2x Cold</button></div></div>
@@ -15958,8 +15977,8 @@ async function getPicks(){
 
 // ===== NBA-style cards (NFL) =====
 window.__NFLLAD__ = window.__NFLLAD__ || {};
-var _MORDER=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'];
-var _MLBL={'Pass Yds':'Pass','Pass TDs':'Pass TD','Completions':'Comp','Pass Att':'Att','INT Thrown':'INT','Pass+Rush Yds':'P+R Yds','Longest Pass':'Long Pass','Longest Rush':'Long Rush','Longest Rec':'Long Rec','Rush Yds':'Rush','RB Total Yds':'Total Yds','Rush Att':'Carries','Rec Yds':'Rec','Receptions':'Recept','Anytime TD':'TD','Tackles+Ast':'Tkl','Solo Tackles':'Solo','Sacks':'Sacks','Def INT':'D INT','Kick Pts':'K Pts','FG Made':'FG'};
+var _MORDER=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Tackle Assists','Tackle Assists','Sacks','Kick Pts','FG Made'];
+var _MLBL={'Pass Yds':'Pass','Pass TDs':'Pass TD','Completions':'Comp','Pass Att':'Att','INT Thrown':'INT','Pass+Rush Yds':'P+R Yds','Longest Pass':'Long Pass','Longest Rush':'Long Rush','Longest Rec':'Long Rec','Rush Yds':'Rush','RB Total Yds':'Total Yds','Rush Att':'Carries','Rec Yds':'Rec','Receptions':'Recept','Anytime TD':'TD','Tackles+Ast':'Tkl','Solo Tackles':'Solo','Tackle Assists':'Ast','Sacks':'Sacks','Def INT':'D INT','Kick Pts':'K Pts','FG Made':'FG'};
 _nflCoachRenderMarketFilters();
 
 function _nflGameDone(p){
@@ -15989,7 +16008,7 @@ function _accFor(mkt){
   if(mkt==='Receptions') return 'acc-recpt';
   if(mkt==='Anytime TD') return 'acc-td';
   if(mkt==='Pass TDs') return 'acc-ptd';
-  if(mkt==='Tackles+Ast'||mkt==='Solo Tackles'||mkt==='Sacks'||mkt==='Def INT') return 'acc-def';
+  if(mkt==='Tackles+Ast'||mkt==='Solo Tackles'||mkt==='Tackle Assists'||mkt==='Sacks'||mkt==='Def INT') return 'acc-def';
   if(mkt==='Kick Pts'||mkt==='FG Made') return 'acc-kick';
   return 'acc-pass';
 }
@@ -16011,6 +16030,7 @@ function _mIcon(mkt){
   if(mkt==='Pass TDs') return '💣';
   if(mkt==='Tackles+Ast') return '🛡️';
   if(mkt==='Solo Tackles') return '🤼';
+  if(mkt==='Tackle Assists') return '🤝';
   if(mkt==='Sacks') return '💥';
   if(mkt==='Def INT') return '🧲';
   if(mkt==='Kick Pts') return '🦵';
@@ -16399,7 +16419,7 @@ var _NFL_MKT_GROUPS=[
   {key:'rush',label:'Rushing',short:'RUSH',icon:'&#127944;',mk:['Rush Yds','RB Total Yds','Rush Att','Longest Rush']},
   {key:'rec',label:'Receiving',short:'REC',icon:'&#129508;',mk:['Rec Yds','Receptions','Longest Rec']},
   {key:'td',label:'TDs',short:'TD',icon:'&#127942;',mk:['Anytime TD']},
-  {key:'def',label:'Defense',short:'DEF',icon:'&#128737;&#65039;',mk:['Tackles+Ast','Solo Tackles','Sacks']},
+  {key:'def',label:'Defense',short:'DEF',icon:'&#128737;&#65039;',mk:['Tackles+Ast','Solo Tackles','Tackle Assists','Sacks']},
   {key:'kick',label:'Kicking',short:'KICK',icon:'&#129461;',mk:['Kick Pts','FG Made']},
   {key:'move',label:'Line Moves',short:'MOVES',icon:'&#8645;',cats:['move_over','move_under']}
 ];
@@ -16594,11 +16614,22 @@ function _nflCatHtml(){
   var notDone=function(rows){return (rows||[]).filter(function(p){return !_nflGameDone(p);});};
   var sideF=function(rows){return cs.side==='ALL'?rows:rows.filter(function(p){return p.pick===cs.side;});};
   var recF=function(m,rows){return _nflCmdIsRecM(m)?_nflCmdPosF(rows):rows;};
+  var capM=function(m,rows){
+    var out=[],seen={};
+    var splitPos=(m==='Rec Yds'||m==='Receptions');
+    (rows||[]).forEach(function(p){
+      var s=p.pick||'OVER';
+      var k=splitPos?(_nflReceivingPosition(p)+'|'+s):s;
+      seen[k]=(seen[k]||0)+1;
+      if(seen[k]<=20)out.push(p);
+    });
+    return out;
+  };
   var counts={};
-  _MORDER.forEach(function(m,i){counts['m'+i]=sideF(recF(m,live(byM[m]))).length;});
+  _MORDER.forEach(function(m,i){counts['m'+i]=capM(m,sideF(recF(m,live(byM[m])))).length;});
   var movePicks=live(picks);
   var allStatsList=_nflAllStatsRows(live(picks));
-  counts.all=(cs.side==='ALL'?allStatsList:allStatsList.filter(function(r){return r.p.pick===cs.side;})).length;
+  counts.all=Math.min(20,(cs.side==='ALL'?allStatsList:allStatsList.filter(function(r){return r.p.pick===cs.side;})).length);
   counts.move_over=Math.min(10,_nflMoveRows(movePicks,'OVER').length);
   counts.move_under=Math.min(10,_nflMoveRows(movePicks,'UNDER').length);
   cs._counts=counts;
@@ -16613,9 +16644,9 @@ function _nflCatHtml(){
   var selKeys=Object.keys(cs.games).filter(function(k){return cs.games[k];});
   // Per-game counts follow the open market + side and ignore the game selection.
   var gameRows;
-  if(cs.cat==='all')gameRows=sideF(_nflAllStatsRows(notDone(picks)).map(function(r){return r.p;}));
-  else if(isMove)gameRows=_nflMoveRows(notDone(picks),cs.cat==='move_over'?'OVER':'UNDER');
-  else gameRows=sideF(recF(_MORDER[Number(cs.cat.slice(1))],notDone(byM[_MORDER[Number(cs.cat.slice(1))]])));
+  if(cs.cat==='all')gameRows=sideF(_nflAllStatsRows(notDone(picks)).map(function(r){return r.p;})).slice(0,20);
+  else if(isMove)gameRows=_nflMoveRows(notDone(picks),cs.cat==='move_over'?'OVER':'UNDER').slice(0,10);
+  else {var _gm=_MORDER[Number(cs.cat.slice(1))];gameRows=capM(_gm,sideF(recF(_gm,notDone(byM[_gm]))));}
   var perGame={},slateTotal=0;
   gameRows.forEach(function(p){var k=_nflGameKey(p.team,p.opponent||p.opp);perGame[k]=(perGame[k]||0)+1;slateTotal++;});
   var boardCount=counts[cs.cat]||0;
@@ -16652,7 +16683,7 @@ function _nflCatHtml(){
   var openM=(!isMove&&cs.cat!=='all')?_MORDER[Number(cs.cat.slice(1))]:'';
   var posSel=_nflCmdPosSel(),isRec=_nflCmdIsRecM(openM);
   if(isRec){
-    var posBase=sideF(live(byM[openM])),posN={};
+    var posBase=capM(openM,sideF(live(byM[openM]))),posN={};
     posBase.forEach(function(p){var k=_nflReceivingPosition(p);posN[k]=(posN[k]||0)+1;});
     h+='<div class="nfl-posbar"><span class="plbl">Position</span><div class="nfl-posseg" role="group" aria-label="Receiver position">';
     h+='<button type="button" class="'+(posSel.length?'':'on')+'" onclick="_nflCmdPos(&#39;&#39;)" aria-pressed="'+(!posSel.length)+'">ALL<span class="n">'+posBase.length+'</span></button>';
@@ -16690,7 +16721,7 @@ function _nflCatHtml(){
     return h;
   }
   if(cs.cat==='all'){
-    var asRows=cs.side==='ALL'?allStatsList:allStatsList.filter(function(r){return r.p.pick===cs.side;});
+    var asRows=(cs.side==='ALL'?allStatsList:allStatsList.filter(function(r){return r.p.pick===cs.side;})).slice(0,20);
     var asSide=cs.side==='ALL'?'Top 10':(cs.side==='OVER'?'Top 10 Over':'Top 10 Under');
     h+='<div class="nfl-cat-hdr"><div class="nfl-cat-title">All Stats &middot; '+asSide+' &middot; Offense</div><span class="nfl-cat-pill">'+asRows.length+' player'+(asRows.length!==1?'s':'')+gameNote+'</span></div>';
     h+='<details class="nfl-howto"><summary>&#9432; How this list is ranked</summary><div>Offensive markets only (passing, rushing, receiving, Anytime TD). Ranked 50% <b style="color:#fb923c">hotness</b> (last 5 games on the pick side vs today&#39;s line) + 50% <b style="color:#fbbf24">consistency vs today&#39;s opponent</b> (every meeting vs today&#39;s line). Needs 3+ recent games and 2+ meetings; pushes are not counted. One play per player; Role Risk AVOID players are left out. Display only &#8212; not a tracked record.</div></details>';
@@ -16706,6 +16737,7 @@ function _nflCatHtml(){
   var all=live(byM[m]);
   if(_nflCmdIsRecM(m))all=_nflCmdPosF(all);
   if(cs.side!=='ALL')all=all.filter(function(p){return p.pick===cs.side;});
+  all=capM(m,all);
   var sideTxt=cs.side==='ALL'?'Top 10 Overs &amp; Unders':(cs.side==='OVER'?'Top 10 Over':'Top 10 Under');
   h+='<div class="nfl-cat-hdr"><div class="nfl-cat-title">'+_mIcon(m)+' '+_esc(m)+' &middot; '+sideTxt+'</div><span class="nfl-cat-pill">'+all.length+' play'+(all.length!==1?'s':'')+gameNote+'</span></div>';
   if(!all.length){
@@ -17235,7 +17267,7 @@ function _nflStBoard(){
   var all=_nflStTop(_nflStRowsAll());
   var rows=_nflStTop(_nflStRowsAll().filter(function(r){return r.streak>=_nflStMin&&(!_nflStPos||String(r.position||'').toUpperCase()===_nflStPos);})).filter(function(r){return _nflStSide==='ALL'||r.pick===_nflStSide;});
   var markets=[];all.forEach(function(r){var m=r.mkt||r.label||'';if(m&&markets.indexOf(m)<0)markets.push(m);});
-  var order=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'];
+  var order=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Tackle Assists','Tackle Assists','Sacks','Kick Pts','FG Made'];
   markets.sort(function(a,b){var x=order.indexOf(a),y=order.indexOf(b);return (x<0?99:x)-(y<0?99:y)||a.localeCompare(b);});
   function btn(kind,val,label,cur){
     var on=String(cur)===String(val);
@@ -17844,6 +17876,7 @@ function _nflCoachParse(question,props){
     {label:'Receptions',terms:['receptions','reception','catches','catch']},
     {label:'Anytime TD',terms:['anytime touchdowns','anytime touchdown','anytime tds','anytime td','td scorers','td scorer']},
     {label:'Solo Tackles',terms:['solo tackles','solo tackle','solo tkl']},
+    {label:'Tackle Assists',terms:['tackle assists','tackle assist','just assists','assists','ast']},
     {label:'Tackles+Ast',terms:['tackles assists','tackles assist','tackles plus assists','tackles+assists','tackle assists','tackle assist','total tackles']},
     {label:'Sacks',terms:['player sacks','player sack','defensive sacks','defensive sack','sacks','sack']},
     {label:'Kick Pts',terms:['kicking points','kicking point','kicker points','kicker point','kick points','kick point']},
@@ -18728,7 +18761,7 @@ function loadNflCoachTrack(){
 var _NFL_COACH_HC_KEYS={hot_form:'HOT',cold_form:'COLD',double_cold_form:'DOUBLE',double_hot_form:'DHOT'};
 (function(){
   var forms=[['HOT','hot','Hot'],['DHOT','dhot','Double Hot'],['COLD','cold','Cold'],['DOUBLE','double','Double Cold']];
-  var cats=[['qb_pass_yds','QB Pass Yds'],['qb_pass_tds','QB Pass TDs'],['qb_completions','QB Completions'],['qb_pass_att','QB Pass Att'],['qb_int_thrown','QB INT Thrown'],['rb_rush_yds','RB Rush Yds'],['qb_rush_yds','QB Rush Yds'],['wr_rush_yds','WR Rush Yds'],['rb_total_yds','RB Total Yds'],['rb_rush_att','RB Rush Att'],['qb_rush_att','QB Rush Att'],['wr_rush_att','WR Rush Att'],['wr_rec_yds','WR Rec Yds'],['te_rec_yds','TE Rec Yds'],['rb_rec_yds','RB Rec Yds'],['wr_receptions','WR Receptions'],['te_receptions','TE Receptions'],['rb_receptions','RB Receptions'],['qb_pass_rush_yds','QB Pass+Rush Yds'],['qb_long_pass','QB Longest Pass'],['wr_long_rec','WR Longest Rec'],['te_long_rec','TE Longest Rec'],['rb_long_rec','RB Longest Rec'],['rb_long_rush','RB Longest Rush'],['tackles_ast','Tackles+Ast'],['solo_tackles','Solo Tackles'],['sacks','Sacks'],['kick_pts','Kick Pts'],['fg_made','FG Made']];
+  var cats=[['qb_pass_yds','QB Pass Yds'],['qb_pass_tds','QB Pass TDs'],['qb_completions','QB Completions'],['qb_pass_att','QB Pass Att'],['qb_int_thrown','QB INT Thrown'],['rb_rush_yds','RB Rush Yds'],['qb_rush_yds','QB Rush Yds'],['wr_rush_yds','WR Rush Yds'],['rb_total_yds','RB Total Yds'],['rb_rush_att','RB Rush Att'],['qb_rush_att','QB Rush Att'],['wr_rush_att','WR Rush Att'],['wr_rec_yds','WR Rec Yds'],['te_rec_yds','TE Rec Yds'],['rb_rec_yds','RB Rec Yds'],['wr_receptions','WR Receptions'],['te_receptions','TE Receptions'],['rb_receptions','RB Receptions'],['qb_pass_rush_yds','QB Pass+Rush Yds'],['qb_long_pass','QB Longest Pass'],['wr_long_rec','WR Longest Rec'],['te_long_rec','TE Longest Rec'],['rb_long_rec','RB Longest Rec'],['rb_long_rush','RB Longest Rush'],['tackles_ast','Tackles+Ast'],['solo_tackles','Solo Tackles'],['tackle_assists','Tackle Assists'],['sacks','Sacks'],['kick_pts','Kick Pts'],['fg_made','FG Made']];
   forms.forEach(function(f){cats.forEach(function(c){
     var k='hc_'+f[1]+'_'+c[0];
     _NFL_COACH_HC_KEYS[k]=f[0];
@@ -18992,14 +19025,15 @@ function _nflPaint(q){
     this[key]=true;
     return true;
   },{});
+  roiFocus=roiFocus.slice(0,20);
   var _roiStart=h.length;
   if(roiFocus.length){
-    var focusTop=roiFocus.slice(0,10),focusMore=roiFocus.slice(10);
+    var focusTop=roiFocus.slice(0,10),focusMore=roiFocus.slice(10,20);
     var focusBody=nflCardGrid(focusTop,1);
     if(focusMore.length){
       focusBody+='<details style="margin:14px 16px 16px">'
         +'<summary style="cursor:pointer;list-style:none;text-align:center;padding:10px 14px;border:1px solid rgba(52,211,153,.4);border-radius:10px;background:rgba(52,211,153,.08);color:#6ee7b7;font-weight:800;font-size:.8rem">'
-        +'Show '+focusMore.length+' more ROI Focus pick'+(focusMore.length!==1?'s':'')+'</summary>'
+        +'ROI Focus Overflow &#8212; ranks 11&#8211;'+(10+focusMore.length)+' ('+focusMore.length+' more)</summary>'
         +'<div style="margin-top:14px">'+nflCardGrid(focusMore,11)+'</div></details>';
     }
     h+='<div style="background:linear-gradient(135deg,rgba(6,95,70,.22),rgba(15,23,42,.8));border:1px solid rgba(52,211,153,.48);border-radius:14px;margin:14px 0;overflow:hidden">'
@@ -19034,16 +19068,17 @@ function _nflPaint(q){
     if(!key||lockSeen[key])return false;
     lockSeen[key]=1;return true;
   });
+  lockPicks=lockPicks.slice(0,20);
   var _lockStart=h.length;
   if(lockPicks.length){
-     var lockTop=lockPicks.slice(0,20), lockMore=lockPicks.slice(20);
+     var lockTop=lockPicks.slice(0,10), lockMore=lockPicks.slice(10,20);
      var lockBody=nflCardGrid(lockTop,1);
      if(lockMore.length){
        lockBody+='<details style="margin:14px 16px 16px">'
          +'<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border:1px solid rgba(245,158,11,.45);border-radius:10px;background:rgba(245,158,11,.08);color:#fbbf24;font-weight:800;font-size:.8rem">'
-         +'&#9654; Show '+lockMore.length+' more lock'+(lockMore.length!==1?'s':'')+' (ranks 21+)'
+         +'&#9654; Overflow &#8212; ranks 11&#8211;'+(10+lockMore.length)+' ('+lockMore.length+' more)'
          +'</summary>'
-         +'<div style="margin-top:14px">'+nflCardGrid(lockMore,21)+'</div>'
+         +'<div style="margin-top:14px">'+nflCardGrid(lockMore,11)+'</div>'
          +'</details>';
      }
     h+='<div style="background:linear-gradient(135deg,rgba(245,158,11,.1),rgba(74,222,128,.05));border:1px solid rgba(245,158,11,.4);border-radius:14px;margin-bottom:14px;overflow:hidden">'
@@ -20208,14 +20243,14 @@ function _nflSpotlightCat(cat){
 function _nflTrkListHtml(decided,stake){
   if(!decided.length) return '<p style="color:#6b7280;padding:20px;text-align:center">No saved picks yet.</p>';
   var catOrder=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown',
-    'Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles',
+    'Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Tackle Assists',
     'Sacks','Kick Pts','FG Made','80-100% Locks','ROI Focus','ROI Focus Overflow','Matchup Funnels','Matchup Funnels Overflow'];
   var catColors={'Pass Yds':'#38bdf8','Pass TDs':'#818cf8','Completions':'#60a5fa',
     'Pass Att':'#22d3ee','INT Thrown':'#f87171','Rush Yds':'#34d399',
     'RB Total Yds':'#10b981',
     'Pass+Rush Yds':'#0ea5e9','Longest Pass':'#7dd3fc','Longest Rush':'#6ee7b7','Longest Rec':'#d8b4fe',
     'Rush Att':'#2dd4bf','Rec Yds':'#a78bfa','Receptions':'#c084fc',
-    'Anytime TD':'#fbbf24','Tackles+Ast':'#fb923c','Solo Tackles':'#fdba74','Sacks':'#f97316',
+    'Anytime TD':'#fbbf24','Tackles+Ast':'#fb923c','Solo Tackles':'#fdba74','Tackle Assists':'#fed7aa','Sacks':'#f97316',
     'Def INT':'#f43f5e','Kick Pts':'#facc15','FG Made':'#fde047',
     '80-100% Locks':'#facc15','ROI Focus':'#34d399','ROI Focus Overflow':'#6ee7b7','Matchup Funnels':'#f472b6','Matchup Funnels Overflow':'#f9a8d4'};
   ['Rec Yds','Receptions'].forEach(function(market){
@@ -20231,7 +20266,7 @@ function _nflTrkListHtml(decided,stake){
     _nflHcCatList().forEach(function(m){catOrder.push(f[0]+' '+m);catColors[f[0]+' '+m]=f[1];});
   });
   [['Hot','#fb923c'],['Cold','#60a5fa'],['Double Cold','#22d3ee'],['Double Hot','#ef4444'],['Position Funnel','#2dd4bf'],['Streaks','#fb7185']].forEach(function(f){
-    ['Pass Yds','Pass TDs','Anytime TD','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Tackles+Ast','Solo Tackles','Sacks','Kick Pts','FG Made'].forEach(function(m){
+    ['Pass Yds','Pass TDs','Anytime TD','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Tackles+Ast','Solo Tackles','Tackle Assists','Sacks','Kick Pts','FG Made'].forEach(function(m){
       catOrder.push(f[0]+' '+m);catColors[f[0]+' '+m]=f[1];
     });
   });
@@ -24334,6 +24369,7 @@ var _MPA_NFL_MKT_PAT=[
   ['Receptions',/\b(player_receptions|receptions?)\b/i],
   ['Anytime TD',/\b(player_anytime_td|anytime\s+td|anytime\s+touchdown|td\s+scorers?|td\s+heat\s+check)\b/i],
   ['Solo Tackles',/\b(player_solo_tackles|solo\s+tackles?)\b/i],
+  ['Tackle Assists',/\b(player_assists|tackle\s+assists?)\b/i],
   ['Tackles+Ast',/(player_tackles_assists|tackles\s*\+\s*ast(?:s|ists)?|tackles\s+and\s+assists)/i],
   ['Sacks',/\b(player_sacks|sacks?)\b/i],
   ['Def INT',/\b(player_defensive_interceptions|def(?:ensive)?\s+int(?:erceptions?)?)\b/i],
