@@ -25234,8 +25234,8 @@ def _dw_today_dow() -> str:
     return str(_dwd.fromisoformat(_t3_today()).weekday())
 
 
-def _dw_core(dow: str, slate: str = "", sizes=None, per: int = _DW_PER_SIZE) -> dict:
-    """[(category, legs, win-%-rank)] Top 3 by Win % per size for that weekday."""
+def _dw_core(dow: str, slate: str = "", sizes=None, per: Optional[int] = _DW_PER_SIZE) -> dict:
+    """[(category, legs, win-%-rank)] Top N by Win % per size for that weekday (no minimum)."""
     rep = _r30_build(False, "", dow, slate)
     core, through = [], ""
     for n in (sizes or _R30_SIZES):
@@ -25250,13 +25250,14 @@ def _dw_core(dow: str, slate: str = "", sizes=None, per: int = _DW_PER_SIZE) -> 
                 d = (c.get("wins") or 0) + (c.get("losses") or 0)
                 return c["wins"] / d if d else -1
             cats.sort(key=lambda c: (-_wr(c), -(c.get("wins") or 0), c.get("rank") or 999))
-            for i, c in enumerate(cats[:per], 1):
+            picked = cats if per is None else cats[:per]
+            for i, c in enumerate(picked, 1):
                 core.append((c, n, i))
     return {"core": core, "through": through, "ts": rep.get("ts")}
 
 
 def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _DW_SNAP_CAT,
-              sizes=None, per: int = _DW_PER_SIZE) -> dict:
+              sizes=None, per: int = _DW_PER_SIZE, fill: bool = False) -> dict:
     """Tonight's tickets. Saved tickets lock once any of their games starts;
     until then the latest run replaces them."""
     today_dow = _dw_today_dow()
@@ -25283,11 +25284,19 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _
         except Exception as exc:
             print(f"[dow-win-bank] saved tickets could not be read: {exc!r}")
     saved_t = {t.get("id"): t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict)}
-    bc = _dw_core(dow, slate, sizes, per)
-    out, used = [], {}
+    locked_ids = {tid for tid, prev in saved_t.items()
+                  if prev.get("legs") and any(_t3_started(l, now_utc) for l in prev["legs"])}
+    bc = _dw_core(dow, slate, sizes, None if fill else per)
+    out, used, playable = [], {}, len(locked_ids)
+    for tid in locked_ids:
+        prev = saved_t[tid]
+        if (prev.get("legs_n") or len(prev.get("legs") or [])) == 1:
+            used.setdefault(_t3_name(prev["legs"][0].get("name")), prev.get("board") or "")
     for c, n, wrank in bc["core"]:
         g, sec, board, side, system = c["group"], c["section"], c["board"], c["side"], c.get("system") or ""
         tid = _bp_tid(g, sec, board, side, system, n)
+        if fill and tid not in locked_ids and playable >= per:
+            continue
         dec_n = (c.get("wins") or 0) + (c.get("losses") or 0)
         hist = {"bets": dec_n, "win": round(c["wins"] / dec_n, 3) if dec_n else 0,
                 "roi": round((c.get("roi") or 0) / 100, 3), "wins": c.get("wins"),
@@ -25326,6 +25335,9 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _
             if n == 1:
                 used.setdefault(_t3_name(t["legs"][0].get("name")), board)
             out.append(t)
+            playable += 1
+            continue
+        if fill and not legs:
             continue
         dd = 1.0
         for p in legs:
@@ -25336,6 +25348,8 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _
             nk = _t3_name(legs_out[0].get("name"))
             if nk in used:
                 dup = used[nk]
+                if fill:
+                    continue
             else:
                 used[nk] = board
         out.append({"id": tid, "key": key, "group": g, "section": sec, "board": board, "side": side,
@@ -25343,6 +25357,8 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _
                     "dup_of": dup, "locked": False, "saved": False,
                     "dec": round(dd, 4) if legs else None,
                     "parlay_odds": _t3_amer(dd) if legs else None})
+        if legs_out and not dup:
+            playable += 1
     listed = {t["id"] for t in out}
     for tid, prev in saved_t.items():
         # A ticket already locked today stays, even if today's list changed.
@@ -25354,7 +25370,7 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _
         if t.get("legs_n") == 1:
             used.setdefault(_t3_name(t["legs"][0].get("name")), t.get("board"))
         out.append(t)
-    out.sort(key=lambda t: (t.get("legs_n") or 0, (t.get("hist") or {}).get("wrank") or 9))
+    out.sort(key=lambda t: (t.get("legs_n") or 0, (t.get("hist") or {}).get("wrank") or 999))
     if capture and saved is not None:
         keep = []
         for t in out:
@@ -25596,15 +25612,16 @@ def _dw_ui_from_bp(src: str, pre: str = "dw", api: str = "/api/dow-win-bank",
 
 
 # ─── Day of Week Singles Bank (own record) ───────────────────────────────────
-# Same weekday Win % ranking as the Win % Bank, singles only: the Top 5 single
-# categories by Win % on today's day of week, each betting its first priced
-# play. Own saved tickets and record; separate from every other bank/record.
+# Same weekday Win % ranking as the Win % Bank, singles only: populates up to
+# 10 single picks by Win % (no minimum) on today's day of week, walking down
+# the ranked list when a category has no priced play or repeats a player.
+# Own saved tickets and record; separate from every other bank/record.
 _DWS_SNAP_CAT = "__dow_singles_bank__"
-_DWS_PER = 5
+_DWS_PER = 10
 
 
 def _dws_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
-    return _dw_build(capture, dow, slate, _DWS_SNAP_CAT, (1,), _DWS_PER)
+    return _dw_build(capture, dow, slate, _DWS_SNAP_CAT, (1,), _DWS_PER, fill=True)
 
 
 @app.get("/api/dow-singles-bank")
@@ -25641,12 +25658,12 @@ _DWS_UI = _dw_ui_from_bp(
     rec="Singles Bank", opener="DowSingles",
     note=('<p class="bp-note">Single bets only, separate from Building Bank Protocol and the Win % Bank, '
           'with its own record. OLD system only, like Building Bank. Every day it uses the Top 30 ROI Categories (Singles, Top Picks, All Time) '
-          'for <b>today\'s day of week</b>, sorted by Win % the same way as that view (Win %, then wins, '
-          'then ROI rank), and bets the <b>Top 5 categories</b>: one single each, the category\'s first '
-          'priced play. Stakes are 1% of Monday\'s bank from your bank below (same plan rules as Building '
+          'for <b>today\'s day of week</b> (no minimum), sorted by Win % the same way as that view (Win %, then wins, '
+          'then ROI rank), and populates <b>10 single picks</b>: each category\'s first priced play, walking down the '
+          'hit-% list if a category has no priced play today or repeats a player. Stakes are 1% of Monday\'s bank from your bank below (same plan rules as Building '
           'Bank). A player is bet only once per night. Every single you can bet is saved before its game '
           'starts (locked once it starts) and graded in the Singles Bank Record.</p>'),
-    rule=("<li><b>Categories</b> are re-picked every day: the Top 5 single categories by Win % on "
+    rule=("<li><b>Categories</b> are re-picked every day: 10 single picks by Win % (no minimum) on "
           "today's day of week. Singles already locked today stay.</li>"))
 HTML = HTML.replace('onclick="_nflNavGo(openDowBank)">&#128197; Day of Week Win % Bank</button>', 'onclick="_nflNavGo(openDowBank)">&#128197; Day of Week Win % Bank</button>' + '\n        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#f472b6" onclick="_nflNavGo(openDowSingles)">&#127919; Day of Week Singles Bank</button>', 1)
 HTML = HTML.replace("</body>", _DWS_UI + "</body>", 1)
