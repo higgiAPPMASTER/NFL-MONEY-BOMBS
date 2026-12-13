@@ -21084,10 +21084,10 @@ def _roi_filter_record(data, month="", dow="", slate=""):
     return data
 
 
-def _roi_results_for_month(full=False, month="", mode="", dow="", slate=""):
+def _roi_results_for_month(full=False, month="", mode="", dow="", slate="", system=""):
     # Settlement still acts on the original frozen tickets. A month or day of
     # week only filters the returned report, never capture, grading or membership.
-    return _roi_filter_record(_t3_get_results(full, mode), month, dow, slate)
+    return _roi_filter_record(_t3_get_results(full, mode, system), month, dow, slate)
 
 
 def _t3_hist_restore(h: dict) -> dict:
@@ -21097,12 +21097,17 @@ def _t3_hist_restore(h: dict) -> dict:
         if isinstance(h.get(_k), dict):
             h[_k] = {int(n): v for n, v in h[_k].items()}
     if isinstance(h.get("results"), dict):
-        h["results"] = {k: {d: {g: tuple(v) for g, v in gm.items()} for d, gm in dm.items()}
-                        for k, dm in h["results"].items()}
+        h["results"] = _T3Res({k: {d: {g: tuple(v) for g, v in gm.items()} for d, gm in dm.items()}
+                               for k, dm in h["results"].items()})
     bc = h.get("bank_core")
     if isinstance(bc, dict):
         h["bank_core"] = {k: ([_tup(x) for x in v] if isinstance(v, list) else v)
                           for k, v in bc.items()}
+    bg = h.get("bank_core_g")
+    if isinstance(bg, dict):
+        h["bank_core_g"] = {g: ({k: ([_tup(x) for x in v] if isinstance(v, list) else v)
+                                 for k, v in bc.items()} if isinstance(bc, dict) else bc)
+                            for g, bc in bg.items()}
     return h
 
 
@@ -21110,7 +21115,7 @@ def _t3_hist_saved_get(today: str):
     """Today's saved All Time ranking history (used after a restart instead of
     re-reading every saved record). Any other day's copy is ignored."""
     saved = _r30_saved_get("t3_history")
-    if not saved or saved.get("as_of") != today:
+    if not saved or saved.get("as_of") != today or "bank_core_g" not in saved:
         return None
     return _t3_hist_restore(saved)
 
@@ -21145,7 +21150,7 @@ def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str 
         ranked_full = {n: _t3_rank(boards, n, True, min_n=mn) for n in _T3_SIZES}
         ranked_win = {n: _t3_rank(boards, n, False, True, min_n=mn) for n in _T3W_SIZES}
         ranked_winfull = {n: _t3_rank(boards, n, True, True, min_n=mn) for n in _T3W_SIZES}
-        results = {}
+        results = _T3Res()
         for k, days in boards.items():
             for d, rows in days.items():
                 for p in rows:
@@ -21157,7 +21162,7 @@ def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str 
                "results": results}
         if not month:
             try:
-                ent["bank_core"] = _bp_core_from(boards)
+                ent["bank_core_g"] = {g: _bp_core_from(boards, g) for g in _T3_GROUPS}
             except Exception as exc:
                 print(f"[bank-protocol] category list failed: {exc!r}")
                 ent["bank_core_error"] = "The Bank Protocol category list could not be built. Please retry."
@@ -21262,7 +21267,7 @@ def _t3_snap_read(date_str: str, cat: str = _T3_SNAP_CAT):
 
 
 def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bool = False,
-              dow: str = "", slate: str = "") -> dict:
+              dow: str = "", slate: str = "", system: str = "") -> dict:
     """Today's Top 3 ROI parlays per size (Top Picks, or Full Category Tickets
     when full=True; each saved in its own record). Each size's saved parlays
     lock once any of their games starts; until then the latest run replaces them."""
@@ -21298,6 +21303,11 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
             sz.append({"legs": n, "qualified": len(ranked), "locked": locked,
                        "picks": picks, "rankings": ranked[:_T3_PER_SIZE]})
         groups.append({"label": g, "sizes": sz})
+    for sk, prev in saved_sizes.items():
+        # Locked tickets saved under an older system name stay in the day's record.
+        if sk not in sizes_out and sk.rpartition("|")[0] not in _T3_GROUPS and prev and any(
+                _t3_started(l, now_utc) for par in prev for l in par.get("legs") or []):
+            sizes_out[sk] = prev
     if capture and any(sizes_out.values()) and sizes_out != saved_sizes:
         ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": cat, "side": "ALL",
                           "wins": 0, "losses": 0, "locked": False,
@@ -21305,7 +21315,9 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
         label = ("Win % Full Category tickets" if full else "Top 3 by Win % tickets") if win else ("Full Category Tickets" if full else "Top 3 ROI parlays")
         print(f"[t3] {'saved' if ok else 'FAILED to save'} {label} for {today}")
     return {"date": today, "stake": _T3_STAKE, "min_parlays": _roi_min_tickets(month, dow),
-            "mode": ("winfull" if full else "win") if win else ("full" if full else "top"), "groups": groups, "ranked_at": hist["ts"],
+            "mode": ("winfull" if full else "win") if win else ("full" if full else "top"),
+            "groups": [x for x in groups if x["label"] == _sys_group(system)],
+            "system": _sys_code(_sys_group(system)), "ranked_at": hist["ts"],
             "month": month, "dow": dow, "slate": slate, "slates": _roi_slate_options(),
             "months": hist["months"], "preview": bool(month or dow or slate)}
 
@@ -21352,7 +21364,7 @@ def _t3_capture_bg():
 
 
 def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str = "",
-               slate: str = "") -> dict:
+               slate: str = "", system: str = "") -> dict:
     sizes_all = _T3W_SIZES if win else _T3_SIZES
     """Saved Top 3 ROI parlays (or Full Category Tickets) graded from the same
     plays' own category results."""
@@ -21369,6 +21381,7 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
         day = {}
         for sk, picks in sizes.items():
             g, _, n = sk.rpartition("|")
+            g = _SYS_T3_ALIAS.get(g, g)
             if g not in groups:
                 continue
             try:
@@ -21421,7 +21434,7 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
             pars.sort(key=lambda x: x["legs_n"])
             groups[g]["days"].append({"date": d, "parlays": pars})
     out = []
-    for g in _T3_GROUPS:
+    for g in [x for x in _T3_GROUPS if x == _sys_group(system)]:
         sz = []
         for n in sizes_all:
             st = groups[g]["sizes"][n]
@@ -21430,28 +21443,29 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
             sz.append(st)
         out.append({"label": g, "sizes": sz, "days": groups[g]["days"]})
     return _roi_filter_record({"stake": _T3_STAKE,
-                               "mode": ("winfull" if full else "win") if win else ("full" if full else "top"), "groups": out}, month, dow, slate)
+                               "mode": ("winfull" if full else "win") if win else ("full" if full else "top"),
+                               "system": _sys_code(_sys_group(system)), "groups": out}, month, dow, slate)
 
 
 _T3_RESULTS_LOCK = _t3_th.Lock()
 
 
-def _t3_get_results(full: bool = False, mode: str = "") -> dict:
+def _t3_get_results(full: bool = False, mode: str = "", system: str = "") -> dict:
     """Explicit settlement only: never rebuild or replace frozen tickets."""
     if not _T3_RESULTS_LOCK.acquire(blocking=False):
         raise RuntimeError("Get Results is already running. Please wait, then retry.")
     try:
         warnings = []
-        for system in ("OLD", "NEW"):
+        for _sysn in ("OLD", "NEW"):
             for label, work in (
-                ("Main", lambda s=system: _nfl_update_track_ledger(_t3_today(), s)),
-                ("Coach", lambda s=system: _nfl_grade_coach_ledger(s)),
+                ("Main", lambda s=_sysn: _nfl_update_track_ledger(_t3_today(), s)),
+                ("Coach", lambda s=_sysn: _nfl_grade_coach_ledger(s)),
             ):
                 try:
                     work()
                 except Exception as exc:
-                    print(f"[t3] {system} {label} settlement failed: {exc!r}")
-                    warnings.append(system + " " + label + " results could not be fully updated. Retry Get Results.")
+                    print(f"[t3] {_sysn} {label} settlement failed: {exc!r}")
+                    warnings.append(_sysn + " " + label + " results could not be fully updated. Retry Get Results.")
         try:
             _nfl_grade_td_heat()
         except Exception as exc:
@@ -21459,7 +21473,7 @@ def _t3_get_results(full: bool = False, mode: str = "") -> dict:
             warnings.append("TD Heat Check results could not be fully updated. Retry Get Results.")
         _t3_history(force=True)
         _mpa_rebuild_bg()
-        result = _t3_record(full, "", mode == "win")
+        result = _t3_record(full, "", mode == "win", "", "", system)
         result["grading"] = {"warnings": warnings}
         return result
     finally:
@@ -21536,53 +21550,137 @@ def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
 
     @app_obj.post(prefix + "/results")
     async def t3_get_results(full: bool = False, month: str = "", win: bool = False, dow: str = "",
-                             slate: str = ""):
+                             slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_roi_results_for_month, full, month, "win" if win else "", dow, slate)
+        grp = _sys_require(system)
+        return await reply(_roi_results_for_month, full, month, "win" if win else "", dow, slate, grp)
 
     @app_obj.get(prefix)
-    async def t3_today_plays(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_today_plays(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_build, True, False, month, False, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_build, True, False, month, False, dow, slate, grp)
 
     @app_obj.get(prefix + "/record")
-    async def t3_record(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_record(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_record, False, month, False, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_record, False, month, False, dow, slate, grp)
 
     @app_obj.get(prefix + "/full")
-    async def t3_full_today(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_full_today(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_build, True, True, month, False, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_build, True, True, month, False, dow, slate, grp)
 
     @app_obj.get(prefix + "/full/record")
-    async def t3_full_record(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_full_record(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_record, True, month, False, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_record, True, month, False, dow, slate, grp)
 
     @app_obj.get(prefix + "/win")
-    async def t3_win_today(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_win_today(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_build, True, False, month, True, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_build, True, False, month, True, dow, slate, grp)
 
     @app_obj.get(prefix + "/win/record")
-    async def t3_win_record(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_win_record(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_record, False, month, True, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_record, False, month, True, dow, slate, grp)
 
     @app_obj.get(prefix + "/win/full")
-    async def t3_winfull_today(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_winfull_today(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_build, True, True, month, True, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_build, True, True, month, True, dow, slate, grp)
 
     @app_obj.get(prefix + "/win/full/record")
-    async def t3_winfull_record(month: str = "", dow: str = "", slate: str = ""):
+    async def t3_winfull_record(month: str = "", dow: str = "", slate: str = "", system: str = ""):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
-        return await reply(_t3_record, True, month, True, dow, slate)
+        grp = _sys_require(system)
+        return await reply(_t3_record, True, month, True, dow, slate, grp)
 
 
 _T3_APP = "nfl_top3_roi"
 _T3_GROUPS = ("OLD model", "NEW model")
+
+# ─── System selection for the ROI / bank sections ───────────────────────────
+# Top 3 (every mode), Top 30 ROI, Building Bank, Day of Week Win % / Singles
+# Banks and Top Picks Parlays use only the system picked on the page. Each
+# system keeps its own saved tickets and records.
+_SYS_CODES = {"OLD": "OLD model", "NEW": "NEW model"}
+_SYS_LEGACY_GROUP = "OLD model"        # this system keeps the original saved record names
+_SYS_LEGACY_FALLBACK = ""   # also shows records saved before the per-system split
+_SYS_T3_ALIAS = {}
+
+
+def _sys_group(system="") -> str:
+    s = str(system or "").strip()
+    if s in _T3_GROUPS:
+        return s
+    g = _SYS_CODES.get(s.upper())
+    if s and g is None:
+        raise ValueError("Choose a valid system.")
+    return g or _T3_GROUPS[0]
+
+
+def _sys_code(grp) -> str:
+    for c, g in _SYS_CODES.items():
+        if g == grp:
+            return c
+    return ""
+
+
+def _sys_cat(base: str, grp: str) -> str:
+    return base if grp == _SYS_LEGACY_GROUP else base + "|" + _sys_code(grp)
+
+
+def _sys_require(system=""):
+    from fastapi import HTTPException as _SysHTTP
+    try:
+        return _sys_group(system)
+    except ValueError as exc:
+        raise _SysHTTP(status_code=400, detail=str(exc)) from exc
+
+
+def _sys_key_alias(k):
+    """Category key saved before the per-system split -> today's key."""
+    if not isinstance(k, str):
+        return k
+    parts = k.split("\u241f")
+    if len(parts) == 5 and parts[0] in _SYS_T3_ALIAS:
+        sysg = _SYS_CODES.get((parts[4] or "").upper()) or _SYS_T3_ALIAS[parts[0]]
+        return "\u241f".join([sysg] + parts[1:])
+    return k
+
+
+class _T3Res(dict):
+    """Results by category key; older saved keys still find their results."""
+    def get(self, k, default=None):
+        v = dict.get(self, k)
+        if v is None:
+            ak = _sys_key_alias(k)
+            if ak != k:
+                v = dict.get(self, ak)
+        return default if v is None else v
+
+
+def _sys_snaps(base: str, grp: str) -> list:
+    """Saved tickets for one system, newest first."""
+    cat = _sys_cat(base, grp)
+    rows = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{cat}",
+                     "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
+    if _SYS_LEGACY_FALLBACK and grp == _SYS_LEGACY_FALLBACK and cat != base:
+        have = {r.get("date") for r in rows}
+        old = [r for r in _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{base}",
+                                    "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
+               if r.get("date") not in have]
+        if old:
+            rows = sorted(list(rows) + old, key=lambda r: r.get("date") or "", reverse=True)
+    return rows
 _T3_NFL_SYSTEMS = (("OLD model", "nfl", "__official_detail__", "__official_picks__", "nfl_coach_track"),
                    ("NEW model", "nfl_new", "__new_official_detail__", "__new_official_picks__",
                     "nfl_new_coach_track"))
@@ -22323,7 +22421,7 @@ HTML = HTML.replace("</body>", _T3_UI + "</body>", 1)
 
 
 # ─── Building Bank Protocol (own record) ─────────────────────────────────────
-# NFL core list = OLD system only: every OLD category and ticket size (singles
+# NFL core list = the selected system (OLD or NEW): every category and ticket size (singles
 # to 5-leg) in profit in both halves of the season (records through Dec 3, 2026). Single = the
 # category's first priced play in its Top 10; N-leg = its #1..#N plays, all
 # priced (-1000 or longer) or the ticket is skipped that day. Stakes are a share
@@ -22338,17 +22436,18 @@ _BP_SPORT = "NFL"
 _BP_MIN = {1: 10, 2: 8, 3: 8, 4: 8, 5: 8}
 _BP_LEGCAP = {1: 10, 2: 6, 3: 5, 4: 5, 5: 3}
 _BP_MINROI = {1: 0.05, 2: 0.10, 3: 0.10, 4: 0.10, 5: 0.10}
-_BP_ONLY_GROUP = "OLD model"
 _BP_NEARCOPY = False
 
 
-def _bp_core_from(boards: dict) -> dict:
+def _bp_core_from(boards: dict, only: str = "") -> dict:
     """[(group, section, board, side, system, legs, bets, win, roi)] in plan order.
     Single = the category's first priced play; N-leg = its #1..#N plays, all
     priced (-1000 or longer) and graded. Pushes drop out."""
     from datetime import date as _bpd
     found, through = [], ""
     for k, days in boards.items():
+        if only and k.split("\u241f", 1)[0] != only:
+            continue
         per = {n: [] for n in range(1, 6)}
         for d in sorted(days):
             top = _t3_top(days[d])
@@ -22396,7 +22495,7 @@ def _bp_core_from(boards: dict) -> dict:
     rows = []
     for (g, n, tk), (kp, keys) in merged.items():
         sec, board, side = kp["section"], kp["board"], kp["side"]
-        if _BP_ONLY_GROUP and g != _BP_ONLY_GROUP:
+        if only and g != only:
             continue
         if _t3_re.search(r"TD Scor|Anytime TD", board):
             continue
@@ -22443,11 +22542,11 @@ def _bp_core_from(boards: dict) -> dict:
     return {"core": core, "through": through}
 
 
-def _bp_core(dow: str = "", slate: str = "") -> dict:
+def _bp_core(dow: str = "", slate: str = "", grp: str = "") -> dict:
     """Today's core list (rebuilt with the Top 3 ROI history; same cache).
     A day of week builds the list from only that weekday's saved results."""
     hist = _t3_history(dow=dow, slate=slate)
-    bc = hist.get("bank_core")
+    bc = (hist.get("bank_core_g") or {}).get(grp or _T3_GROUPS[0])
     if not isinstance(bc, dict):
         raise RuntimeError(hist.get("bank_core_error") or "The Bank Protocol category list could not be built.")
     return bc
@@ -22465,10 +22564,12 @@ def _bp_sig(tickets: list) -> str:
                            for t in tickets], sort_keys=True, default=str)
 
 
-def _bp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
+def _bp_build(capture: bool = True, dow: str = "", slate: str = "", system: str = "") -> dict:
     """Tonight's core tickets. Every bettable ticket is saved to the Bank
     Protocol Record; a saved ticket locks once any of its games starts, until
     then the latest run replaces it."""
+    sysg = _sys_group(system)
+    snap_cat = _sys_cat(_BP_SNAP_CAT, sysg)
     dow = _roi_dow(dow)
     slate = _roi_slate(slate)
     if dow or slate:
@@ -22487,11 +22588,11 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
     saved = None
     if capture:
         try:
-            saved = _t3_snap_read(today, _BP_SNAP_CAT)
+            saved = _t3_snap_read(today, snap_cat)
         except Exception as exc:
             print(f"[bank-protocol] saved tickets could not be read: {exc!r}")
     saved_t = {t.get("id"): t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict)}
-    bc = _bp_core(dow, slate)
+    bc = _bp_core(dow, slate, sysg)
     out, used = [], {}
     for g, sec, board, side, system, n, bets, win, roi in bc["core"]:
         tid = _bp_tid(g, sec, board, side, system, n)
@@ -22571,7 +22672,7 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
             keep.append({k: v for k, v in t.items() if k not in ("hist", "note", "locked", "saved")})
         old = [t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict)]
         if keep and _bp_sig(keep) != _bp_sig(old):
-            ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": _BP_SNAP_CAT, "side": "ALL",
+            ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": snap_cat, "side": "ALL",
                               "wins": 0, "losses": 0, "locked": False,
                               "detail": {"sport": _BP_SPORT, "tickets": keep,
                                          "updated_at": now_utc.isoformat()}}])
@@ -22585,17 +22686,18 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
                 if any(k["id"] == t["id"] for k in keep):
                     t["saved"] = True
     return {"date": today, "sport": _BP_SPORT, "tickets": out, "core_through": bc.get("through") or "",
+            "system": _sys_code(sysg), "system_label": sysg,
             "dow": dow, "slate": slate, "slate_label": _roi_slate_label(slate) if slate else "",
             "slates": _roi_slate_options(), "preview": bool(dow or slate)}
 
 
-def _bp_record() -> dict:
+def _bp_record(system: str = "") -> dict:
     """Every saved Bank Protocol ticket, graded from the same plays' results in
     their own categories. Pushed legs drop out; pending tickets do not count."""
+    grp = _sys_group(system)
     hist = _t3_history()
     res = hist["results"]
-    snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_BP_SNAP_CAT}",
-                      "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
+    snaps = _sys_snaps(_BP_SNAP_CAT, grp)
     days = []
     for s in snaps:
         d = s.get("date")
@@ -22638,6 +22740,7 @@ def _bp_record() -> dict:
         slate_of[dd["date"]] = [o[0] for o in _roi_slate_options()
                                 if o[0] and _roi_slate_ok(dd["date"], o[0], counts)]
     return {"sport": _BP_SPORT, "days": days, "ranked_at": hist["ts"], "slate_of": slate_of,
+            "system": _sys_code(grp), "system_label": grp,
             "slates": _roi_slate_options()}
 
 
@@ -22660,7 +22763,11 @@ def _bp_capture_bg():
                 _t3_time.sleep(10)
             with _BP_LOCK:
                 _BP_CACHE.clear()
-            _bp_build(capture=True)
+            for _g in _T3_GROUPS:
+                try:
+                    _bp_build(True, "", "", _g)
+                except Exception as exc:
+                    print(f"[bank-protocol] {_g} capture after run failed: {exc!r}")
         except Exception as exc:
             print(f"[bank-protocol] capture after run failed: {exc!r}")
         finally:
@@ -22693,12 +22800,13 @@ def _nfl_save_board_snapshots(date_str: str, result: dict, system: str = "OLD"):
 
 
 @app.get("/api/bank-protocol")
-async def bank_protocol_today(dow: str = "", slate: str = ""):
+async def bank_protocol_today(dow: str = "", slate: str = "", system: str = ""):
+    grp = _sys_require(system)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_bp_build, True, dow, slate))
+        return _JR(await _mpa_bg(_bp_build, True, dow, slate, grp))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -22706,19 +22814,20 @@ async def bank_protocol_today(dow: str = "", slate: str = ""):
         return _JR({"detail": "Building Bank Protocol is unavailable right now. Please retry."}, status_code=503)
 
 
-def _bp_record_job():
+def _bp_record_job(system: str = ""):
     try:
-        _bp_build(True)
+        _bp_build(True, "", "", system)
     except Exception as exc:
         print(f"[bank-protocol] capture before record failed: {exc!r}")
-    return _bp_record()
+    return _bp_record(system)
 
 
 @app.get("/api/bank-protocol/record")
-async def bank_protocol_record():
+async def bank_protocol_record(system: str = ""):
+    grp = _sys_require(system)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_bp_record_job))
+        return _JR(await _mpa_bg(_bp_record_job, grp))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -22803,7 +22912,7 @@ _BP_UI = r"""
     <div class="bp-body">
       <div class="bp-ctl"><label>Day of Week<select id="bpDow" onchange="bpDow(this.value)" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer"><option value="">All Days</option><option value="0">Monday</option><option value="1">Tuesday</option><option value="2">Wednesday</option><option value="3">Thursday</option><option value="4">Friday</option><option value="5">Saturday</option><option value="6">Sunday</option></select></label><label>Game Day<select id="bpSlate" onchange="bpSlate(this.value)" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer"><option value="">All Game Days</option></select></label></div>
       <div id="bpToday">
-      <p class="bp-note">Tonight's bets from the OLD system only: every OLD category and ticket size (singles to 5-leg) that is in profit in both halves of the season, re-checked every day against all settled app records up to today, built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-1000 or longer), or the ticket is skipped. Dollar amounts come from your bank below, which now updates itself from settled results. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
+      <p class="bp-note">Tonight's bets from the system picked at the top (OLD or NEW, each with its own record): every category and ticket size (singles to 5-leg) that is in profit in both halves of the season, re-checked every day against all settled app records up to today, built from this app's saved pregame boards. Single = the category's first priced play. 2 to 5-leg = the category's #1 to #N plays together, all priced (-1000 or longer), or the ticket is skipped. Dollar amounts come from your bank below, which now updates itself from settled results. Every ticket you can bet is saved before its games start (locked once one starts) and graded in the Bank Protocol Record.</p>
       <div class="bp-ctl">
         <label>Starting bank ($)<input type="number" id="bpStart" min="1" step="1" oninput="bpSave()"></label>
         <label>Tracking start date<input type="date" id="bpFrom" onchange="bpSave()"></label>
@@ -23505,7 +23614,7 @@ def _r30_build(force=False, month="", dow="", slate=""):
         return payload
 
 
-def _r30_public(payload, mode, size, category=None):
+def _r30_public(payload, mode, size, category=None, grp=""):
     groups = payload["reports"][mode][str(size)]
     if not payload.get("dedup_v"):
         cleaned = []
@@ -23527,12 +23636,12 @@ def _r30_public(payload, mode, size, category=None):
             "stake": payload["stake"], "min_tickets": payload["min_tickets"],
             "mode": mode, "size": size, "month": payload["month"], "dow": payload.get("dow", ""),
             "slate": payload.get("slate", ""), "slates": _roi_slate_options(),
-            "months": payload["months"],
+            "months": payload["months"], "system": _sys_code(grp or _T3_GROUPS[0]),
             "groups": [dict(label=g["label"], qualified=g["qualified"],
                             below_minimum=g["below_minimum"],
                             categories=[{k: v for k, v in c.items()
                                          if k != "daily"} for c in g["categories"]])
-                       for g in groups]}
+                       for g in groups if g["label"] == (grp or _T3_GROUPS[0])]}
 
 # ─── Slate Splits: every category's results by slate (All / Big / Small,
 # NFL: All / Thursday / Sunday / Monday). Read-only; uses saved records only.
@@ -23781,7 +23890,8 @@ def _mpa_rebuild_first_run() -> None:
 
 @app.get("/api/top30-roi/slates")
 async def roi30_slate_splits(mode: str = "top", size: int = 1, month: str = "", dow: str = "",
-                             refresh: bool = False):
+                             refresh: bool = False, system: str = ""):
+    grp = _sys_require(system)
     month = _roi_require_month(month)
     dow = _roi_require_dow(dow)
     from fastapi.responses import JSONResponse as _JR
@@ -23790,6 +23900,8 @@ async def roi30_slate_splits(mode: str = "top", size: int = 1, month: str = "", 
                    status_code=400)
     try:
         payload = await _mpa_bg(_r30_slate_splits, mode, size, month, dow, refresh)
+        payload = dict(payload, system=_sys_code(grp),
+                       groups=[g for g in (payload.get("groups") or []) if g.get("label") == grp])
         return _JR(payload, headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
@@ -23801,7 +23913,8 @@ async def roi30_slate_splits(mode: str = "top", size: int = 1, month: str = "", 
 
 @app.get("/api/top30-roi")
 async def roi30_categories(mode: str = "top", size: int = 1, refresh: bool = False,
-                           category: str = "", month: str = "", dow: str = "", slate: str = ""):
+                           category: str = "", month: str = "", dow: str = "", slate: str = "", system: str = ""):
+    grp = _sys_require(system)
     month = _roi_require_month(month)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
@@ -23811,7 +23924,7 @@ async def roi30_categories(mode: str = "top", size: int = 1, refresh: bool = Fal
                    status_code=400)
     try:
         payload = await _mpa_bg(_r30_build, refresh, month, dow, slate)
-        return _JR(_r30_public(payload, mode, size, category),
+        return _JR(_r30_public(payload, mode, size, category, grp),
                    headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
@@ -23823,18 +23936,19 @@ async def roi30_categories(mode: str = "top", size: int = 1, refresh: bool = Fal
                    status_code=503)
 
 
-def _r30_results_job(mode, size, month, dow, slate):
+def _r30_results_job(mode, size, month, dow, slate, system=""):
     settled = _t3_get_results(False)
     _mpa_rebuild_reports(_MPA_RB["want"])
     payload = _r30_build(False, month, dow, slate)
-    result = _r30_public(payload, mode, size)
+    result = _r30_public(payload, mode, size, None, _sys_group(system))
     result["grading"] = settled.get("grading") or {}
     return result
 
 
 @app.post("/api/top30-roi/results")
 async def roi30_results(mode: str = "top", size: int = 1, month: str = "", dow: str = "",
-                       slate: str = ""):
+                       slate: str = "", system: str = ""):
+    grp = _sys_require(system)
     month = _roi_require_month(month)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
@@ -23842,7 +23956,7 @@ async def roi30_results(mode: str = "top", size: int = 1, month: str = "", dow: 
     if mode not in ("top", "full") or size not in _R30_SIZES:
         return _JR({"detail": "Choose a valid method and ticket size."}, status_code=400)
     try:
-        return _JR(await _mpa_bg(_r30_results_job, mode, size, month, dow, slate),
+        return _JR(await _mpa_bg(_r30_results_job, mode, size, month, dow, slate, grp),
                    headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
@@ -23925,9 +24039,12 @@ def _rc_category(key, size, method, month="", dow="", slate=""):
     boards = _rc_boards()
     counts = _roi_slate_counts(boards) if slate else None
     rk, days = key, boards.get(key)
+    if days is None and _sys_key_alias(key) != key:
+        rk = _sys_key_alias(key)
+        days = boards.get(rk)
     if days is None:
         try:
-            want = _t3_key_parts(key)
+            want = _t3_key_parts(rk)
         except ValueError:
             raise LookupError("This category could not be found.")
         for k in sorted(boards):
@@ -24841,6 +24958,44 @@ if(window.fetch){
 </script>
 """
 HTML = HTML.replace("<head>", "<head>" + _PLN_HEAD, 1)
+_SYS_HEAD = r'''<script>
+(function(){
+if(window.__mpaSysFetch)return;window.__mpaSysFetch=1;
+var RX=/^\/api\/(top3-roi|top30-roi|bank-protocol|dow-win-bank|dow-singles-bank|top-picks-parlays)(\/|\?|$)/;
+var TITLES=['t3Title','bpTitle','dwTitle','dsTitle','r30Title','tppTitle'];
+function sys(){var el=document.getElementById('nflSystem');return el&&el.value==='NEW'?'NEW':'OLD';}
+function tag(){
+  var s=sys();
+  TITLES.forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    var t=el.querySelector('.mpa-sys-tag');
+    if(!t){t=document.createElement('span');t.className='mpa-sys-tag';
+      t.style.cssText='margin-left:8px;font-size:.72rem;font-weight:800;color:#67e8f9;border:1px solid #155e75;border-radius:999px;padding:1px 8px;vertical-align:middle;white-space:nowrap';
+      el.appendChild(t);}
+    t.textContent='SYSTEM: '+s;
+  });
+}
+window.mpaSystem=sys;window.mpaSysTag=tag;
+var of=window.fetch;
+if(of){
+  window.fetch=function(u,o){
+    var hit=false;
+    try{
+      if(typeof u==='string'&&RX.test(u)){
+        hit=true;
+        if(!/[?&]system=/.test(u))u+=(u.indexOf('?')<0?'?':'&')+'system='+encodeURIComponent(sys());
+        tag();
+      }
+    }catch(e){}
+    var p=of.call(this,u,o);
+    if(hit){try{p.then(function(){setTimeout(tag,30);},function(){});}catch(e){}}
+    return p;
+  };
+}
+})();
+</script>
+'''
+HTML = HTML.replace("<head>", "<head>" + _SYS_HEAD, 1)
 
 
 # ─── Consensus Plays (own record) ───────────────────────────────────────────
@@ -25385,14 +25540,14 @@ def _dw_today_dow() -> str:
     return str(_dwd.fromisoformat(_t3_today()).weekday())
 
 
-def _dw_core(dow: str, slate: str = "", sizes=None, per: Optional[int] = _DW_PER_SIZE) -> dict:
+def _dw_core(dow: str, slate: str = "", sizes=None, sysg: str = "", per: Optional[int] = _DW_PER_SIZE) -> dict:
     """[(category, legs, win-%-rank)] Top N by Win % per size for that weekday (no minimum)."""
     rep = _r30_build(False, "", dow, slate)
     core, through = [], ""
     for n in (sizes or _R30_SIZES):
         for grp in rep["reports"]["top"][str(n)]:
             cats = [c for c in (grp.get("categories") or [])
-                    if not _BP_ONLY_GROUP or c.get("group") == _BP_ONLY_GROUP]
+                    if c.get("group") == (sysg or _T3_GROUPS[0])]
             if not rep.get("dedup_v"):
                 cats = _r30_dedup_entries([dict(c) for c in cats])
             for c in cats:
@@ -25409,10 +25564,12 @@ def _dw_core(dow: str, slate: str = "", sizes=None, per: Optional[int] = _DW_PER
     return {"core": core, "through": through, "ts": rep.get("ts")}
 
 
-def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _DW_SNAP_CAT,
-              sizes=None, per: int = _DW_PER_SIZE, fill: bool = False) -> dict:
+def _dw_build(capture: bool = True, dow: str = "", slate: str = "", system: str = "",
+              cat: str = _DW_SNAP_CAT, sizes=None, per: int = _DW_PER_SIZE, fill: bool = False) -> dict:
     """Tonight's tickets. Saved tickets lock once any of their games starts;
     until then the latest run replaces them."""
+    grp = _sys_group(system)
+    cat = _sys_cat(cat, grp)
     today_dow = _dw_today_dow()
     dow = _roi_dow(dow) or today_dow
     slate = _roi_slate(slate)
@@ -25439,7 +25596,7 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _
     saved_t = {t.get("id"): t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict)}
     locked_ids = {tid for tid, prev in saved_t.items()
                   if prev.get("legs") and any(_t3_started(l, now_utc) for l in prev["legs"])}
-    bc = _dw_core(dow, slate, sizes, None if fill else per)
+    bc = _dw_core(dow, slate, sizes, grp, None if fill else per)
     out, used, playable = [], {}, len(locked_ids)
     for tid in locked_ids:
         prev = saved_t[tid]
@@ -25548,18 +25705,19 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", cat: str = _
                 if any(k["id"] == t["id"] for k in keep):
                     t["saved"] = True
     return {"date": today, "sport": _BP_SPORT, "tickets": out, "core_through": bc.get("through") or "",
+            "system": _sys_code(grp), "system_label": grp,
             "dow": dow, "today_dow": today_dow, "dow_label": _DW_DAYS[int(dow)],
             "slate": slate, "slate_label": _roi_slate_label(slate) if slate else "",
             "slates": _roi_slate_options(), "preview": preview}
 
 
-def _dw_record(cat: str = _DW_SNAP_CAT) -> dict:
+def _dw_record(cat: str = _DW_SNAP_CAT, system: str = "") -> dict:
     """Every saved Win % Bank ticket, graded from the same plays' results in
     their own categories. Pushed legs drop out; pending tickets do not count."""
+    grp = _sys_group(system)
     hist = _t3_history()
     res = hist["results"]
-    snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{cat}",
-                      "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
+    snaps = _sys_snaps(cat, grp)
     days = []
     for s in snaps:
         d = s.get("date")
@@ -25602,6 +25760,7 @@ def _dw_record(cat: str = _DW_SNAP_CAT) -> dict:
         slate_of[dd["date"]] = [o[0] for o in _roi_slate_options()
                                 if o[0] and _roi_slate_ok(dd["date"], o[0], counts)]
     return {"sport": _BP_SPORT, "days": days, "ranked_at": hist["ts"], "slate_of": slate_of,
+            "system": _sys_code(grp), "system_label": grp,
             "slates": _roi_slate_options()}
 
 
@@ -25628,17 +25787,16 @@ def _dw_capture_bg():
                 _t3_time.sleep(10)
             with _DW_LOCK:
                 _DW_CACHE.clear()
-            _dw_build(capture=True)
         except Exception as exc:
-            print(f"[dow-win-bank] capture after run failed: {exc!r}")
+            print(f"[dow-win-bank] capture wait failed: {exc!r}")
         try:
-            _dws_build(capture=True)
-        except Exception as exc:
-            print(f"[dow-singles-bank] capture after run failed: {exc!r}")
-        try:
-            _tpp_build(capture=True)
-        except Exception as exc:
-            print(f"[top-picks-parlays] capture after run failed: {exc!r}")
+            for _g in _T3_GROUPS:
+                for _label, _job in (("dow-win-bank", _dw_build), ("dow-singles-bank", _dws_build),
+                                     ("top-picks-parlays", _tpp_build)):
+                    try:
+                        _job(True, "", "", _g)
+                    except Exception as exc:
+                        print(f"[{_label}] {_g} capture after run failed: {exc!r}")
         finally:
             _DW_CAP["running"] = False
     _t3_th.Thread(target=_go, daemon=True).start()
@@ -25669,12 +25827,13 @@ def _nfl_save_board_snapshots(date_str: str, result: dict, system: str = "OLD"):
 
 
 @app.get("/api/dow-win-bank")
-async def dow_win_bank_today(dow: str = "", slate: str = ""):
+async def dow_win_bank_today(dow: str = "", slate: str = "", system: str = ""):
+    grp = _sys_require(system)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dw_build, True, dow, slate))
+        return _JR(await _mpa_bg(_dw_build, True, dow, slate, grp))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -25682,22 +25841,23 @@ async def dow_win_bank_today(dow: str = "", slate: str = ""):
         return _JR({"detail": "Day of Week Win % Bank is unavailable right now. Please retry."}, status_code=503)
 
 
-def _dw_record_job(cat: str = _DW_SNAP_CAT):
+def _dw_record_job(cat: str = _DW_SNAP_CAT, system: str = ""):
     try:
         if cat == _DW_SNAP_CAT:
-            _dw_build(True)
+            _dw_build(True, "", "", system)
         else:
-            _dws_build(True)
+            _dws_build(True, "", "", system)
     except Exception as exc:
         print(f"[dow-win-bank] capture before record failed: {exc!r}")
-    return _dw_record(cat)
+    return _dw_record(cat, system)
 
 
 @app.get("/api/dow-win-bank/record")
-async def dow_win_bank_record():
+async def dow_win_bank_record(system: str = ""):
+    grp = _sys_require(system)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dw_record_job, _DW_SNAP_CAT))
+        return _JR(await _mpa_bg(_dw_record_job, _DW_SNAP_CAT, grp))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -25747,7 +25907,7 @@ def _dw_ui_from_bp(src: str, pre: str = "dw", api: str = "/api/dow-win-bank",
     e = out.index("</p>", s) + 4
     out = out[:s] + (note or (
         '<p class="bp-note">Separate from Building Bank Protocol, so you can see which one does better '
-        'over the season. OLD system only, like Building Bank. Every day it uses the Top 30 ROI Categories (Top Picks, All Time) for '
+        'over the season. Uses the system picked at the top (OLD or NEW), each with its own record. Every day it uses the Top 30 ROI Categories (Top Picks, All Time) for '
         '<b>today\'s day of week</b>, sorted by Win % the same way as that view (Win %, then wins, then '
         'ROI rank), and bets the <b>Top 3 categories for each ticket size</b>: singles, 2, 3, 4 and 5-leg. '
         'Single = the category\'s first priced play; N-leg = its first N priced plays (Top Picks). '
@@ -25777,17 +25937,18 @@ _DWS_SNAP_CAT = "__dow_singles_bank__"
 _DWS_PER = 10
 
 
-def _dws_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
-    return _dw_build(capture, dow, slate, _DWS_SNAP_CAT, (1,), _DWS_PER, fill=True)
+def _dws_build(capture: bool = True, dow: str = "", slate: str = "", system: str = "") -> dict:
+    return _dw_build(capture, dow, slate, system, cat=_DWS_SNAP_CAT, sizes=(1,), per=_DWS_PER, fill=True)
 
 
 @app.get("/api/dow-singles-bank")
-async def dow_singles_bank_today(dow: str = "", slate: str = ""):
+async def dow_singles_bank_today(dow: str = "", slate: str = "", system: str = ""):
+    grp = _sys_require(system)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dws_build, True, dow, slate))
+        return _JR(await _mpa_bg(_dws_build, True, dow, slate, grp))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -25796,10 +25957,11 @@ async def dow_singles_bank_today(dow: str = "", slate: str = ""):
 
 
 @app.get("/api/dow-singles-bank/record")
-async def dow_singles_bank_record():
+async def dow_singles_bank_record(system: str = ""):
+    grp = _sys_require(system)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dw_record_job, _DWS_SNAP_CAT))
+        return _JR(await _mpa_bg(_dw_record_job, _DWS_SNAP_CAT, grp))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -25814,7 +25976,7 @@ _DWS_UI = _dw_ui_from_bp(
     _BP_UI, pre="ds", api="/api/dow-singles-bank", title="&#127919; Day of Week Singles Bank",
     rec="Singles Bank", opener="DowSingles",
     note=('<p class="bp-note">Single bets only, separate from Building Bank Protocol and the Win % Bank, '
-          'with its own record. OLD system only, like Building Bank. Every day it uses the Top 30 ROI Categories (Singles, Top Picks, All Time) '
+          'with its own record. Uses the system picked at the top (OLD or NEW), each with its own record. Every day it uses the Top 30 ROI Categories (Singles, Top Picks, All Time) '
           'for <b>today\'s day of week</b> (no minimum), sorted by Win % the same way as that view (Win %, then wins, '
           'then ROI rank), and populates <b>10 single picks</b>: each category\'s first priced play, walking down the '
           'hit-% list if a category has no priced play today or repeats a player. Stakes are 1% of Monday\'s bank from your bank below (same plan rules as Building '
@@ -25849,12 +26011,12 @@ _TPP_COMBOS = (
 )
 
 
-def _tpp_ranked(dow: str, slate: str = "") -> dict:
+def _tpp_ranked(dow: str, slate: str = "", sysg: str = "") -> dict:
     rep = _r30_build(False, "", dow, slate)
     cats, through = [], ""
     for grp in (rep["reports"]["top"].get("1") or []):
         cats.extend(c for c in (grp.get("categories") or [])
-                    if not _BP_ONLY_GROUP or c.get("group") == _BP_ONLY_GROUP)
+                    if c.get("group") == (sysg or _T3_GROUPS[0]))
     if not rep.get("dedup_v"):
         cats = _r30_dedup_entries([dict(c) for c in cats])
     for c in cats:
@@ -25875,8 +26037,10 @@ def _tpp_hist(c, wrank):
             "roi": c.get("roi"), "net": c.get("net"), "wrank": wrank, "roi_rank": c.get("rank")}
 
 
-def _tpp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
+def _tpp_build(capture: bool = True, dow: str = "", slate: str = "", system: str = "") -> dict:
     from datetime import timezone as _tz
+    grp = _sys_group(system)
+    tpp_cat = _sys_cat(_TPP_SNAP_CAT, grp)
     today_dow = _dw_today_dow()
     dow = _roi_dow(dow) or today_dow
     slate = _roi_slate(slate)
@@ -25896,12 +26060,12 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
     saved = None
     if capture:
         try:
-            saved = _t3_snap_read(today, _TPP_SNAP_CAT)
+            saved = _t3_snap_read(today, tpp_cat)
         except Exception as exc:
             print(f"[top-picks-parlays] saved tickets could not be read: {exc!r}")
     saved_t = [t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict) and t.get("legs")]
     saved_by_id = {t.get("id"): t for t in saved_t if t.get("id")}
-    rk = _tpp_ranked(dow, slate)
+    rk = _tpp_ranked(dow, slate, grp)
     ranked = rk["ranked"]
     info = {}
     for i, c in enumerate(ranked, 1):
@@ -25994,7 +26158,7 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
         keep = [{k: v for k, v in t.items() if k not in ("hist", "locked", "saved")} for t in flat]
         old = [t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict)]
         if keep and _bp_sig(keep) != _bp_sig(old):
-            ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": _TPP_SNAP_CAT, "side": "ALL",
+            ok = _t3_upsert([{"app": _T3_APP, "date": today, "category": tpp_cat, "side": "ALL",
                               "wins": 0, "losses": 0, "locked": False,
                               "detail": {"sport": _BP_SPORT, "dow": dow, "tickets": keep,
                                          "updated_at": now_utc.isoformat()}}])
@@ -26006,18 +26170,19 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "") -> dict:
             for t in flat:
                 t["saved"] = True
     return {"date": today, "sport": _BP_SPORT, "sizes": sizes, "through": rk.get("through") or "",
+            "system": _sys_code(grp), "system_label": grp,
             "dow": dow, "today_dow": today_dow, "dow_label": _DW_DAYS[int(dow)],
             "slate": slate, "slate_label": _roi_slate_label(slate) if slate else "",
             "preview": preview, "per": {str(k): v for k, v in want_map.items()}}
 
 
-def _tpp_record() -> dict:
+def _tpp_record(system: str = "") -> dict:
     """Every saved Top Picks Parlays ticket, graded leg-by-leg from each leg's
     own source single category. Pushed legs drop out; pending tickets do not count."""
+    grp = _sys_group(system)
     hist = _t3_history()
     res = hist["results"]
-    snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_TPP_SNAP_CAT}",
-                      "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
+    snaps = _sys_snaps(_TPP_SNAP_CAT, grp)
     days = []
     for s in snaps:
         d = s.get("date")
@@ -26055,31 +26220,33 @@ def _tpp_record() -> dict:
         if tickets:
             tickets.sort(key=lambda x: x["legs_n"])
             days.append({"date": d, "tickets": tickets})
-    return {"sport": _BP_SPORT, "days": days, "ranked_at": hist["ts"]}
+    return {"sport": _BP_SPORT, "days": days, "ranked_at": hist["ts"],
+            "system": _sys_code(grp), "system_label": grp}
 
 
-def _tpp_record_job():
+def _tpp_record_job(system: str = ""):
     try:
-        _tpp_build(True)
+        _tpp_build(True, "", "", system)
     except Exception as exc:
         print(f"[top-picks-parlays] capture before record failed: {exc!r}")
-    return _tpp_record()
+    return _tpp_record(system)
 
 
-def _tpp_results():
+def _tpp_results(system: str = ""):
     out = _t3_get_results(False, "")
-    rec = _tpp_record()
+    rec = _tpp_record(system)
     rec["grading"] = (out or {}).get("grading") or {"warnings": []}
     return rec
 
 
 @app.get("/api/top-picks-parlays")
-async def top_picks_parlays_today(dow: str = "", slate: str = ""):
+async def top_picks_parlays_today(dow: str = "", slate: str = "", system: str = ""):
+    grp = _sys_require(system)
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_tpp_build, True, dow, slate), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_tpp_build, True, dow, slate, grp), headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26088,10 +26255,11 @@ async def top_picks_parlays_today(dow: str = "", slate: str = ""):
 
 
 @app.get("/api/top-picks-parlays/record")
-async def top_picks_parlays_record():
+async def top_picks_parlays_record(system: str = ""):
+    grp = _sys_require(system)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_tpp_record_job), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_tpp_record_job, grp), headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26100,10 +26268,11 @@ async def top_picks_parlays_record():
 
 
 @app.post("/api/top-picks-parlays/results")
-async def top_picks_parlays_results():
+async def top_picks_parlays_results(system: str = ""):
+    grp = _sys_require(system)
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_tpp_results), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_tpp_results, grp), headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
