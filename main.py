@@ -21330,6 +21330,14 @@ def _t3_snap_read(date_str: str, cat: str = _T3_SNAP_CAT):
     return d if isinstance(d, dict) else {}
 
 
+def _mode_cat(base_cat: str, mode: str) -> str:
+    if mode in ("top2", "win2"):
+        return base_cat.rstrip("_") + "_top2__"
+    if mode in ("mix", "winmix"):
+        return base_cat.rstrip("_") + "_mix__"
+    return base_cat
+
+
 def _t3_mix_ranked(r1: list, r2: list, win: bool = False) -> list:
     by_cat = {}
     for sr, lst in ((1, r1 or []), (2, r2 or [])):
@@ -21365,14 +21373,15 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
     slate = _roi_slate(slate)
     mix = bool(mix) and not full
     start_rank = 2 if (int(start_rank or 1) == 2 and not full and not mix) else 1
-    if month or dow or slate or start_rank == 2 or mix:
-        capture = False  # Month / day-of-week / slate / #2 / Mix rankings are an unsaved preview only.
+    if month or dow or slate:
+        capture = False  # Month / day-of-week / slate rankings are an unsaved preview only.
     from datetime import timezone as _tz
     now_utc = datetime.now(_tz.utc)
     today = _t3_today()
     hist = _t3_history(month=month, dow=dow, slate=slate)
     tb = _t3_today_boards(today)
-    cat = (_T3WF_SNAP_CAT if full else _T3W_SNAP_CAT) if win else (_T3F_SNAP_CAT if full else _T3_SNAP_CAT)
+    _t3_m = "mix" if mix else ("top2" if start_rank == 2 else "top")
+    cat = _mode_cat((_T3WF_SNAP_CAT if full else _T3W_SNAP_CAT) if win else (_T3F_SNAP_CAT if full else _T3_SNAP_CAT), _t3_m)
     saved = _t3_snap_read(today, cat) if capture else {}
     saved_sizes = saved.get("sizes") or {}
     groups, sizes_out = [], {}
@@ -21482,13 +21491,17 @@ def _t3_capture_bg():
 
 
 def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str = "",
-               slate: str = "", system: str = "") -> dict:
-    sizes_all = _T3W_SIZES if win else _T3_SIZES
+               slate: str = "", system: str = "", start_rank: int = 1, mix: bool = False) -> dict:
+    mix = bool(mix) and not full
+    start_rank = 2 if (int(start_rank or 1) == 2 and not full and not mix) else 1
+    sizes_all = _T3W_SIZES if (win or start_rank == 2 or mix) else _T3_SIZES
     """Saved Top 3 ROI parlays (or Full Category Tickets) graded from the same
     plays' own category results."""
     hist = _t3_history()
     res = hist["results"]
-    snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{(_T3WF_SNAP_CAT if full else _T3W_SNAP_CAT) if win else (_T3F_SNAP_CAT if full else _T3_SNAP_CAT)}",
+    _t3_rm = "mix" if mix else ("top2" if start_rank == 2 else "top")
+    _t3_rcat = _mode_cat((_T3WF_SNAP_CAT if full else _T3W_SNAP_CAT) if win else (_T3F_SNAP_CAT if full else _T3_SNAP_CAT), _t3_rm)
+    snaps = _t3_read({"app": f"eq.{_T3_APP}", "category": f"eq.{_t3_rcat}",
                       "side": "eq.ALL", "select": "date,detail", "order": "date.desc"}, page=50)
     groups = {g: {"label": g, "sizes": {n: {"legs": n, "parlays": 0, "wins": 0, "losses": 0, "pushes": 0,
                                              "pending": 0, "net": 0.0} for n in sizes_all}, "days": []}
@@ -21683,13 +21696,14 @@ def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
         grp = _sys_require(system)
         sr = 2 if (int(start_rank or 1) == 2 and not mix) else 1
-        return await reply(_t3_build, sr == 1 and not mix, False, month, False, dow, slate, grp, sr, bool(mix))
+        return await reply(_t3_build, True, False, month, False, dow, slate, grp, sr, bool(mix))
 
     @app_obj.get(prefix + "/record")
-    async def t3_record(month: str = "", dow: str = "", slate: str = "", system: str = ""):
+    async def t3_record(month: str = "", dow: str = "", slate: str = "", system: str = "", start_rank: int = 1, mix: bool = False):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
         grp = _sys_require(system)
-        return await reply(_t3_record, False, month, False, dow, slate, grp)
+        sr = 2 if (int(start_rank or 1) == 2 and not mix) else 1
+        return await reply(_t3_record, False, month, False, dow, slate, grp, sr, bool(mix))
 
     @app_obj.get(prefix + "/full")
     async def t3_full_today(month: str = "", dow: str = "", slate: str = "", system: str = ""):
@@ -21708,13 +21722,14 @@ def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
         grp = _sys_require(system)
         sr = 2 if (int(start_rank or 1) == 2 and not mix) else 1
-        return await reply(_t3_build, sr == 1 and not mix, False, month, True, dow, slate, grp, sr, bool(mix))
+        return await reply(_t3_build, True, False, month, True, dow, slate, grp, sr, bool(mix))
 
     @app_obj.get(prefix + "/win/record")
-    async def t3_win_record(month: str = "", dow: str = "", slate: str = "", system: str = ""):
+    async def t3_win_record(month: str = "", dow: str = "", slate: str = "", system: str = "", start_rank: int = 1, mix: bool = False):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
         grp = _sys_require(system)
-        return await reply(_t3_record, False, month, True, dow, slate, grp)
+        sr = 2 if (int(start_rank or 1) == 2 and not mix) else 1
+        return await reply(_t3_record, False, month, True, dow, slate, grp, sr, bool(mix))
 
     @app_obj.get(prefix + "/win/full")
     async def t3_winfull_today(month: str = "", dow: str = "", slate: str = "", system: str = ""):
@@ -22560,14 +22575,14 @@ function load(){
   if(mode==='winfull')full=true;
   var wl=mode==='winfull'?'Win % Full Category':'Win % Top Picks';
   body.innerHTML=(mode==='win'||mode==='winfull')?'<div class="t3-empty">Loading '+(tab==='today'?"today's "+wl+' tickets':'the '+wl+' record')+'... (first load reads every saved record, so it can take a minute)</div>':'<div class="t3-empty">Loading '+(tab==='today'?(full?"today's Full Category Tickets":"today's Top 3 ROI parlays"):(full?'the Full Category Tickets record':'the Top 3 ROI record'))+'... (first load reads every saved record, so it can take a minute)</div>';
-  var _isWin=(mode==='win'||mode==='win2'||mode==='winmix'),_noRec=(mode==='top2'||mode==='mix'||mode==='win2'||mode==='winmix'),_srq=(mode==='top2'||mode==='win2')?'&start_rank=2':((mode==='mix'||mode==='winmix')?'&mix=true':'');
-  fetch('/api/top3-roi'+(mode==='winfull'?'/win/full':_isWin?'/win':full?'/full':'')+(tab==='today'||_noRec?'':'/record')+'?month='+encodeURIComponent(month)+'&dow='+encodeURIComponent(dow)+'&slate='+encodeURIComponent(slate)+_srq,{credentials:'include',cache:'no-store'})
+  var _isWin=(mode==='win'||mode==='win2'||mode==='winmix'),_srq=(mode==='top2'||mode==='win2')?'&start_rank=2':((mode==='mix'||mode==='winmix')?'&mix=true':'');
+  fetch('/api/top3-roi'+(mode==='winfull'?'/win/full':_isWin?'/win':full?'/full':'')+(tab==='today'?'':'/record')+'?month='+encodeURIComponent(month)+'&dow='+encodeURIComponent(dow)+'&slate='+encodeURIComponent(slate)+_srq,{credentials:'include',cache:'no-store'})
     .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.detail||('HTTP '+r.status));return j;});})
     .then(function(j){if(requestId!==LOAD_ID||T3.tab!==tab||T3.mode!==mode||T3.month!==month||T3.dow!==dow||T3.slate!==slate)return;try{body.innerHTML=tab==='today'?renderToday(j):renderRecord(j);}catch(e){console.error(e);body.innerHTML='<div class="t3-empty">Could not display this view: '+esc(e.message)+'</div>';}})
     .catch(function(e){if(requestId!==LOAD_ID||T3.tab!==tab||T3.mode!==mode||T3.month!==month||T3.dow!==dow||T3.slate!==slate)return;body.innerHTML='<div class="t3-empty">'+esc(e.message||'Unavailable right now. Please retry.')+' <button type="button" class="t3-tab" onclick="t3Show(\''+tab+'\')">Retry</button></div>';});
 }
 window.t3Show=function(tab){T3.tab=tab;document.getElementById('t3TabToday').classList.toggle('on',tab==='today');var rec=document.getElementById('t3TabRec');rec.classList.toggle('on',tab==='record');rec.textContent=T3.mode==='winfull'?'Full Category Record':T3.mode==='win'?'Top Picks Record':T3.mode==='full'?'Full Category Record':'Top Picks Record';load();};
-window.t3Mode=function(mode){if(RESULTS_BUSY)return;T3.mode=mode;[['t3ModeTop','top'],['t3ModeTop2','top2'],['t3ModeMix','mix'],['t3ModeFull','full'],['t3ModeWin','win'],['t3ModeWin2','win2'],['t3ModeWinMix','winmix'],['t3ModeWinFull','winfull']].forEach(function(x){var b=document.getElementById(x[0]);if(b)b.classList.toggle('on',mode===x[1]);});var noRec=(mode==='top2'||mode==='mix'||mode==='win2'||mode==='winmix');var recTab=document.getElementById('t3TabRec');if(recTab)recTab.style.display=noRec?'none':'';if(noRec)T3.tab='today';var tt=document.getElementById('t3Title');if(tt){var isW=(mode==='win'||mode==='win2'||mode==='winmix'||mode==='winfull');var suf=(mode==='top2'||mode==='win2')?' · Start at #2':((mode==='mix'||mode==='winmix')?' · Mix (#1 / #2)':'');tt.innerHTML=(isW?'&#127919; Top 3 Categories by Win %':'&#127942; Top 3 ROI Plays')+suf;}t3Show(T3.tab);};
+window.t3Mode=function(mode){if(RESULTS_BUSY)return;T3.mode=mode;[['t3ModeTop','top'],['t3ModeTop2','top2'],['t3ModeMix','mix'],['t3ModeFull','full'],['t3ModeWin','win'],['t3ModeWin2','win2'],['t3ModeWinMix','winmix'],['t3ModeWinFull','winfull']].forEach(function(x){var b=document.getElementById(x[0]);if(b)b.classList.toggle('on',mode===x[1]);});var recTab=document.getElementById('t3TabRec');if(recTab){recTab.style.display='';recTab.textContent=(mode==='top2'||mode==='win2')?'Start at #2 Record':((mode==='mix'||mode==='winmix')?'Mix (#1/#2) Record':((mode==='full'||mode==='winfull')?'Full Category Record':'Top Picks Record'));}var tt=document.getElementById('t3Title');if(tt){var isW=(mode==='win'||mode==='win2'||mode==='winmix'||mode==='winfull');var suf=(mode==='top2'||mode==='win2')?' · Start at #2':((mode==='mix'||mode==='winmix')?' · Mix (#1 / #2)':'');tt.innerHTML=(isW?'&#127919; Top 3 Categories by Win %':'&#127942; Top 3 ROI Plays')+suf;}t3Show(T3.tab);};
 document.getElementById('t3Body').addEventListener('click',function(e){var b=e.target.closest('[data-rc]');if(!b)return;e.preventDefault();var c=JSON.parse(b.getAttribute('data-rc'));var _m=(T3.mode==='full'||T3.mode==='winfull')?'full':((T3.mode==='top2'||T3.mode==='win2')?'top2':((T3.mode==='mix'||T3.mode==='winmix')?(c.start_rank===2?'top2':'top'):'top'));openRoiCat({keys:c.keys,size:c.size,method:_m,month:T3.month,dow:T3.dow,slate:T3.slate,stake:t3Stake(),title:c.board,sub:c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
 window.openT3Roi=function(){var ov=document.getElementById('t3Ov');if(!ov)return;ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';t3Show(T3.tab);};
 function t3Section(win){['t3ModeTop','t3ModeTop2','t3ModeMix','t3ModeFull'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display=win?'none':'';});['t3ModeWin','t3ModeWin2','t3ModeWinMix','t3ModeWinFull'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display=win?'':'none';});var tt=document.getElementById('t3Title');if(tt)tt.innerHTML=win?'&#127919; Top 3 Categories by Win %':'&#127942; Top 3 ROI Plays';var td=document.getElementById('t3TabToday');if(td&&!T3.month)td.textContent=win?"Today's Plays":"Today's Parlays";}
@@ -22754,12 +22769,12 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
     Protocol Record; a saved ticket locks once any of its games starts, until
     then the latest run replaces it."""
     sysg = _sys_group(system)
-    snap_cat = _sys_cat(_BP_SNAP_CAT, sysg)
+    snap_cat = _sys_cat(_mode_cat(_BP_SNAP_CAT, mode), sysg)
     dow = _roi_dow(dow)
     slate = _roi_slate(slate)
     mode = mode if mode in ("top", "top2", "mix") else "top"
-    if dow or slate or mode != "top":
-        capture = False  # Day-of-week / slate / #2 / Mix core lists are an unsaved preview only.
+    if dow or slate:
+        capture = False  # Day-of-week / slate core lists are an unsaved preview only.
     from datetime import timezone as _tz
     now_utc = datetime.now(_tz.utc)
     today = _t3_today()
@@ -22878,16 +22893,17 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
     return {"date": today, "sport": _BP_SPORT, "mode": mode, "tickets": out, "core_through": bc.get("through") or "",
             "system": _sys_code(sysg), "system_label": sysg,
             "dow": dow, "slate": slate, "slate_label": _roi_slate_label(slate) if slate else "",
-            "slates": _roi_slate_options(), "preview": bool(dow or slate or mode != "top")}
+            "slates": _roi_slate_options(), "preview": bool(dow or slate)}
 
 
-def _bp_record(system: str = "") -> dict:
+def _bp_record(system: str = "", mode: str = "top") -> dict:
     """Every saved Bank Protocol ticket, graded from the same plays' results in
     their own categories. Pushed legs drop out; pending tickets do not count."""
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     grp = _sys_group(system)
     hist = _t3_history()
     res = hist["results"]
-    snaps = _sys_snaps(_BP_SNAP_CAT, grp)
+    snaps = _sys_snaps(_mode_cat(_BP_SNAP_CAT, mode), grp)
     days = []
     for s in snaps:
         d = s.get("date")
@@ -22997,7 +23013,7 @@ async def bank_protocol_today(dow: str = "", slate: str = "", system: str = "", 
     mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_bp_build, mode == "top", dow, slate, grp, mode))
+        return _JR(await _mpa_bg(_bp_build, True, dow, slate, grp, mode))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -23005,20 +23021,22 @@ async def bank_protocol_today(dow: str = "", slate: str = "", system: str = "", 
         return _JR({"detail": "Building Bank Protocol is unavailable right now. Please retry."}, status_code=503)
 
 
-def _bp_record_job(system: str = ""):
+def _bp_record_job(system: str = "", mode: str = "top"):
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     try:
-        _bp_build(True, "", "", system)
+        _bp_build(True, "", "", system, mode)
     except Exception as exc:
         print(f"[bank-protocol] capture before record failed: {exc!r}")
-    return _bp_record(system)
+    return _bp_record(system, mode)
 
 
 @app.get("/api/bank-protocol/record")
-async def bank_protocol_record(system: str = ""):
+async def bank_protocol_record(system: str = "", mode: str = "top"):
     grp = _sys_require(system)
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_bp_record_job, grp))
+        return _JR(await _mpa_bg(_bp_record_job, grp, mode))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -23160,7 +23178,7 @@ window.bpSave=function(){
   localStorage.setItem(KEY+'half',document.getElementById('bpHalf').checked?'1':'0');render();
 };
 var BBUSY=false,BERR='',DOW='',SLATE='',BMODE='top',BPSEQ=0;
-window.bpMode=function(m){BMODE=m;[['bpModeTop','top'],['bpModeTop2','top2'],['bpModeMix','mix']].forEach(function(x){var e=document.getElementById(x[0]);if(e)e.classList.toggle('on',m===x[1]);});var rt=document.getElementById('bpTabRec');if(rt)rt.style.display=m==='top'?'':'none';if(m!=='top'&&TAB==='record')bpTab('today');else{DATA=null;bpLoad();}};
+window.bpMode=function(m){BMODE=m;[['bpModeTop','top'],['bpModeTop2','top2'],['bpModeMix','mix']].forEach(function(x){var e=document.getElementById(x[0]);if(e)e.classList.toggle('on',m===x[1]);});REC=null;DATA=null;if(TAB==='record')bpRecLoad();else bpLoad();};
 function fillSlates(list){var el=document.getElementById('bpSlate');if(!el||!list||el.options.length>1)return;list.forEach(function(x){if(!x[0])return;var o=document.createElement('option');o.value=x[0];o.textContent=x[1];el.appendChild(o);});el.value=SLATE;}
 function slateOk(d){if(!SLATE)return true;return !!(REC&&REC.slate_of&&(REC.slate_of[d.date]||[]).indexOf(SLATE)>=0);}
 function slateText(){var el=document.getElementById('bpSlate');if(!el||!SLATE)return '';var o=el.options[el.selectedIndex];return o?o.textContent:'';}
@@ -23261,7 +23279,7 @@ function bankBlock(B){
 }
 window.bpBankLoad=function(){
   if(BBUSY)return;BBUSY=true;
-  fetch('/api/bank-protocol/record',{credentials:'include',cache:'no-store'})
+  fetch('/api/bank-protocol/record?mode='+encodeURIComponent(BMODE),{credentials:'include',cache:'no-store'})
     .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.detail||('HTTP '+r.status));return j;});})
     .then(function(j){REC=j;BERR='';})
     .catch(function(e){BERR=e.message||'Unavailable right now. Please retry.';})
@@ -23391,7 +23409,7 @@ window.bpRecSave=function(){localStorage.setItem(KEY+'recstake',String(rstake())
 window.bpRecLoad=function(){
   var out=document.getElementById('bpRecOut');if(!out||RBUSY)return;RBUSY=true;
   out.innerHTML='<div class="bp-empty">Grading saved tickets... (first load reads every saved record, so it can take a minute)</div>';
-  fetch('/api/bank-protocol/record',{credentials:'include',cache:'no-store'})
+  fetch('/api/bank-protocol/record?mode='+encodeURIComponent(BMODE),{credentials:'include',cache:'no-store'})
     .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.detail||('HTTP '+r.status));return j;});})
     .then(function(j){REC=j;BERR='';try{if(DATA)render();}catch(e){console.error(e);}try{renderRec();}catch(e){console.error(e);out.innerHTML='<div class="bp-empty">Could not display this view: '+esc(e.message)+'</div>';}})
     .catch(function(e){out.innerHTML='<div class="bp-empty">'+esc(e.message||'Unavailable right now. Please retry.')+' <button type="button" class="bp-btn" onclick="bpRecLoad()">Retry</button></div>';})
@@ -25859,14 +25877,14 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
     """Tonight's tickets. Saved tickets lock once any of their games starts;
     until then the latest run replaces them."""
     grp = _sys_group(system)
-    cat = _sys_cat(cat, grp)
+    cat = _sys_cat(_mode_cat(cat, mode), grp)
     today_dow = _dw_today_dow()
     dow = _roi_dow(dow) or today_dow
     slate = _roi_slate(slate)
     mode = mode if mode in ("top", "top2", "mix") else "top"
-    preview = dow != today_dow or bool(slate) or mode != "top"
+    preview = dow != today_dow or bool(slate)
     if preview:
-        capture = False  # Another weekday / night size / #2 / Mix is an unsaved preview only.
+        capture = False  # Another weekday / night size is an unsaved preview only.
     from datetime import timezone as _tz
     now_utc = datetime.now(_tz.utc)
     today = _t3_today()
@@ -26004,13 +26022,14 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
             "slates": _roi_slate_options(), "preview": preview}
 
 
-def _dw_record(cat: str = _DW_SNAP_CAT, system: str = "") -> dict:
+def _dw_record(cat: str = _DW_SNAP_CAT, system: str = "", mode: str = "top") -> dict:
     """Every saved Win % Bank ticket, graded from the same plays' results in
     their own categories. Pushed legs drop out; pending tickets do not count."""
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     grp = _sys_group(system)
     hist = _t3_history()
     res = hist["results"]
-    snaps = _sys_snaps(cat, grp)
+    snaps = _sys_snaps(_mode_cat(cat, mode), grp)
     days = []
     for s in snaps:
         d = s.get("date")
@@ -26127,7 +26146,7 @@ async def dow_win_bank_today(dow: str = "", slate: str = "", system: str = "", m
     mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dw_build, mode == "top", dow, slate, grp, _DW_SNAP_CAT, None, _DW_PER_SIZE, False, mode))
+        return _JR(await _mpa_bg(_dw_build, True, dow, slate, grp, _DW_SNAP_CAT, None, _DW_PER_SIZE, False, mode))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26135,23 +26154,25 @@ async def dow_win_bank_today(dow: str = "", slate: str = "", system: str = "", m
         return _JR({"detail": "Day of Week Win % Bank is unavailable right now. Please retry."}, status_code=503)
 
 
-def _dw_record_job(cat: str = _DW_SNAP_CAT, system: str = ""):
+def _dw_record_job(cat: str = _DW_SNAP_CAT, system: str = "", mode: str = "top"):
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     try:
-        if cat == _DW_SNAP_CAT:
-            _dw_build(True, "", "", system)
+        if cat == _DWS_SNAP_CAT:
+            _dws_build(True, "", "", system, mode)
         else:
-            _dws_build(True, "", "", system)
+            _dw_build(True, "", "", system, _DW_SNAP_CAT, None, _DW_PER_SIZE, False, mode)
     except Exception as exc:
         print(f"[dow-win-bank] capture before record failed: {exc!r}")
-    return _dw_record(cat, system)
+    return _dw_record(cat, system, mode)
 
 
 @app.get("/api/dow-win-bank/record")
-async def dow_win_bank_record(system: str = ""):
+async def dow_win_bank_record(system: str = "", mode: str = "top"):
     grp = _sys_require(system)
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dw_record_job, _DW_SNAP_CAT, grp))
+        return _JR(await _mpa_bg(_dw_record_job, _DW_SNAP_CAT, grp, mode))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26243,7 +26264,7 @@ async def dow_singles_bank_today(dow: str = "", slate: str = "", system: str = "
     mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dws_build, mode == "top", dow, slate, grp, mode))
+        return _JR(await _mpa_bg(_dws_build, True, dow, slate, grp, mode))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26252,11 +26273,12 @@ async def dow_singles_bank_today(dow: str = "", slate: str = "", system: str = "
 
 
 @app.get("/api/dow-singles-bank/record")
-async def dow_singles_bank_record(system: str = ""):
+async def dow_singles_bank_record(system: str = "", mode: str = "top"):
     grp = _sys_require(system)
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_dw_record_job, _DWS_SNAP_CAT, grp))
+        return _JR(await _mpa_bg(_dw_record_job, _DWS_SNAP_CAT, grp, mode))
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26339,14 +26361,14 @@ def _tpp_hist(c, wrank):
 def _tpp_build(capture: bool = True, dow: str = "", slate: str = "", system: str = "", mode: str = "top") -> dict:
     from datetime import timezone as _tz
     grp = _sys_group(system)
-    tpp_cat = _sys_cat(_TPP_SNAP_CAT, grp)
+    tpp_cat = _sys_cat(_mode_cat(_TPP_SNAP_CAT, mode), grp)
     today_dow = _dw_today_dow()
     dow = _roi_dow(dow) or today_dow
     slate = _roi_slate(slate)
     mode = mode if mode in ("top", "top2", "mix") else "top"
-    preview = dow != today_dow or bool(slate) or mode != "top"
+    preview = dow != today_dow or bool(slate)
     if preview:
-        capture = False  # Another weekday / night size / #2 / Mix is an unsaved preview only.
+        capture = False  # Another weekday / night size is an unsaved preview only.
     now_utc = datetime.now(_tz.utc)
     today = _t3_today()
     with _DW_LOCK:
@@ -26477,13 +26499,14 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "", system: str
             "preview": preview, "per": {str(k): v for k, v in want_map.items()}}
 
 
-def _tpp_record(system: str = "") -> dict:
+def _tpp_record(system: str = "", mode: str = "top") -> dict:
     """Every saved Top Picks Parlays ticket, graded leg-by-leg from each leg's
     own source single category. Pushed legs drop out; pending tickets do not count."""
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     grp = _sys_group(system)
     hist = _t3_history()
     res = hist["results"]
-    snaps = _sys_snaps(_TPP_SNAP_CAT, grp)
+    snaps = _sys_snaps(_mode_cat(_TPP_SNAP_CAT, mode), grp)
     days = []
     for s in snaps:
         d = s.get("date")
@@ -26525,17 +26548,19 @@ def _tpp_record(system: str = "") -> dict:
             "system": _sys_code(grp), "system_label": grp}
 
 
-def _tpp_record_job(system: str = ""):
+def _tpp_record_job(system: str = "", mode: str = "top"):
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     try:
-        _tpp_build(True, "", "", system)
+        _tpp_build(True, "", "", system, mode)
     except Exception as exc:
         print(f"[top-picks-parlays] capture before record failed: {exc!r}")
-    return _tpp_record(system)
+    return _tpp_record(system, mode)
 
 
-def _tpp_results(system: str = ""):
+def _tpp_results(system: str = "", mode: str = "top"):
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     out = _t3_get_results(False, "")
-    rec = _tpp_record(system)
+    rec = _tpp_record(system, mode)
     rec["grading"] = (out or {}).get("grading") or {"warnings": []}
     return rec
 
@@ -26548,7 +26573,7 @@ async def top_picks_parlays_today(dow: str = "", slate: str = "", system: str = 
     mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_tpp_build, mode == "top", dow, slate, grp, mode), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_tpp_build, True, dow, slate, grp, mode), headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26557,11 +26582,12 @@ async def top_picks_parlays_today(dow: str = "", slate: str = "", system: str = 
 
 
 @app.get("/api/top-picks-parlays/record")
-async def top_picks_parlays_record(system: str = ""):
+async def top_picks_parlays_record(system: str = "", mode: str = "top"):
     grp = _sys_require(system)
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_tpp_record_job, grp), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_tpp_record_job, grp, mode), headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26570,11 +26596,12 @@ async def top_picks_parlays_record(system: str = ""):
 
 
 @app.post("/api/top-picks-parlays/results")
-async def top_picks_parlays_results(system: str = ""):
+async def top_picks_parlays_results(system: str = "", mode: str = "top"):
     grp = _sys_require(system)
+    mode = mode if mode in ("top", "top2", "mix") else "top"
     from fastapi.responses import JSONResponse as _JR
     try:
-        return _JR(await _mpa_bg(_tpp_results, grp), headers={"Cache-Control": "no-store"})
+        return _JR(await _mpa_bg(_tpp_results, grp, mode), headers={"Cache-Control": "no-store"})
     except _MpaPending:
         return _mpa_pending_reply()
     except Exception as exc:
@@ -26701,11 +26728,11 @@ function load(){
   var body=el('tppBody');if(!body)return;
   var id=++S.lid,tab=S.tab;
   body.innerHTML='<div class="t3-empty">Loading '+(tab==='today'?"today's Top Picks Parlays":'the Top Picks Parlays record')+'... (first load reads every saved record, so it can take a minute)</div>';
-  getJ('/api/top-picks-parlays'+(tab==='today'?'?mode='+encodeURIComponent(S.mode):'/record'),null,id,function(j){S.last=j;S.lastTab=tab;paint();},
+  getJ('/api/top-picks-parlays'+(tab==='today'?'':'/record')+'?mode='+encodeURIComponent(S.mode),null,id,function(j){S.last=j;S.lastTab=tab;paint();},
     function(e){body.innerHTML='<div class="t3-empty">'+esc(e.message||'Unavailable right now. Please retry.')+' <button type="button" class="t3-tab" onclick="tppRetry()">Retry</button></div>';});
 }
 window.tppRetry=function(){tppShow(S.tab);};
-window.tppMode=function(m){S.mode=m;[['tppModeTop','top'],['tppModeTop2','top2'],['tppModeMix','mix']].forEach(function(x){var e=el(x[0]);if(e)e.classList.toggle('on',m===x[1]);});var rt=el('tppTabRec');if(rt)rt.style.display=m==='top'?'':'none';if(m!=='top')S.tab='today';tppShow(S.tab);};
+window.tppMode=function(m){S.mode=m;[['tppModeTop','top'],['tppModeTop2','top2'],['tppModeMix','mix']].forEach(function(x){var e=el(x[0]);if(e)e.classList.toggle('on',m===x[1]);});tppShow(S.tab);};
 window.tppShow=function(tab){S.tab=tab;el('tppTabToday').classList.toggle('on',tab==='today');el('tppTabRec').classList.toggle('on',tab==='record');load();};
 window.tppStakeChange=function(){var i=el('tppStake');if(!i.value||!i.checkValidity())return;try{localStorage.setItem(KEY,String(stake()));}catch(e){}if(!S.busy)paint();};
 window.tppGetResults=function(){
@@ -26715,7 +26742,7 @@ window.tppGetResults=function(){
   var id=++S.lid,body=el('tppBody');
   body.innerHTML='<div class="t3-empty">Getting final results for saved tickets... This can take a few minutes. Picks are not being rebuilt.</div>';
   function done(){S.busy=false;if(btn){btn.disabled=false;btn.textContent='Get Results';}}
-  getJ('/api/top-picks-parlays/results',{method:'POST'},id,function(j){
+  getJ('/api/top-picks-parlays/results?mode='+encodeURIComponent(S.mode),{method:'POST'},id,function(j){
     S.last=j;S.lastTab='record';paint();
     var notes=((j.grading||{}).warnings)||[];
     if(notes.length)body.innerHTML=notes.map(function(n){return '<p class="t3-note">'+esc(n)+'</p>';}).join('')+body.innerHTML;
