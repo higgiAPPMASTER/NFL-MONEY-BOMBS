@@ -13580,20 +13580,24 @@ def _nfl_gsim_save_snapshot(games):
 
 
 _NFL_GSIM_AUTO_TS: Dict[str, float] = {}
+_NFL_GSIM_AUTO_RUNNING: set = set()
 
 
 async def _nfl_gsim_auto(ds: str, scope: str = "day") -> None:
-    """After a picks run: run the sims for that slate (day or week) and save
-    every not-yet-started game's pregame sim to the Sim Record."""
+    """After EVERY picks run: wait for active runs to finish, then run the
+    10K sims for that slate and save every not-yet-started game's pregame sim
+    so the final pregame run is always what Track Records keeps."""
     key = f"{ds}:{scope}"
-    if time.time() - _NFL_GSIM_AUTO_TS.get(key, 0) < 600:
-        return
     _NFL_GSIM_AUTO_TS[key] = time.time()
+    if key in _NFL_GSIM_AUTO_RUNNING:
+        return
+    _NFL_GSIM_AUTO_RUNNING.add(key)
     try:
         waited = 0
-        while any(job.get("status") == "running" for job in JOBS.values()) and waited < 1800:
-            await asyncio.sleep(15)
-            waited += 15
+        while (any(job.get("status") == "running" for job in JOBS.values())
+               or time.time() - _NFL_GSIM_AUTO_TS.get(key, 0) < 15) and waited < 1800:
+            await asyncio.sleep(5)
+            waited += 5
         if any(job.get("status") == "running" for job in JOBS.values()):
             print(f"[nfl_gamesim] auto sims skipped for {ds}: a picks run is still active")
             return
@@ -13605,8 +13609,9 @@ async def _nfl_gsim_auto(ds: str, scope: str = "day") -> None:
             await asyncio.to_thread(_nfl_gsim_save_snapshot, live)
         print(f"[nfl_gamesim] auto sims after run: {len(live)} upcoming games ({scope} of {ds})")
     except Exception as exc:
-        _NFL_GSIM_AUTO_TS.pop(key, None)
         print(f"[nfl_gamesim] auto sims after run failed: {exc!r}")
+    finally:
+        _NFL_GSIM_AUTO_RUNNING.discard(key)
 
 
 def _nfl_gsim_profit(odds, result):
@@ -14762,6 +14767,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <button class="btn" id="getBtn" onclick="getPicks()">🎯 Get Picks</button>
     <button class="btn" id="lastSeasonBtn" onclick="openNflLastSeason()" style="margin-left:10px;background:#6d28d9;color:#fff">📚 View Last Season</button>
     <button class="btn admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button>
+    <button class="btn admin-only" id="runBothBtn" onclick="runBothSystems()" style="margin-left:10px;background:#0d9488;color:#fff">⚡ Run OLD + NEW</button>
     <div class="status-msg" id="statusMsg"></div>
     <div id="nflSystemBadge" style="display:inline-block;margin-top:5px;color:#fbbf24;font-size:.72rem;font-weight:900;letter-spacing:.08em">SYSTEM: OLD</div>
   </div>
@@ -15837,6 +15843,64 @@ function _nflRunScopeChanged(){
   if(hint)hint.textContent=week
     ?'Runs Tuesday through Monday; the next Tuesday starts a new week. Includes Thursday, Sunday and Monday Night Football.'
     :'Runs only the selected calendar date.';
+}
+
+async function runBothSystems(){
+  var btn=document.getElementById('runBtn');
+  var bbtn=document.getElementById('runBothBtn');
+  if((btn&&btn.disabled)||(bbtn&&bbtn.disabled))return;
+  var date=document.getElementById('datePicker').value;
+  var scope=_nflRunScope();
+  if(!date){alert('Please select a date');return;}
+  var status=document.getElementById('statusMsg');
+  if(btn)btn.disabled=true;
+  if(bbtn){bbtn.disabled=true;bbtn.innerHTML='<span class="spinner"></span>Running OLD + NEW...';}
+  document.getElementById('results').innerHTML='';
+  var lastData=null;
+  try{
+    var systems=['OLD','NEW'];
+    for(var si=0;si<systems.length;si++){
+      var sys=systems[si];
+      var sel=document.getElementById('nflSystem');
+      if(sel)sel.value=sys;
+      var badge=document.getElementById('nflSystemBadge');
+      if(badge)badge.textContent='SYSTEM: '+sys;
+      status.innerHTML='<span class="spinner"></span>Step '+(si+1)+'/2 ('+sys+'): Starting '+(scope==='week'?'full week':'slate')+' run...';
+      var r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({date:date,scope:scope,system:sys,token:_nflTok})});
+      var d=await r.json();
+      if(!r.ok||!d.job_id)throw new Error(sys+': '+(d.detail||d.error||'Could not start run'));
+      var jid=d.job_id;
+      while(true){
+        await new Promise(function(res){setTimeout(res,2500);});
+        var sr=await fetch('/api/run/'+jid+'?status_only=true',{cache:'no-store'});
+        if(!sr.ok){
+          if(sr.status===404)throw new Error(sys+': Server restarted mid-run');
+          continue;
+        }
+        var sd=await sr.json();
+        if(sd.progress)status.innerHTML='<span class="spinner"></span>Step '+(si+1)+'/2 ('+sys+'): '+sd.progress;
+        if(sd.status==='done'){
+          var fr=await fetch('/api/run/'+jid,{cache:'no-store'});
+          if(fr.ok){
+            var fd=await fr.json();
+            if(fd&&fd.result)lastData=fd.result;
+          }
+          break;
+        }
+        if(sd.status==='error'||sd.status==='failed'){
+          throw new Error(sys+': '+(sd.error||sd.detail||'Run failed'));
+        }
+      }
+    }
+    if(lastData&&typeof renderResults==='function'){renderResults(lastData);}
+    status.textContent='Both OLD and NEW runs finished. All boards, Edge Coach, Sim, Banks, and Parlays auto-saved.';
+  }catch(e){
+    status.textContent='Error: '+e.message;
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='Run Picks';}
+    if(bbtn){bbtn.disabled=false;bbtn.textContent='⚡ Run OLD + NEW';}
+  }
 }
 
 async function runPicks(){
@@ -21533,21 +21597,22 @@ def _t3_capture_bg():
         try:
             while _t3_time.time() - _T3_CAPTURE["last"] < 60:
                 _t3_time.sleep(10)
-            _t3_build(capture=True)
+            for _lbl, _kw in (
+                ("Top 3 ROI #1", {"capture": True}),
+                ("Top 3 ROI Full", {"capture": True, "full": True}),
+                ("Top 3 ROI #2", {"capture": True, "start_rank": 2}),
+                ("Top 3 ROI Mix", {"capture": True, "mix": True}),
+                ("Top 3 Win % #1", {"capture": True, "win": True}),
+                ("Top 3 Win % Full", {"capture": True, "full": True, "win": True}),
+                ("Top 3 Win % #2", {"capture": True, "win": True, "start_rank": 2}),
+                ("Top 3 Win % Mix", {"capture": True, "win": True, "mix": True}),
+            ):
+                try:
+                    _t3_build(**_kw)
+                except Exception as exc:
+                    print(f"[t3] {_lbl} capture after run failed: {exc!r}")
         except Exception as exc:
             print(f"[t3] capture after run failed: {exc!r}")
-        try:
-            _t3_build(capture=True, full=True)
-        except Exception as exc:
-            print(f"[t3] Full Category Tickets capture after run failed: {exc!r}")
-        try:
-            _t3_build(capture=True, win=True)
-        except Exception as exc:
-            print(f"[t3] Top 3 by Win % capture after run failed: {exc!r}")
-        try:
-            _t3_build(capture=True, full=True, win=True)
-        except Exception as exc:
-            print(f"[t3] Win % Full Category capture after run failed: {exc!r}")
         finally:
             _T3_CAPTURE["running"] = False
             try:
@@ -23033,10 +23098,11 @@ def _bp_capture_bg():
             with _BP_LOCK:
                 _BP_CACHE.clear()
             for _g in _T3_GROUPS:
-                try:
-                    _bp_build(True, "", "", _g)
-                except Exception as exc:
-                    print(f"[bank-protocol] {_g} capture after run failed: {exc!r}")
+                for _md in ("top", "top2", "mix"):
+                    try:
+                        _bp_build(True, "", "", _g, _md)
+                    except Exception as exc:
+                        print(f"[bank-protocol] {_g}/{_md} capture after run failed: {exc!r}")
         except Exception as exc:
             print(f"[bank-protocol] capture after run failed: {exc!r}")
         finally:
@@ -26166,12 +26232,13 @@ def _dw_capture_bg():
             print(f"[dow-win-bank] capture wait failed: {exc!r}")
         try:
             for _g in _T3_GROUPS:
-                for _label, _job in (("dow-win-bank", _dw_build), ("dow-singles-bank", _dws_build),
-                                     ("top-picks-parlays", _tpp_build)):
-                    try:
-                        _job(True, "", "", _g)
-                    except Exception as exc:
-                        print(f"[{_label}] {_g} capture after run failed: {exc!r}")
+                for _md in ("top", "top2", "mix"):
+                    for _label, _job in (("dow-win-bank", _dw_build), ("dow-singles-bank", _dws_build),
+                                         ("top-picks-parlays", _tpp_build)):
+                        try:
+                            _job(True, "", "", _g, mode=_md)
+                        except Exception as exc:
+                            print(f"[{_label}] {_g}/{_md} capture after run failed: {exc!r}")
         finally:
             _DW_CAP["running"] = False
     _t3_th.Thread(target=_go, daemon=True).start()
