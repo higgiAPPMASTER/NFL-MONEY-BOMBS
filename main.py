@@ -72,6 +72,7 @@ ALT_PROP_MARKET_TO_BASE = {
     "player_pass_longest_completion_alternate": "player_pass_longest_completion",
     "player_reception_longest_alternate": "player_reception_longest",
     "player_rush_longest_alternate": "player_rush_longest",
+    "player_tds_over": "player_anytime_td",
 }
 # Position eligibility for the longest-play and QB combined markets.
 NFL_MARKET_POSITIONS = {
@@ -658,7 +659,7 @@ def _odds_cache_set(date_key, props, game_lines, skipped_matchups=None):
 _ALT_COACH_TTL = 15 * 60
 # v4 invalidates old alternate eligibility payloads. Raw ladders are cached
 # separately so a partial refresh retries only unfinished games.
-_ALT_COACH_CACHE_VERSION = 4
+_ALT_COACH_CACHE_VERSION = 5
 _ALT_COACH_RAW_TTL = 15 * 60
 _ALT_COACH_INFLIGHT: Dict[str, asyncio.Task] = {}
 _ALT_COACH_DEFERRED: dict = {}
@@ -2691,13 +2692,22 @@ async def get_prop_lines(event_id: str, date_str: str,
                         point = oc.get("point")
                         price = oc.get("price")
                         if mk == "player_anytime_td":
-                            if side in ("Yes", "No", "Over", "Under"):
-                                if side != "Yes": continue
+                            if is_alternate:
+                                if side not in ("Over", "Yes"): continue
+                                if point is None: continue
+                                try:
+                                    if float(point) < 1.5: continue
+                                except (TypeError, ValueError):
+                                    continue
+                                side = "Over"
                             else:
-                                name = oc.get("name", ""); side = "Yes"
-                                if (oc.get("description") or "") in ("No",): continue
-                            point = 0.5
-                            side  = "Over"
+                                if side in ("Yes", "No", "Over", "Under"):
+                                    if side != "Yes": continue
+                                else:
+                                    name = oc.get("name", ""); side = "Yes"
+                                    if (oc.get("description") or "") in ("No",): continue
+                                point = 0.5
+                                side  = "Over"
                         if not name or point is None: continue
                         key = (
                             f"{_norm(name)}_{raw_mk}_{float(point):g}"
@@ -8140,6 +8150,12 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
     if cached and not cached.get("partial"):
         cached["coach_tracking_status"] = await asyncio.to_thread(
             _nfl_auto_capture_alt_coach, date_str, cached, system)
+        if cached.get("alt_over"):
+            try:
+                cached["alt_over_tracking_status"] = await asyncio.to_thread(
+                    _nfl_auto_capture_alt_over, date_str, cached)
+            except Exception as exc:
+                print(f"[nfl_alt_over] cached auto-capture failed: {exc}")
         if system == "NEW":
             cached.setdefault("system", "NEW")
             cached = _new_sanitize_json(cached)
@@ -8286,6 +8302,12 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
     picks, analysis_timed_out = await asyncio.to_thread(_analyze_alt_lines)
     if analysis_timed_out:
         failed_events.append("alternate analysis deadline")
+    try:
+        alt_over_top, alt_over_all = await asyncio.to_thread(
+            _nfl_build_alt_over, lines, df, date_str, system)
+    except Exception as exc:
+        print(f"[nfl_alt_over] build failed: {exc}")
+        alt_over_top, alt_over_all = [], []
     partial = bool(failed_events) or (
         time.monotonic() - started > _NFL_ALT_OVERALL_TIMEOUT)
     unique_failures = list(dict.fromkeys(failed_events))
@@ -8296,6 +8318,8 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
     payload = {
         "date": date_str, "picks": picks if not partial else [], "lines": len(lines),
         "priced_lines": len(priced_lines),
+        "alt_over": alt_over_top if not partial else [],
+        "alt_over_all": alt_over_all if not partial else [],
         "partial": partial, "authoritative": not partial,
         "capture_allowed": not partial,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -8312,6 +8336,12 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
     if not partial:
         payload["coach_tracking_status"] = await asyncio.to_thread(
             _nfl_auto_capture_alt_coach, date_str, payload, system)
+        try:
+            payload["alt_over_tracking_status"] = await asyncio.to_thread(
+                _nfl_auto_capture_alt_over, date_str, payload)
+        except Exception as exc:
+            print(f"[nfl_alt_over] auto-capture failed: {exc}")
+            payload["alt_over_tracking_status"] = "error"
         await asyncio.to_thread(_alt_coach_cache_set, date_str, payload, system)
     if partial:
         retry_key = f"{system}:{date_str}"
@@ -14322,6 +14352,7 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0d9488" onclick="_nflNavGo(openNflPfTrack)">&#128208; Position Funnel Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#e11d48" onclick="_nflNavGo(openNflStTrack)">&#128293; Streaks Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#dc2626" onclick="_nflNavGo(openNflTdHeatTrack)">&#127777;&#65039; TD Heat Check Record</button>
+        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#f97316" onclick="_nflNavGo(openNflAltOverTrack)">&#128293; Best Alt Over Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#1d4ed8" onclick="_nflNavGo(_nflNavHistorical)">&#128218; Historical Analysis</button>
         <div class="nfl-menu-head">Tools</div>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0e7490" onclick="_nflNavGo(openNflGameSim)">&#127922; 10K Game Simulator</button>
@@ -14371,7 +14402,7 @@ document.addEventListener('keydown',function(e){
   var r=document.getElementById('nflRoleRiskOv');if(r&&r.classList.contains('open'))closeNflRoleRisk();
 });
 // Every track record opens in one closable overlay; none show on the page until chosen.
-var _NFL_REC_CARDS=['nfl-main-track-card','nfl-overflow-track-card','nfl-gp-record-section','nfl-coach-track-section','nfl-gsim-record-section','nfl-hc-track-card','nfl-pf-track-card','nfl-st-track-card','nfl-gsim-section','nfl-tdheat-track-card'];
+var _NFL_REC_CARDS=['nfl-main-track-card','nfl-overflow-track-card','nfl-gp-record-section','nfl-coach-track-section','nfl-gsim-record-section','nfl-hc-track-card','nfl-pf-track-card','nfl-st-track-card','nfl-gsim-section','nfl-tdheat-track-card','nfl-altover-track-card'];
 var _nflRecHome={};
 function _nflRecHost(){
   var ov=document.getElementById('nflRecOv');
@@ -14803,6 +14834,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflGameTeamCoach()"><b class="ncx-t">&#127944; Best Play Each Game &amp; Team</b><small>Top play per game and per team</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflCoachPreset('Show the best under plays','best_unders')"><b class="ncx-t">Best Unders</b><small>Strongest Under sides on the board</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f59e0b" onclick="askNflAltCoach()" id="nflAltCoachBtn"><b class="ncx-t">Best Alt-Line Edge Plays · Top 10</b><small>Genuine alternate-line ladders</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflAltOverCoach()" id="nflAltOverBtn"><b class="ncx-t">&#128293; Best Alt Over · Top 10</b><small>High-upside over-the-line booms (3+ TDs, 2+ TDs, 100+ yds)</small></button>
       </div>
       <div class="ncx-grid" data-ncx-panel="pos" hidden>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#60a5fa" onclick="askNflCoachPreset('Show the best passing plays','passing')"><b class="ncx-t">Passing</b><small>QB yards, TDs, attempts &amp; completions</small></button>
@@ -20818,24 +20850,26 @@ def _t3_started(p, now_utc) -> bool:
         return False
 
 
-def _t3_groups(rows: list, n: int, full: bool) -> list:
+def _t3_groups(rows: list, n: int, full: bool, start_rank: int = 1) -> list:
     """One category's ticket(s) for a day as (start position, plays).
-    Top Picks = its first N priced plays; Full Category = fixed N-play groups
-    down the whole Top 10 (positions 1-N, N+1-2N, ...)."""
+    Top Picks = its first N priced plays (or starting at #2 when start_rank==2);
+    Full Category = fixed N-play groups down the whole Top 10."""
     top = _t3_top(rows)
     if full:
         return [(s, top[s:s + n]) for s in range(0, len(top) - n + 1, n)]
-    return [(0, [p for p in top if _t3_odds(p.get("odds")) is not None][:n])]
+    priced = [p for p in top if _t3_odds(p.get("odds")) is not None]
+    off = 1 if int(start_rank or 1) == 2 else 0
+    return [(off, priced[off:off + n])]
 
 
 def _t3_rank(boards: dict, n: int, full: bool = False, win: bool = False,
-             min_n: int = None) -> dict:
+             min_n: int = None, start_rank: int = 1) -> dict:
     """{group: [qualified categories, best ROI first]} for an N-leg parlay."""
     found = []
     for k, days in boards.items():
         tickets = []
         for d in sorted(days):
-            for s, pr in _t3_groups(days[d], n, full):
+            for s, pr in _t3_groups(days[d], n, full, start_rank):
                 if len(pr) < n or any(_t3_odds(p.get("odds")) is None or p.get("result") not in _T3_RESULTS
                                       for p in pr):
                     continue
@@ -21219,15 +21253,17 @@ def _t3_leg_out(p, now_utc) -> dict:
             "id": _t3_ident(p), "gk": _t3_gkey(p), "started": _t3_started(p, now_utc)}
 
 
-def _t3_select(ranked: list, today: dict, n: int, now_utc) -> list:
+def _t3_select(ranked: list, today: dict, n: int, now_utc, start_rank: int = 1) -> list:
     out, used = [], set()
+    off = 1 if int(start_rank or 1) == 2 else 0
     for c in ranked:
         pr, used_key = None, None
         for k in c["keys"]:
             rows = today.get(k)
             if rows:
-                pr = [p for p in _t3_top(rows)
-                      if _t3_odds(p.get("odds")) is not None and not _t3_started(p, now_utc)][:n]
+                avail = [p for p in _t3_top(rows)
+                         if _t3_odds(p.get("odds")) is not None and not _t3_started(p, now_utc)]
+                pr = avail[off:off + n]
                 used_key = k
                 break
         if not pr or len(pr) < n:
@@ -21294,15 +21330,16 @@ def _t3_snap_read(date_str: str, cat: str = _T3_SNAP_CAT):
 
 
 def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bool = False,
-              dow: str = "", slate: str = "", system: str = "") -> dict:
+              dow: str = "", slate: str = "", system: str = "", start_rank: int = 1) -> dict:
     """Today's Top 3 ROI parlays per size (Top Picks, or Full Category Tickets
     when full=True; each saved in its own record). Each size's saved parlays
     lock once any of their games starts; until then the latest run replaces them."""
     month = _roi_month(month)
     dow = _roi_dow(dow)
     slate = _roi_slate(slate)
-    if month or dow or slate:
-        capture = False  # Month / day-of-week / slate rankings are an unsaved preview only.
+    start_rank = 2 if (int(start_rank or 1) == 2 and not full and not win) else 1
+    if month or dow or slate or start_rank == 2:
+        capture = False  # Month / day-of-week / slate / Start-at-#2 rankings are an unsaved preview only.
     from datetime import timezone as _tz
     now_utc = datetime.now(_tz.utc)
     today = _t3_today()
@@ -21316,7 +21353,17 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
         sz = []
         for n in (_T3W_SIZES if win else _T3_SIZES):
             sk = f"{g}|{n}"
-            ranked = (hist[("ranked_winfull" if full else "ranked_win") if win else ("ranked_full" if full else "ranked")].get(n) or {}).get(g) or []
+            if start_rank == 2:
+                if "_sr2_boards" not in hist:
+                    _b2 = _roi_filter_boards(_rc_boards(), month, dow, slate)
+                    hist["_sr2_boards"] = _b2
+                    hist["_sr2_ranked"] = {
+                        nn: _t3_rank(_b2, nn, False, False, _roi_min_tickets(month, dow), start_rank=2)
+                        for nn in _T3_SIZES
+                    }
+                ranked = (hist["_sr2_ranked"].get(n) or {}).get(g) or []
+            else:
+                ranked = (hist[("ranked_winfull" if full else "ranked_win") if win else ("ranked_full" if full else "ranked")].get(n) or {}).get(g) or []
             prev = saved_sizes.get(sk)
             locked = bool(prev) and any(_t3_started(l, now_utc) for par in prev for l in par.get("legs") or [])
             if locked:
@@ -21325,7 +21372,8 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
                     for l in par.get("legs") or []:
                         l["started"] = _t3_started(l, now_utc)
             else:
-                picks = (_t3_select_full if full else _t3_select)(ranked, tb, n, now_utc)
+                picks = (_t3_select_full(ranked, tb, n, now_utc) if full
+                         else _t3_select(ranked, tb, n, now_utc, start_rank))
             sizes_out[sk] = picks
             sz.append({"legs": n, "qualified": len(ranked), "locked": locked,
                        "picks": picks, "rankings": ranked[:_T3_PER_SIZE]})
@@ -21342,7 +21390,8 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
         label = ("Win % Full Category tickets" if full else "Top 3 by Win % tickets") if win else ("Full Category Tickets" if full else "Top 3 ROI parlays")
         print(f"[t3] {'saved' if ok else 'FAILED to save'} {label} for {today}")
     return {"date": today, "stake": _T3_STAKE, "min_parlays": _roi_min_tickets(month, dow),
-            "mode": ("winfull" if full else "win") if win else ("full" if full else "top"),
+            "mode": ("winfull" if full else "win") if win else ("full" if full else ("top2" if start_rank == 2 else "top")),
+            "start_rank": start_rank,
             "groups": [x for x in groups if x["label"] == _sys_group(system)],
             "system": _sys_code(_sys_group(system)), "ranked_at": hist["ts"],
             "month": month, "dow": dow, "slate": slate, "slates": _roi_slate_options(),
@@ -21498,6 +21547,11 @@ def _t3_get_results(full: bool = False, mode: str = "", system: str = "") -> dic
         except Exception as exc:
             print(f"[t3] TD Heat Check settlement failed: {exc!r}")
             warnings.append("TD Heat Check results could not be fully updated. Retry Get Results.")
+        try:
+            _nfl_grade_alt_over()
+        except Exception as exc:
+            print(f"[t3] Best Alt Over settlement failed: {exc!r}")
+            warnings.append("Best Alt Over results could not be fully updated. Retry Get Results.")
         _t3_history(force=True)
         _mpa_rebuild_bg()
         result = _t3_record(full, "", mode == "win", "", "", system)
@@ -21583,10 +21637,11 @@ def _t3_api_routes(app_obj, prefix: str = "/api/top3-roi"):
         return await reply(_roi_results_for_month, full, month, "win" if win else "", dow, slate, grp)
 
     @app_obj.get(prefix)
-    async def t3_today_plays(month: str = "", dow: str = "", slate: str = "", system: str = ""):
+    async def t3_today_plays(month: str = "", dow: str = "", slate: str = "", system: str = "", start_rank: int = 1):
         month, dow, slate = _roi_require_month(month), _roi_require_dow(dow), _roi_require_slate(slate)
         grp = _sys_require(system)
-        return await reply(_t3_build, True, False, month, False, dow, slate, grp)
+        sr = 2 if int(start_rank or 1) == 2 else 1
+        return await reply(_t3_build, sr == 1, False, month, False, dow, slate, grp, sr)
 
     @app_obj.get(prefix + "/record")
     async def t3_record(month: str = "", dow: str = "", slate: str = "", system: str = ""):
@@ -22036,6 +22091,20 @@ def _t3_history_boards() -> dict:
                 det = r.get("detail")
                 _t3_nfl_coach(boards, group, preset, r.get("date"),
                               det if isinstance(det, list) else [], actuals.get(r.get("date")) or {})
+    # Best Alt Over (high-upside over-the-line Edge Coach record, shared across OLD & NEW)
+    try:
+        for r in _t3_iter({"app": f"eq.{_NFL_ALT_OVER_APP}", "category": f"eq.{_NFL_ALT_OVER_CAT}",
+                           "select": "date,detail"}):
+            d = r.get("date")
+            det = [p for p in (r.get("detail") or []) if isinstance(p, dict)
+                   and _t3_result(p.get("result")) is not None]
+            det.sort(key=lambda p: int(p.get("alt_rank") or 99))
+            for group, _, _, _, _ in _T3_NFL_SYSTEMS:
+                for i, p in enumerate(det):
+                    _t3_add(boards, (group, "Edge Coach", "Best Alt Over", ""),
+                            d, p, p.get("alt_rank"), i, "OVER")
+    except Exception as exc:
+        print(f"[t3] Best Alt Over history read failed: {exc}")
     return boards
 
 
@@ -22111,6 +22180,24 @@ def _t3_today_boards_raw(today: str) -> dict:
                                   [dict(p, result=None) for p in det if isinstance(p, dict)], None,
                                   [dict(p, result=None) for p in full if isinstance(p, dict)]
                                   if full else None)
+    # Best Alt Over today's saved or cached pregame Top 10
+    try:
+        ao_rows = []
+        for r in _t3_read({"app": f"eq.{_NFL_ALT_OVER_APP}", "category": f"eq.{_NFL_ALT_OVER_CAT}",
+                           "date": f"eq.{today}", "select": "date,detail"}, page=1):
+            if isinstance(r.get("detail"), list):
+                ao_rows.extend(r["detail"])
+        if not ao_rows:
+            ac = _alt_coach_cache_get(today, allow_stale=True, system="OLD") or {}
+            ao_rows = list(ac.get("alt_over") or [])
+        ao_rows = [p for p in ao_rows if isinstance(p, dict)]
+        ao_rows.sort(key=lambda p: int(p.get("alt_rank") or 99))
+        for group, _, _, _, _ in _T3_NFL_SYSTEMS:
+            for i, p in enumerate(ao_rows):
+                _t3_add(boards, (group, "Edge Coach", "Best Alt Over", ""),
+                        today, p, p.get("alt_rank") or (i + 1), i, "OVER")
+    except Exception as exc:
+        print(f"[t3] Best Alt Over today read failed: {exc}")
     return {k: v.get(today) or [] for k, v in boards.items()}
 
 
@@ -22168,6 +22255,7 @@ _T3_UI = r"""
     <div class="t3-bar"><span class="t3-title" id="t3Title">&#127942; Top 3 ROI Plays</span><button type="button" class="t3-tab" id="t3GetResults" onclick="t3GetResults()">Get Results</button><button type="button" class="t3-close" onclick="closeT3Roi()" aria-label="Close">&#10005; Close</button></div>
     <div class="t3-tabs" role="tablist" aria-label="Betting method">
       <button type="button" class="t3-tab t3-mode on" id="t3ModeTop" role="tab" onclick="t3Mode('top')">Top Picks</button>
+      <button type="button" class="t3-tab t3-mode" id="t3ModeTop2" role="tab" onclick="t3Mode('top2')">Start at #2</button>
       <button type="button" class="t3-tab t3-mode" id="t3ModeFull" role="tab" onclick="t3Mode('full')">Full Category Tickets</button>
       <button type="button" class="t3-tab t3-mode" id="t3ModeWin" role="tab" style="display:none" onclick="t3Mode('win')">Top Picks</button>
       <button type="button" class="t3-tab t3-mode" id="t3ModeWinFull" role="tab" style="display:none" onclick="t3Mode('winfull')">Full Category Tickets</button>
@@ -22425,16 +22513,16 @@ function load(){
   if(mode==='winfull')full=true;
   var wl=mode==='winfull'?'Win % Full Category':'Win % Top Picks';
   body.innerHTML=(mode==='win'||mode==='winfull')?'<div class="t3-empty">Loading '+(tab==='today'?"today's "+wl+' tickets':'the '+wl+' record')+'... (first load reads every saved record, so it can take a minute)</div>':'<div class="t3-empty">Loading '+(tab==='today'?(full?"today's Full Category Tickets":"today's Top 3 ROI parlays"):(full?'the Full Category Tickets record':'the Top 3 ROI record'))+'... (first load reads every saved record, so it can take a minute)</div>';
-  fetch('/api/top3-roi'+(mode==='winfull'?'/win/full':mode==='win'?'/win':full?'/full':'')+(tab==='today'?'':'/record')+'?month='+encodeURIComponent(month)+'&dow='+encodeURIComponent(dow)+'&slate='+encodeURIComponent(slate),{credentials:'include',cache:'no-store'})
+  fetch('/api/top3-roi'+(mode==='winfull'?'/win/full':mode==='win'?'/win':full?'/full':'')+(tab==='today'||mode==='top2'?'':'/record')+'?month='+encodeURIComponent(month)+'&dow='+encodeURIComponent(dow)+'&slate='+encodeURIComponent(slate)+(mode==='top2'?'&start_rank=2':''),{credentials:'include',cache:'no-store'})
     .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.detail||('HTTP '+r.status));return j;});})
     .then(function(j){if(requestId!==LOAD_ID||T3.tab!==tab||T3.mode!==mode||T3.month!==month||T3.dow!==dow||T3.slate!==slate)return;try{body.innerHTML=tab==='today'?renderToday(j):renderRecord(j);}catch(e){console.error(e);body.innerHTML='<div class="t3-empty">Could not display this view: '+esc(e.message)+'</div>';}})
     .catch(function(e){if(requestId!==LOAD_ID||T3.tab!==tab||T3.mode!==mode||T3.month!==month||T3.dow!==dow||T3.slate!==slate)return;body.innerHTML='<div class="t3-empty">'+esc(e.message||'Unavailable right now. Please retry.')+' <button type="button" class="t3-tab" onclick="t3Show(\''+tab+'\')">Retry</button></div>';});
 }
 window.t3Show=function(tab){T3.tab=tab;document.getElementById('t3TabToday').classList.toggle('on',tab==='today');var rec=document.getElementById('t3TabRec');rec.classList.toggle('on',tab==='record');rec.textContent=T3.mode==='winfull'?'Full Category Record':T3.mode==='win'?'Top Picks Record':T3.mode==='full'?'Full Category Record':'Top Picks Record';load();};
-window.t3Mode=function(mode){if(RESULTS_BUSY)return;T3.mode=mode;document.getElementById('t3ModeTop').classList.toggle('on',mode==='top');document.getElementById('t3ModeFull').classList.toggle('on',mode==='full');document.getElementById('t3ModeWin').classList.toggle('on',mode==='win');document.getElementById('t3ModeWinFull').classList.toggle('on',mode==='winfull');var tt=document.getElementById('t3Title');if(tt)tt.innerHTML=(mode==='win'||mode==='winfull')?'&#127919; Top 3 Categories by Win %':'&#127942; Top 3 ROI Plays';t3Show(T3.tab);};
-document.getElementById('t3Body').addEventListener('click',function(e){var b=e.target.closest('[data-rc]');if(!b)return;e.preventDefault();var c=JSON.parse(b.getAttribute('data-rc'));openRoiCat({keys:c.keys,size:c.size,method:(T3.mode==='full'||T3.mode==='winfull')?'full':'top',month:T3.month,dow:T3.dow,slate:T3.slate,stake:t3Stake(),title:c.board,sub:c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
+window.t3Mode=function(mode){if(RESULTS_BUSY)return;T3.mode=mode;document.getElementById('t3ModeTop').classList.toggle('on',mode==='top');var b2=document.getElementById('t3ModeTop2');if(b2)b2.classList.toggle('on',mode==='top2');document.getElementById('t3ModeFull').classList.toggle('on',mode==='full');document.getElementById('t3ModeWin').classList.toggle('on',mode==='win');document.getElementById('t3ModeWinFull').classList.toggle('on',mode==='winfull');var recTab=document.getElementById('t3TabRec');if(recTab)recTab.style.display=mode==='top2'?'none':'';if(mode==='top2')T3.tab='today';var tt=document.getElementById('t3Title');if(tt)tt.innerHTML=(mode==='win'||mode==='winfull')?'&#127919; Top 3 Categories by Win %':(mode==='top2'?'&#127942; Top 3 ROI Plays · Start at #2':'&#127942; Top 3 ROI Plays');t3Show(T3.tab);};
+document.getElementById('t3Body').addEventListener('click',function(e){var b=e.target.closest('[data-rc]');if(!b)return;e.preventDefault();var c=JSON.parse(b.getAttribute('data-rc'));openRoiCat({keys:c.keys,size:c.size,method:(T3.mode==='full'||T3.mode==='winfull')?'full':(T3.mode==='top2'?'top2':'top'),month:T3.month,dow:T3.dow,slate:T3.slate,stake:t3Stake(),title:c.board,sub:c.section+' \u00b7 '+c.side+(c.system?' \u00b7 System '+c.system:'')});});
 window.openT3Roi=function(){var ov=document.getElementById('t3Ov');if(!ov)return;ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';t3Show(T3.tab);};
-function t3Section(win){['t3ModeTop','t3ModeFull'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display=win?'none':'';});['t3ModeWin','t3ModeWinFull'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display=win?'':'none';});var tt=document.getElementById('t3Title');if(tt)tt.innerHTML=win?'&#127919; Top 3 Categories by Win %':'&#127942; Top 3 ROI Plays';var td=document.getElementById('t3TabToday');if(td&&!T3.month)td.textContent=win?"Today's Plays":"Today's Parlays";}
+function t3Section(win){['t3ModeTop','t3ModeTop2','t3ModeFull'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display=win?'none':'';});['t3ModeWin','t3ModeWinFull'].forEach(function(id){var b=document.getElementById(id);if(b)b.style.display=win?'':'none';});var tt=document.getElementById('t3Title');if(tt)tt.innerHTML=win?'&#127919; Top 3 Categories by Win %':'&#127942; Top 3 ROI Plays';var td=document.getElementById('t3TabToday');if(td&&!T3.month)td.textContent=win?"Today's Plays":"Today's Parlays";}
 window.openT3Win=function(){if(RESULTS_BUSY)return;var ov=document.getElementById('t3Ov');if(!ov)return;t3Section(true);t3Mode('win');ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';};
 window.openT3RoiTop=window.openT3Roi;window.openT3Roi=function(){if(!RESULTS_BUSY)t3Section(false);if((T3.mode==='win'||T3.mode==='winfull')&&!RESULTS_BUSY){T3.mode='top';document.getElementById('t3ModeTop').classList.add('on');document.getElementById('t3ModeWin').classList.remove('on');document.getElementById('t3ModeWinFull').classList.remove('on');var tt=document.getElementById('t3Title');if(tt)tt.innerHTML='&#127942; Top 3 ROI Plays';}window.openT3RoiTop();};
 window.closeT3Roi=function(){var ov=document.getElementById('t3Ov');if(ov)ov.classList.remove('open');document.body.style.overflow='';};
@@ -23340,15 +23428,17 @@ _R30_LOCK = _t3_th.Lock()
 _R30_SIZES = (1, 2, 3, 4, 5)
 
 
-def _r30_tickets(rows, n, full):
+def _r30_tickets(rows, n, full, start_rank=1):
     # Preserve positions: an unpriced pick invalidates its whole fixed group,
     # rather than promoting a lower-ranked player into that group.
     top = _t3_top(rows)
     if full:
         return [(i, top[i:i+n]) for i in range(0, len(top)-n+1, n)]
-    # Top Picks matches the existing approved ROI reports' top-priced method.
+    # Top Picks matches the existing approved ROI reports' top-priced method
+    # (or starts at #2 when start_rank == 2: #2, 2-3, 2-3-4, 2-3-4-5, 2-3-4-5-6).
     priced = [p for p in top if _t3_odds(p.get("odds")) is not None]
-    return [(0, priced[:n])] if len(priced) >= n else []
+    off = 1 if int(start_rank or 1) == 2 else 0
+    return [(off, priced[off:off+n])] if len(priced) >= off + n else []
 
 
 def _r30_ticket(plays, date_str, start):
@@ -23447,14 +23537,14 @@ def _r30_dedup_entries(entries):
     return out
 
 
-def _r30_report(boards, n, full, min_n=None):
+def _r30_report(boards, n, full, min_n=None, start_rank=1):
     min_n = _T3_MIN_PARLAYS if min_n is None else min_n
     merged = {}
     for key, days in boards.items():
         tickets = []
         skipped = 0
         for date_str in sorted(days):
-            for position, plays in _r30_tickets(days[date_str], n, full):
+            for position, plays in _r30_tickets(days[date_str], n, full, start_rank):
                 ticket = _r30_ticket(plays, date_str, position)
                 if ticket is None:
                     skipped += 1
@@ -23621,11 +23711,12 @@ def _r30_build(force=False, month="", dow="", slate=""):
         months = _roi_month_options(d for days in boards.values() for d in days)
         boards = _roi_filter_boards(boards, month, dow, slate)
         reports = {}
-        for mode in ("top", "full"):
+        for mode in ("top", "top2", "full"):
             reports[mode] = {}
             for n in _R30_SIZES:
                 reports[mode][str(n)] = _r30_report(boards, n, mode == "full",
-                                                    _roi_min_tickets(month, dow))
+                                                    _roi_min_tickets(month, dow),
+                                                    start_rank=2 if mode == "top2" else 1)
                 gc.collect()
         boards = None
         payload = {"ts": now, "as_of": date_str, "stake": _T3_STAKE,
@@ -23731,7 +23822,7 @@ def _r30_slate_splits(mode="top", size=1, month="", dow="", force=False, fresh=F
         for bkey, days in boards.items():
             tickets = []
             for d in sorted(days):
-                for pos, plays in _r30_tickets(days[d], size, full):
+                for pos, plays in _r30_tickets(days[d], size, full, start_rank=2 if mode == "top2" else 1):
                     t = _r30_ticket(plays, d, pos)
                     if t is None:
                         continue
@@ -23922,7 +24013,7 @@ async def roi30_slate_splits(mode: str = "top", size: int = 1, month: str = "", 
     month = _roi_require_month(month)
     dow = _roi_require_dow(dow)
     from fastapi.responses import JSONResponse as _JR
-    if mode not in ("top", "full") or size not in _R30_SIZES:
+    if mode not in ("top", "top2", "full") or size not in _R30_SIZES:
         return _JR({"detail": "Choose Top Picks or Full Category and a size from 1 to 5."},
                    status_code=400)
     try:
@@ -23946,11 +24037,13 @@ async def roi30_categories(mode: str = "top", size: int = 1, refresh: bool = Fal
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
-    if mode not in ("top", "full") or size not in _R30_SIZES:
+    if mode not in ("top", "top2", "full") or size not in _R30_SIZES:
         return _JR({"detail": "Choose Top Picks or Full Category and a size from 1 to 5."},
                    status_code=400)
     try:
         payload = await _mpa_bg(_r30_build, refresh, month, dow, slate)
+        if mode not in (payload.get("reports") or {}):
+            payload = await _mpa_bg(_r30_build, True, month, dow, slate)
         return _JR(_r30_public(payload, mode, size, category, grp),
                    headers={"Cache-Control": "no-store"})
     except _MpaPending:
@@ -23980,7 +24073,7 @@ async def roi30_results(mode: str = "top", size: int = 1, month: str = "", dow: 
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
-    if mode not in ("top", "full") or size not in _R30_SIZES:
+    if mode not in ("top", "top2", "full") or size not in _R30_SIZES:
         return _JR({"detail": "Choose a valid method and ticket size."}, status_code=400)
     try:
         return _JR(await _mpa_bg(_r30_results_job, mode, size, month, dow, slate, grp),
@@ -24059,7 +24152,7 @@ def _rc_groups(rows, n, method):
         # Building Bank: the category's #1..#N plays together (never shortened).
         top = _t3_top(rows)
         return [(0, top[:n])] if len(top) >= n else []
-    return _r30_tickets(rows, n, method == "full")
+    return _r30_tickets(rows, n, method == "full", start_rank=2 if method == "top2" else 1)
 
 
 def _rc_category(key, size, method, month="", dow="", slate=""):
@@ -24192,7 +24285,7 @@ async def roi_category_history(key: str = "", size: int = 1, method: str = "top"
     dow = _roi_require_dow(dow)
     slate = _roi_require_slate(slate)
     from fastapi.responses import JSONResponse as _JR
-    if not key or size not in (1, 2, 3, 4, 5) or method not in ("top", "full", "bank"):
+    if not key or size not in (1, 2, 3, 4, 5) or method not in ("top", "top2", "full", "bank"):
         return _JR({"detail": "Choose a category, a method and a ticket size from 1 to 5."}, status_code=400)
     if method in ("top", "full") and not month and not dow:
         try:
@@ -24260,6 +24353,7 @@ function methodText(s){
   var n=Number(s.size)||1;
   if(s.method==='full')return 'Full Category tickets, '+(n===1?'singles':n+'-leg groups in Top 10 order');
   if(s.method==='bank')return 'Building Bank, '+(n===1?'#1 priced play':'#1 to #'+n+' plays together');
+  if(s.method==='top2')return 'Start at #2, '+(n===1?'#2 priced play':'picks #2 to #'+(n+1)+' priced plays');
   return 'Top Picks, '+(n===1?'#1 priced play':'first '+n+' priced plays');
 }
 function posText(t,s){
@@ -24380,7 +24474,7 @@ _R30_UI = r"""
 <div class="r30-head"><strong id="r30Title">Top 30 ROI Categories</strong><div><button type="button" id="r30Refresh" onclick="r30Load(true)">Refresh Rankings</button> <button type="button" id="r30Results" onclick="r30Load(false,true)">Get Results</button> <button type="button" onclick="closeRoi30()">Close</button></div></div>
 <div class="r30-controls" aria-label="View"><button type="button" id="r30ViewRank" class="on" onclick="r30View('rank')">Top 30 Rankings</button><button type="button" id="r30ViewSplit" onclick="r30View('splits')">Thu vs Sun vs Mon ROI</button></div>
 <div class="r30-controls" id="r30Months" aria-label="ROI month"></div>
-<div class="r30-controls" aria-label="Betting method"><button type="button" id="r30Top" class="on" onclick="r30Method('top')">Top Picks</button><button type="button" id="r30Full" onclick="r30Method('full')">Full Category</button></div>
+<div class="r30-controls" aria-label="Betting method"><button type="button" id="r30Top" class="on" onclick="r30Method('top')">Top Picks</button><button type="button" id="r30Top2" onclick="r30Method('top2')">Start at #2</button><button type="button" id="r30Full" onclick="r30Method('full')">Full Category</button></div>
 <div class="r30-controls" aria-label="Ticket size"><button type="button" data-r30-size="1" class="on" onclick="r30Size(1)">Singles</button><button type="button" data-r30-size="2" onclick="r30Size(2)">2 Legs</button><button type="button" data-r30-size="3" onclick="r30Size(3)">3 Legs</button><button type="button" data-r30-size="4" onclick="r30Size(4)">4 Legs</button><button type="button" data-r30-size="5" onclick="r30Size(5)">5 Legs</button><label>Amount per ticket $ <input id="r30Stake" type="number" min="0.01" step="0.01" value="500" inputmode="decimal" style="width:105px" oninput="r30Amount()"></label></div>
 <div id="r30Body" aria-live="polite"></div>
 </div></div>
@@ -24443,7 +24537,7 @@ function headers(first,sortable){return '<tr><th>'+first+'</th><th>Category / Si
 function render(d){
   monthButtons('r30Months',d.months,MONTH,r30Month,DOW,r30Dow,d.slates,SLATE,r30Slate);
   var counts={1:'10 singles',2:'five 2-leg tickets: 1–2, 3–4, 5–6, 7–8, 9–10',3:'three 3-leg tickets: 1–3, 4–6, 7–9',4:'two 4-leg tickets: 1–4, 5–8',5:'two 5-leg tickets: 1–5, 6–10'};
-  var h='<p class="r30-note"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
+  var h='<p class="r30-note"><b>Running results: '+esc(periodName(d))+'. Rankings and daily totals use only this period.</b> '+(d.mode==='full'?'Full Category uses fixed groups in original order. A 10-pick category makes '+counts[d.size]+'. Incomplete groups are unused; a group with an unpriced pick is skipped whole.':d.mode==='top2'?'Start at #2 skips #1 and uses '+(d.size===1?'the #2 priced pick':'picks #2 to #'+(d.size+1)+' priced picks')+' from the category’s Top 10 each day, one ticket per category.':'Top Picks uses only '+(d.size===1?'the #1 priced pick':'the first '+d.size+' priced picks')+' from the category’s Top 10 each day, one ticket per category.')+' One play per player per category; Overs and Unders stay separate. Genuine odds must be −1000 or longer. '+((d.month||d.dow)?'No minimum for a selected month or day of week: every category with at least one decided ticket is ranked.':'At least '+d.min_tickets+' decided tickets required in the selected period; fewer than 30 categories may qualify.')+'  Identical system tickets are merged, never double counted.</p>';
   h+='<p class="r30-note">Ranking is ROI, not total profit. $500 per ticket is the fixed comparison basis; changing the amount scales dollars only. Total Bet includes pending tickets; Total Return includes push refunds. Pending tickets are not losses. All-push refunds are excluded from ROI’s risked stake. Last calculated '+esc(new Date(d.updated*1000).toLocaleString())+'. Click any category to see every day it was bet: date, players, odds, result and profit.</p>';
   ((d.grading||{}).warnings||[]).forEach(function(w){h+='<p class="r30-note">'+esc(w)+'</p>';});
   h+='<div id="r30Detail"></div>';
@@ -24545,7 +24639,7 @@ window.r30Load=function(refresh,settle){
   var job=spl?(settle?req(url,'POST').then(function(){return req(spEndpoint(true));}):req(spEndpoint(refresh))):req(url,settle?'POST':'GET');
   job.then(function(d){if(id!==SEQ||MODE!==mode||SIZE!==size||MONTH!==month||DOW!==dow||SLATE!==slate||VIEW!==view)return;LAST=d;if(spl)renderSplits(d);else render(d);}).catch(function(e){if(id===SEQ)el('r30Body').innerHTML='<p class="r30-note">'+esc(e.message)+' <button type="button" onclick="r30Load(true)">Retry Rankings</button></p>';}).then(function(){if(settle){SETTLING=false;el('r30Results').disabled=false;el('r30Refresh').disabled=false;}});
 };
-window.r30Method=function(mode){if(SETTLING)return;MODE=mode;el('r30Top').classList.toggle('on',mode==='top');el('r30Full').classList.toggle('on',mode==='full');r30Load();};
+window.r30Method=function(mode){if(SETTLING)return;MODE=mode;el('r30Top').classList.toggle('on',mode==='top');if(el('r30Top2'))el('r30Top2').classList.toggle('on',mode==='top2');el('r30Full').classList.toggle('on',mode==='full');var lb=mode==='top2'?{1:'#2 Single',2:'2–3',3:'2–3–4',4:'2–3–4–5',5:'2–3–4–5–6'}:{1:'Singles',2:'2 Legs',3:'3 Legs',4:'4 Legs',5:'5 Legs'};document.querySelectorAll('[data-r30-size]').forEach(function(b){var k=Number(b.dataset.r30Size);if(lb[k])b.textContent=lb[k];});r30Load();};
 window.r30Size=function(size){if(SETTLING)return;SIZE=size;document.querySelectorAll('[data-r30-size]').forEach(function(b){b.classList.toggle('on',Number(b.dataset.r30Size)===size);});r30Load();};
 window.openRoi30=function(){el('r30Ov').classList.add('open');el('r30Ov').scrollTop=0;document.body.style.overflow='hidden';r30Load();};
 window.closeRoi30=function(){el('r30Ov').classList.remove('open');document.body.style.overflow='';};
@@ -26945,3 +27039,507 @@ function renderNflTdHeatTrack(){
 </script>
 """
 HTML = HTML.replace("</body>", _NFL_TDHEAT_UI + "</body>", 1)
+
+
+# ─── Best Alt Over (High-Upside Over-the-Line Edge Coach + Own Record) ──────
+_NFL_ALT_OVER_APP = "nfl_alt_over_track"
+_NFL_ALT_OVER_CAT = "best_alt_over"
+_NFL_ALT_OVER_TOP = 10
+_NFL_ALT_OVER_MARKETS = {
+    "player_pass_tds": ("Pass TDs", "passing_tds", "QB"),
+    "player_anytime_td": ("2+ TDs", "anytime_td", "TD"),
+    "player_pass_yds": ("Pass Yds", "passing_yards", "PASS"),
+    "player_pass_rush_yds": ("Pass+Rush Yds", "pass_rush_yards", "PASS"),
+    "player_rush_yds": ("Rush Yds", "rushing_yards", "RUSH"),
+    "player_reception_yds": ("Rec Yds", "receiving_yards", "REC"),
+    "player_receptions": ("Receptions", "receptions", "REC"),
+    "player_pass_completions": ("Completions", "completions", "PASS"),
+    "player_pass_longest_completion": ("Longest Pass", "pass_longest", "LONG"),
+    "player_reception_longest": ("Longest Rec", "rec_longest", "LONG"),
+    "player_rush_longest": ("Longest Rush", "rush_longest", "LONG"),
+}
+
+
+def _nfl_alt_over_std_lines(date_str: str, system: str = "OLD") -> dict:
+    """Read cached standard lines for date_str so Best Alt Over only picks
+    alternate Over lines strictly ABOVE the player's standard book line."""
+    std_map = {}
+    try:
+        cache_name = f"nfl_new_picks_{date_str}.json" if str(system).upper() == "NEW" else f"nfl_picks_{date_str}.json"
+        p = _CACHE_DIR / cache_name
+        if not p.exists():
+            p = _CACHE_DIR / f"nfl_picks_{date_str}.json"
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            for row in (data.get("all") or data.get("picks") or []):
+                if not isinstance(row, dict):
+                    continue
+                mk = str(row.get("market") or "").strip().lower()
+                nm = _norm(str(row.get("name") or ""))
+                try:
+                    ln = float(row.get("line"))
+                except (TypeError, ValueError):
+                    continue
+                if nm and mk and (nm, mk) not in std_map:
+                    std_map[(nm, mk)] = ln
+    except Exception:
+        pass
+    return std_map
+
+
+def _nfl_build_alt_over(alt_lines, df, date_str: str, system: str = "OLD"):
+    """Build high-upside over-the-line alternate Over plays from unfiltered
+    sportsbook alternate ladders + nfl-verse vs-team & current-season boom history."""
+    if not alt_lines or df is None or getattr(df, "empty", True):
+        return [], []
+    std_map = _nfl_alt_over_std_lines(date_str, system)
+    reg = df
+    if "season_type" in reg.columns:
+        reg = reg[reg["season_type"].astype(str).str.upper() == "REG"]
+    if reg.empty:
+        return [], []
+    latest_season = int(reg["season"].max()) if "season" in reg.columns else 0
+    order_cols = [c for c in ("season", "week") if c in reg.columns]
+    if order_cols:
+        reg = reg.sort_values(order_cols)
+
+    # Index player rows once by normalized name
+    by_player = {}
+    name_col = "player_display_name" if "player_display_name" in reg.columns else "player_name"
+    for nm, grp in reg.groupby(reg[name_col].fillna("").astype(str).map(_norm)):
+        if nm:
+            by_player[nm] = grp
+
+    # Group qualifying higher alt Over lines by (player, market) and keep the
+    # HIGHEST qualifying alt line per (player, market)
+    best_per_pm = {}
+    for line in alt_lines:
+        mk = str(line.get("market") or "").strip().lower()
+        if mk not in _NFL_ALT_OVER_MARKETS:
+            continue
+        over_odds = _nfl_td_heat_num(line.get("over_odds"))
+        if over_odds is None or over_odds < -115 or over_odds > 250:
+            continue
+        implied = _nfl_implied_prob(over_odds)
+        if implied is None or implied <= 0 or implied >= 60:
+            continue
+        alt_ln = _nfl_td_heat_num(line.get("line"))
+        if alt_ln is None:
+            continue
+        name = str(line.get("name") or "").strip()
+        nk = _norm(name)
+        if not nk:
+            continue
+        std_ln = 0.5 if mk == "player_anytime_td" else std_map.get((nk, mk))
+        if std_ln is not None and alt_ln <= std_ln + 1e-6:
+            continue
+        if mk == "player_anytime_td" and alt_ln < 1.5:
+            continue
+        if mk == "player_pass_tds" and alt_ln < 2.5:
+            continue
+        grp = by_player.get(nk)
+        if grp is None or grp.empty:
+            continue
+        label, stat_col, group_tag = _NFL_ALT_OVER_MARKETS[mk]
+        if stat_col not in grp.columns:
+            continue
+
+        # Determine player's current team & today's opponent
+        home = str(line.get("home_abbr") or "").upper()
+        away = str(line.get("away_abbr") or "").upper()
+        team = str(line.get("roster_team") or "").upper()
+        if not team and "recent_team" in grp.columns:
+            team = str(grp["recent_team"].iloc[-1] or "").upper()
+        if team not in (home, away):
+            continue
+        opp = away if team == home else home
+        pos = str(line.get("roster_position") or "").upper()
+        if not pos and "position" in grp.columns:
+            pos = str(grp["position"].iloc[-1] or "").upper()
+        req_pos = NFL_MARKET_POSITIONS.get(mk)
+        if req_pos and pos and pos not in req_pos:
+            continue
+
+        vals = grp[stat_col].dropna().astype(float)
+        if vals.empty:
+            continue
+
+        # 1) vs-Team history (all regular-season meetings in df, up to last 10)
+        opp_col = "opponent_team" if "opponent_team" in grp.columns else None
+        opp_vals = grp[grp[opp_col].astype(str).str.upper() == opp][stat_col].dropna().astype(float).tail(10) if opp_col else vals.iloc[0:0]
+        opp_n = int(len(opp_vals))
+        opp_hits = int((opp_vals > alt_ln).sum()) if opp_n else 0
+        opp_rate = round(opp_hits / opp_n * 100.0, 1) if opp_n else None
+        opp_avg = round(float(opp_vals.mean()), 1) if opp_n else None
+        opp_max = round(float(opp_vals.max()), 1) if opp_n else None
+
+        # 2) Current season + Last 5 regular-season boom form
+        ssn_grp = grp[grp["season"] == latest_season] if "season" in grp.columns and latest_season else grp
+        ssn_vals = ssn_grp[stat_col].dropna().astype(float)
+        ssn_n = int(len(ssn_vals))
+        ssn_hits = int((ssn_vals > alt_ln).sum()) if ssn_n else 0
+        ssn_rate = round(ssn_hits / ssn_n * 100.0, 1) if ssn_n else 0.0
+        ssn_avg = round(float(ssn_vals.mean()), 1) if ssn_n else 0.0
+        ssn_max = round(float(ssn_vals.max()), 1) if ssn_n else 0.0
+
+        l5_vals = vals.tail(5)
+        l5_n = int(len(l5_vals))
+        l5_hits = int((l5_vals > alt_ln).sum()) if l5_n else 0
+        l5_rate = round(l5_hits / l5_n * 100.0, 1) if l5_n else 0.0
+        l5_avg = round(float(l5_vals.mean()), 1) if l5_n else 0.0
+
+        # Dual qualification:
+        # Path A (Vs-Team Killer): >= 2 meetings vs today's opp, cleared >= 2 times and >= 50%
+        path_matchup = (opp_n >= 2 and opp_hits >= 2 and (opp_rate or 0.0) >= 50.0)
+        # Path B (Boom Ceiling): >= 4 current-season games, cleared >= 2 of L5 (>=40%) OR >=50% season,
+        # and not shut down (<33%) if opp_n >= 2
+        path_boom = (
+            ssn_n >= 4
+            and ((l5_hits >= 2 and l5_rate >= 40.0) or (ssn_hits >= 2 and ssn_rate >= 50.0))
+            and (opp_n < 2 or (opp_rate or 0.0) >= 33.3)
+        )
+        if not (path_matchup or path_boom):
+            continue
+
+        if path_matchup and path_boom:
+            badge = "Matchup + Boom"
+            boom_prob = round(0.50 * (opp_rate or 0.0) + 0.30 * l5_rate + 0.20 * ssn_rate, 1)
+            confluence_bonus = 14.0
+        elif path_matchup:
+            badge = "Vs-Team Killer"
+            boom_prob = round(0.65 * (opp_rate or 0.0) + 0.20 * l5_rate + 0.15 * ssn_rate, 1)
+            confluence_bonus = 7.0
+        else:
+            badge = "Boom Ceiling"
+            boom_prob = round(0.55 * l5_rate + 0.45 * ssn_rate, 1)
+            confluence_bonus = 0.0
+
+        edge = round(boom_prob - float(implied), 1)
+        if edge < 5.0:
+            continue
+
+        # Payout upside bonus for genuine plus-money booms (+100 to +600)
+        payout_bonus = _nfl_td_heat_clamp((float(over_odds) - 100.0) / 35.0, 0.0, 12.0) if over_odds > 100 else 0.0
+        sample_bonus = min(6.0, opp_hits * 1.8 + l5_hits * 1.0)
+        boom_score = round(_nfl_td_heat_clamp(
+            boom_prob * 0.48 + edge * 0.72 + confluence_bonus + payout_bonus + sample_bonus,
+            1.0, 99.9
+        ), 1)
+
+        row = {
+            "name": name,
+            "player": name,
+            "position": pos,
+            "team": team,
+            "opponent": opp,
+            "game": str(line.get("game") or f"{away} @ {home}"),
+            "game_start": str(line.get("game_start") or ""),
+            "slate_date": date_str,
+            "market": mk,
+            "market_label": label,
+            "group_tag": group_tag,
+            "side": "OVER",
+            "line": alt_ln,
+            "std_line": std_ln,
+            "line_jump": round(alt_ln - std_ln, 1) if std_ln is not None else None,
+            "odds": int(round(over_odds)),
+            "book": str(line.get("over_book") or ""),
+            "implied_prob": round(float(implied), 1),
+            "app_prob": boom_prob,
+            "coach_edge": edge,
+            "boom_score": boom_score,
+            "badge": badge,
+            "opp_n": opp_n, "opp_hits": opp_hits, "opp_rate": opp_rate, "opp_avg": opp_avg, "opp_max": opp_max,
+            "l5_n": l5_n, "l5_hits": l5_hits, "l5_rate": l5_rate, "l5_avg": l5_avg,
+            "ssn_n": ssn_n, "ssn_hits": ssn_hits, "ssn_rate": ssn_rate, "ssn_avg": ssn_avg, "ssn_max": ssn_max,
+        }
+        pm_key = (nk, mk)
+        prev = best_per_pm.get(pm_key)
+        # Keep the STRONGEST-EDGE modest alt line (-115 to +250) per (player, market)
+        if prev is None or (boom_score > prev["boom_score"]) or (boom_score == prev["boom_score"] and edge > prev["coach_edge"]):
+            best_per_pm[pm_key] = row
+
+    all_plays = sorted(
+        best_per_pm.values(),
+        key=lambda r: (r["boom_score"], r["coach_edge"], r["odds"]),
+        reverse=True,
+    )
+    # Top 10 keeps one strongest play per player
+    top10, seen_p = [], set()
+    for r in all_plays:
+        pk = _norm(r["name"])
+        if pk in seen_p:
+            continue
+        seen_p.add(pk)
+        top10.append(r)
+        if len(top10) >= _NFL_ALT_OVER_TOP:
+            break
+    return top10, all_plays
+
+
+def _nfl_alt_over_summary(rows):
+    totals = {"wins": 0, "losses": 0, "pushes": 0, "voids": 0, "pending": 0,
+              "staked": 0.0, "units": 0.0}
+    for row in rows or []:
+        result = str(row.get("result") or "PENDING").upper()
+        if result == "WIN": totals["wins"] += 1
+        elif result == "LOSS": totals["losses"] += 1
+        elif result == "PUSH": totals["pushes"] += 1
+        elif result == "VOID": totals["voids"] += 1
+        else: totals["pending"] += 1
+        if result in ("WIN", "LOSS"):
+            totals["staked"] += _NFL_TRK_STAKE
+            totals["units"] += float(row.get("units") or 0)
+    denom = totals["wins"] + totals["losses"]
+    totals["roi"] = round(totals["units"] / denom * 100, 1) if denom else None
+    totals["rate"] = round(totals["wins"] / denom * 100, 1) if denom else None
+    totals["units"] = round(totals["units"], 2)
+    return totals
+
+
+def _nfl_auto_capture_alt_over(date_str: str, payload: dict) -> str:
+    """Bank Best Alt Over Top 10 before kickoff into its own dedicated record."""
+    if not isinstance(payload, dict) or payload.get("partial") or not payload.get("authoritative", True):
+        return "invalid"
+    rows = payload.get("alt_over")
+    if not isinstance(rows, list) or not rows:
+        return "empty"
+    if not _SB_URL or not _SB_KEY:
+        return "error"
+    try:
+        slate_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return "invalid_date"
+    if slate_date < _nfl_today_date():
+        return "not_pregame"
+    gen_raw = str(payload.get("generated_at") or "")
+    try:
+        captured_at = datetime.fromisoformat(gen_raw.replace("Z", "+00:00"))
+        if captured_at.tzinfo is None:
+            captured_at = captured_at.replace(tzinfo=timezone.utc)
+        captured_at = captured_at.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        captured_at = datetime.now(timezone.utc)
+    frozen, kickoffs = [], []
+    for rank, raw in enumerate(rows[:_NFL_ALT_OVER_TOP], 1):
+        kickoff = _nfl_coach_kickoff(raw.get("game_start"))
+        if (not kickoff
+                or kickoff.astimezone(ZoneInfo("America/New_York")).date() != slate_date
+                or captured_at + timedelta(seconds=_NFL_COACH_CAPTURE_GUARD_SECONDS) >= kickoff):
+            continue
+        kickoffs.append(kickoff)
+        frozen.append({**dict(raw), "alt_rank": rank,
+                       "captured_at": captured_at.isoformat(),
+                       "result": "PENDING", "actual": None, "units": None})
+    if not frozen:
+        return "not_pregame"
+    deadline = min(kickoffs).isoformat()
+    for row in frozen:
+        row["snapshot_deadline"] = deadline
+    status = _nfl_sb_save_latest_unlocked(
+        "mpa_track_ledger", {
+            "app": _NFL_ALT_OVER_APP, "date": date_str,
+            "category": _NFL_ALT_OVER_CAT, "side": "ALL",
+            "wins": 0, "losses": 0, "locked": False,
+            "locked_at": deadline, "detail": frozen,
+        }, captured_at.isoformat())
+    print(f"[nfl_alt_over] capture {date_str}: {status} ({len(frozen)} plays)")
+    return status
+
+
+def _nfl_grade_alt_over():
+    _nfl_grade_coach_app(_NFL_ALT_OVER_APP, _nfl_alt_over_summary)
+
+
+@app.get("/api/nfl/alt-over-track")
+async def nfl_alt_over_track(request: Request, token: str = "", grade: bool = False):
+    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
+    if not _verify_hub_token(tok):
+        raise HTTPException(401, "Subscription required — please log in via moneypicksarena.com")
+    if not _SB_URL or not _SB_KEY:
+        raise HTTPException(503, "Best Alt Over record storage is unavailable.")
+    if grade:
+        await asyncio.get_running_loop().run_in_executor(None, _nfl_grade_alt_over)
+    saved_rows = await asyncio.to_thread(_nfl_coach_ledger_rows, _NFL_ALT_OVER_APP)
+    days = []
+    for saved in saved_rows or []:
+        if saved.get("category") != _NFL_ALT_OVER_CAT:
+            continue
+        detail = [dict(r, date=saved.get("date")) for r in (saved.get("detail") or [])
+                  if isinstance(r, dict)]
+        detail.sort(key=lambda r: int(r.get("alt_rank") or 99))
+        days.append({"date": saved.get("date"), "locked": bool(saved.get("locked")),
+                     "summary": _nfl_alt_over_summary(detail), "rows": detail})
+    days.sort(key=lambda d: str(d.get("date") or ""), reverse=True)
+    every = [r for d in days for r in d["rows"]]
+    groups = {}
+    for r in every:
+        for label in ("Market: " + str(r.get("market_label") or r.get("market") or "?"),
+                      "Tag: " + str(r.get("badge") or "?")):
+            groups.setdefault(label, []).append(r)
+    breakdown = [{"label": k, "summary": _nfl_alt_over_summary(v)} for k, v in groups.items()]
+    breakdown.sort(key=lambda b: (b["summary"]["rate"] is None, -(b["summary"]["rate"] or 0)))
+    return {"stake": _NFL_TRK_STAKE, "summary": _nfl_alt_over_summary(every),
+            "breakdown": breakdown, "days": days}
+
+
+_NFL_ALTOVER_UI = """
+<div id="nfl-altover-track-card" class="card" style="display:none;padding:20px 22px;border-color:#f97316">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2 style="margin:0;color:#fed7aa">&#128293; Best Alt Over Record</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="color:#94a3b8;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflAoStake" value="100" min="1" step="1" style="width:80px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px" oninput="renderNflAltOverTrack()"></label>
+      <button type="button" class="nfl-coach-preset" style="padding:6px 12px;background:#f97316;color:#fff;border-radius:8px;font-weight:900" onclick="loadNflAltOverTrack()">Get Results</button>
+    </div>
+  </div>
+  <p style="color:#94a3b8;font-size:.78rem;margin:8px 0 12px">Own forward record for Edge Coach&#39;s Best Alt Over Top 10 (high-upside over-the-line booms: 3+ Pass TDs, 2+ Anytime TDs, 80+/100+ Rec/Rush Yds, 300+ Pass Yds, 7+ Receptions). Saved automatically before kickoff when the alternate-line scan completes, separate from Main, Overflow, and the original 8 Coach presets.</p>
+  <div id="nflAoSummary"></div>
+  <div id="nflAoBreakdown"></div>
+  <div id="nflAoBody"><p style="color:#9ca3af">Click Get Results to load and grade the record.</p></div>
+</div>
+<script>
+var _nflAoData=null,_nflAoRowsAll=[],_nflAoFilter='ALL';
+function _nflAoBadgeColor(b){
+  if(b==='Matchup + Boom')return '#fb923c';
+  if(b==='Vs-Team Killer')return '#38bdf8';
+  return '#a78bfa';
+}
+function _nflAoCard(p,i){
+  var bc=_nflAoBadgeColor(p.badge||'');
+  var stdTxt=(p.std_line!=null)?('Std '+p.std_line+' &#8594; Alt '+p.line):('Alt '+p.line);
+  var oppTxt=(p.opp_n>=2)?('vs '+_esc(p.opponent)+': '+p.opp_hits+'/'+p.opp_n+' ('+Number(p.opp_rate||0).toFixed(0)+'%, avg '+p.opp_avg+', hi '+p.opp_max+')'):'vs '+_esc(p.opponent)+': '+p.opp_n+'g';
+  var l5Txt='L5: '+p.l5_hits+'/'+p.l5_n+' ('+Number(p.l5_rate||0).toFixed(0)+'%, avg '+p.l5_avg+')';
+  var ssnTxt='Season: '+p.ssn_hits+'/'+p.ssn_n+' ('+Number(p.ssn_rate||0).toFixed(0)+'%, hi '+p.ssn_max+')';
+  return '<div class="nfl-coach-pick" style="border-left:4px solid '+bc+'">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+    +'<div><span style="color:#94a3b8;font-weight:900;margin-right:6px">#'+(i+1)+'</span>'
+    +'<b style="color:#fff;font-size:.95rem">'+_esc(p.name||'')+'</b> '
+    +'<span style="color:#94a3b8;font-size:.78rem">'+_esc(p.position||'')+' '+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+'</span></div>'
+    +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
+    +'<span style="background:'+bc+'22;color:'+bc+';border:1px solid '+bc+'66;border-radius:999px;padding:2px 8px;font-size:.7rem;font-weight:900">'+_esc(p.badge||'Boom')+'</span>'
+    +'<span style="background:#0f172a;color:#fbbf24;border:1px solid #f59e0b66;border-radius:8px;padding:2px 8px;font-size:.74rem;font-weight:900">Boom '+Number(p.boom_score||0).toFixed(1)+'</span>'
+    +'</div></div>'
+    +'<div style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.82rem">'
+    +'<span style="color:#fed7aa;font-weight:900">'+_esc(p.market_label||p.market||'')+' OVER '+p.line+'</span>'
+    +'<span style="color:#4ade80;font-family:monospace;font-weight:900">'+_nflCoachOdds(p.odds)+'</span>'
+    +(p.book?'<span style="color:#94a3b8;font-size:.74rem">'+_esc(p.book)+'</span>':'')
+    +'<span style="color:#38bdf8;font-size:.76rem">'+stdTxt+'</span>'
+    +'<span style="color:#a7f3d0;font-size:.76rem">Model '+Number(p.app_prob||0).toFixed(1)+'% vs Book '+Number(p.implied_prob||0).toFixed(1)+'% (<b>+'+Number(p.coach_edge||0).toFixed(1)+'% Edge</b>)</span>'
+    +'</div>'
+    +'<div style="margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;font-size:.74rem;color:#cbd5e1">'
+    +'<span>'+oppTxt+'</span><span>'+l5Txt+'</span><span>'+ssnTxt+'</span>'
+    +'</div></div>';
+}
+function renderNflAltOverCoach(filterTag){
+  if(filterTag) _nflAoFilter=filterTag;
+  var el=document.getElementById('nflCoachAnswer');if(!el)return;
+  var rows=(_nflAoRowsAll||[]).filter(function(p){
+    if(!_nflGameFilterOn('coach',p.team,p.opponent))return false;
+    if(_nflAoFilter==='ALL')return true;
+    return p.group_tag===_nflAoFilter;
+  });
+  var list=[],seen={};
+  rows.forEach(function(p){
+    var pk=String(p.name||'').toLowerCase().trim();
+    if(_nflAoFilter==='ALL'&&seen[pk])return;
+    seen[pk]=1;
+    if(list.length<(_nflAoFilter==='ALL'?10:15))list.push(p);
+  });
+  var pills=[['ALL','Top 10 Overall'],['QB','Pass TDs'],['TD','2+ TDs'],['PASS','Pass Yds'],['RUSH','Rush Yds'],['REC','Rec / Yds'],['LONG','Longest']];
+  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px">'+pills.map(function(it){
+    var on=_nflAoFilter===it[0];
+    return '<button type="button" onclick="renderNflAltOverCoach(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#f97316':'#334155')+';background:'+(on?'#f97316':'#0f172a')+';color:'+(on?'#fff':'#cbd5e1')+'">'+it[1]+'</button>';
+  }).join('')+'</div>';
+  var q='Best Alt Over: High-upside over-the-line plays backed by vs-team history & boom ceiling';
+  var intro='Tests genuine sportsbook alternate Over lines strictly above each player&#39;s standard line with modest, realistic pricing (-115 to +250 — no extreme longshots). Qualifies via <b>Vs-Team Killer</b> (cleared 50%+ and 2+ times vs today&#39;s opponent) or <b>Boom Ceiling</b> (cleared 40%+ of L5 or 50%+ this season, 4+ games) with at least +5% probability edge, keeping each player&#39;s strongest-edge modest line per market. Top 10 overall is saved automatically before kickoff in its own Best Alt Over Record.';
+  var html='<div class="nfl-coach-question">'+_esc(q)+'</div><div class="nfl-coach-summary">'+intro+'</div>'+bar;
+  if(!list.length){
+    el.innerHTML=html+'<div class="nfl-coach-summary">No qualifying high-upside alternate Over plays found for this filter on the loaded slate.</div>';
+    return;
+  }
+  el.innerHTML=html+list.map(function(p,i){return _nflAoCard(p,i);}).join('');
+}
+async function askNflAltOverCoach(){
+  var el=document.getElementById('nflCoachAnswer');if(!el)return;
+  el.style.display='block';
+  window.__NFL_COACH_VIEW_SEQ__=(window.__NFL_COACH_VIEW_SEQ__||0)+1;
+  var dateEl=document.getElementById('datePicker');
+  var date=(dateEl&&dateEl.value)||window.__NFL_DATE__||'';
+  var sys=typeof _nflSystem==='function'?_nflSystem():'OLD';
+  el.innerHTML='<div class="nfl-coach-summary">Loading Best Alt Over plays from the alternate-line scan for '+_esc(date)+'&#8230;</div>';
+  try{
+    var token=localStorage.getItem('__mpa_token')||'';
+    var res=await fetch('/api/nfl/coach-alternates?date_str='+encodeURIComponent(date)+'&system='+encodeURIComponent(sys)+'&token='+encodeURIComponent(token),{cache:'no-store'});
+    var data=await res.json();
+    if(res.status===202&&data&&data.pending){
+      el.innerHTML='<div class="nfl-coach-summary" style="color:#fbbf24">The automatic alternate-line scan is still running for '+_esc(date)+'. Click Best Alt Over again in a few seconds once it finishes.</div>';
+      return;
+    }
+    if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
+    _nflAoRowsAll=Array.isArray(data.alt_over_all)&&data.alt_over_all.length?data.alt_over_all:(Array.isArray(data.alt_over)?data.alt_over:[]);
+    _nflAoFilter='ALL';
+    renderNflAltOverCoach('ALL');
+  }catch(e){
+    el.innerHTML='<div class="nfl-coach-summary" style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';
+  }
+}
+function openNflAltOverTrack(){
+  var el=document.getElementById('nfl-altover-track-card');if(!el)return;
+  if(typeof _nflShowRec==='function')_nflShowRec('nfl-altover-track-card');
+  else el.style.display='block';
+  el.scrollIntoView({behavior:'smooth',block:'start'});
+  loadNflAltOverTrack(false);
+}
+function loadNflAltOverTrack(doGrade){
+  var body=document.getElementById('nflAoBody');
+  if(body)body.innerHTML='<p style="color:#9ca3af">Loading Best Alt Over record&#8230;</p>';
+  var token=localStorage.getItem('__mpa_token')||'';
+  var g=(doGrade===false)?'false':'true';
+  fetch('/api/nfl/alt-over-track?grade='+g+'&token='+encodeURIComponent(token),{cache:'no-store'})
+    .then(function(r){return r.json().then(function(x){if(!r.ok)throw new Error(x.detail||'Could not load Best Alt Over record');return x;});})
+    .then(function(x){_nflAoData=x;renderNflAltOverTrack();})
+    .catch(function(e){if(body)body.innerHTML='<p style="color:#f87171">'+_esc(e.message||String(e))+'</p>';});
+}
+function _nflAoLine(label,x){
+  var col=x.net>=0?'#4ade80':'#f87171';
+  return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#111827;border:1px solid #431407;border-radius:10px;padding:8px 11px;margin-bottom:6px;color:#e2e8f0;font-size:.8rem">'
+    +'<span style="font-weight:900;color:#fed7aa;min-width:130px">'+_esc(label)+'</span>'
+    +'<span style="font-weight:900;color:#fff">'+x.w+'-'+x.l+'</span>'
+    +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+    +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
+    +(x.roi!=null?'<span style="font-family:monospace;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
+    +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'')+'</div>';
+}
+function renderNflAltOverTrack(){
+  var sum=document.getElementById('nflAoSummary'),brk=document.getElementById('nflAoBreakdown'),body=document.getElementById('nflAoBody');
+  if(!_nflAoData||!sum||!body)return;
+  var stake=Number((document.getElementById('nflAoStake')||{}).value)||100;
+  var days=_nflAoData.days||[],every=[];
+  days.forEach(function(d){every=every.concat(d.rows||[]);});
+  if(!every.length){sum.innerHTML='';if(brk)brk.innerHTML='';body.innerHTML='<p style="color:#9ca3af">No Best Alt Over picks saved yet. The Top 10 saves automatically before kickoff whenever the alternate-line scan completes.</p>';return;}
+  sum.innerHTML=_nflAoLine('All time',_nflTdhTotals(every,stake));
+  var groups={},keys=[];
+  every.forEach(function(r){
+    ['Market: '+(r.market_label||r.market||'?'),'Tag: '+(r.badge||'?')].forEach(function(k){if(!groups[k]){groups[k]=[];keys.push(k);}groups[k].push(r);});
+  });
+  var parts=keys.map(function(k){return {k:k,x:_nflTdhTotals(groups[k],stake)};});
+  parts.sort(function(a,b){if((a.x.rate==null)!==(b.x.rate==null))return a.x.rate==null?1:-1;return (b.x.rate||0)-(a.x.rate||0);});
+  if(brk)brk.innerHTML='<div style="font-size:.7rem;color:#fdba74;font-weight:900;letter-spacing:.08em;margin:10px 0 6px">BREAKDOWN &#183; HIGHEST WIN % FIRST</div>'+parts.map(function(p){return _nflAoLine(p.k,p.x);}).join('');
+  body.innerHTML='<div style="font-size:.7rem;color:#fdba74;font-weight:900;letter-spacing:.08em;margin:12px 0 6px">BY DAY</div>'+days.map(function(d){
+    var x=_nflTdhTotals(d.rows||[],stake);
+    var rows=(d.rows||[]).map(function(r,i){
+      var res=String(r.result||'PENDING').toUpperCase(),rc=res==='WIN'?'#4ade80':(res==='LOSS'?'#f87171':'#fbbf24');
+      var pl=res==='WIN'?Number(r.units||0)*stake:(res==='LOSS'?-stake:0);
+      return '<tr><td style="padding:4px 6px;color:#94a3b8">'+(i+1)+'</td><td style="padding:4px 6px"><span style="color:#fff;font-weight:800">'+_esc(r.player||r.name||'')+'</span> <span style="color:#94a3b8">'+_esc(r.position||'')+' '+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</span></td>'
+        +'<td style="padding:4px 6px;color:#fed7aa">'+_esc(r.market_label||r.market||'')+' OVER '+r.line+' '+_nflCoachOdds(r.odds)+'</td>'
+        +'<td style="padding:4px 6px;color:'+_nflAoBadgeColor(r.badge)+'">'+Number(r.boom_score||0).toFixed(1)+'</td>'
+        +'<td style="padding:4px 6px;color:'+rc+';font-weight:900">'+res+(r.actual!=null?' ('+r.actual+')':'')+'</td>'
+        +'<td style="padding:4px 6px;font-family:monospace;color:'+(pl>=0?'#4ade80':'#f87171')+'">'+(res==='WIN'||res==='LOSS'?(pl>=0?'+$':'-$')+Math.abs(pl).toFixed(0):'&#8212;')+'</td></tr>';
+    }).join('');
+    return '<details style="margin-bottom:8px"><summary style="cursor:pointer">'+_nflAoLine(d.date+(d.locked?' (final)':''),x)+'</summary>'
+      +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="color:#64748b;text-align:left"><th>#</th><th>Player</th><th>Play</th><th>Boom</th><th>Result</th><th>P/L</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+  }).join('');
+}
+</script>
+"""
+HTML = HTML.replace("</body>", _NFL_ALTOVER_UI + "</body>", 1)
