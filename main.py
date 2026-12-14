@@ -3887,13 +3887,14 @@ def _nfl_new_recent_meetings(opp_rows, target_season):
 
 def _nfl_new_side_rule(opp_rows, stat_col, line, venue, season_values,
                        recent_venue_values, position, target_season):
-    """NEW model side rule (rules A + B).
+    """NEW model side rule (all positions including QBs).
 
-    B: opponent history counts only with 2+ meetings from this season or last
-       season; single meetings and older seasons never choose the side.
-    A: QBs keep the opponent-history side lock. For every other position this
-       season's form chooses the side, and qualifying opponent history only
-       adjusts confidence (``matchupRates``).
+    Opponent history counts only with 2+ meetings from this season or last
+    season; single meetings and older seasons are ignored. For every position
+    (QB, RB, WR, TE, DEF, K), this season's form chooses the side (with venue
+    L10 as fallback when there are no current-season games or season avg equals
+    the line), and qualifying opponent history only adjusts confidence
+    (``matchupRates``).
     """
     recent_opp = _nfl_new_recent_meetings(opp_rows, target_season)
     values = []
@@ -3914,18 +3915,6 @@ def _nfl_new_side_rule(opp_rows, stat_col, line, venue, season_values,
               "values": values, "scope": scope,
               "seasonAvg": season_avg, "seasonGames": len(season_values),
               "matchupRates": matchup_rates}
-    is_qb = str(position or "").upper() == "QB"
-    if is_qb and usable:
-        for side in ("OVER", "UNDER"):
-            rate = matchup_rates[side]
-            if rate >= 60:
-                hits = sum(v > line if side == "OVER" else v < line for v in usable)
-                result.update(side=side, source="MATCHUP",
-                              reason=(f"QB: {hits}/{len(usable)} {side} vs opponent "
-                                      f"({scope}) against today's {line} line "
-                                      f"({rate:.1f}%) sets the side"),
-                              primaryRate=rate)
-                return result
 
     def venue_side(prefix):
         if not recent_venue_values:
@@ -3956,13 +3945,7 @@ def _nfl_new_side_rule(opp_rows, stat_col, line, venue, season_values,
                       primaryRate=round(hits / len(season_values) * 100, 1))
         return True
 
-    if is_qb:
-        # QB fallback keeps the original order after history.
-        if venue_side("No qualifying QB opponent side; "):
-            return result
-        season_side("No opponent side or L10 majority; ")
-        return result
-    # Non-QB: this season's form decides; venue L10 only when no current-season games.
+    # All positions (including QBs): this season's form decides; venue L10 fallback.
     if season_side("This season's form: "):
         return result
     venue_side("No current-season games; ")
@@ -3970,7 +3953,7 @@ def _nfl_new_side_rule(opp_rows, stat_col, line, venue, season_values,
 
 
 def _nfl_new_history_confidence(side_rate, pick, side_rule):
-    """Non-QB: blend qualifying opponent history into confidence only."""
+    """All positions (NEW): blend qualifying opponent history into confidence only."""
     rates = side_rule.get("matchupRates") if isinstance(side_rule, dict) else None
     if side_rate is None or not pick or not rates:
         return side_rate
@@ -4718,8 +4701,7 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
             primary_rate = side_rule["primaryRate"]
             side_rate = (round(primary_rate * .70 + recent_side_rate * .30, 1)
                          if recent_side_rate is not None else primary_rate)
-            if position != "QB":
-                side_rate = _nfl_new_history_confidence(side_rate, pick, side_rule)
+            side_rate = _nfl_new_history_confidence(side_rate, pick, side_rule)
     # A confirmed absence is not an Under signal. Suppress the card rather than
     # letting zero participation or a stale historical rate create certainty.
     if injury_status in {"OUT", "DOUBTFUL"} and participation_probability <= 0.25:
