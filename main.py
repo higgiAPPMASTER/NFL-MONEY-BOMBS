@@ -11637,6 +11637,15 @@ def _nfl_grade_date(date_str: str, snap: list, box_override: dict = None) -> dic
         by_group[(mk, direction)].append(p)
     for key in by_group:
         by_group[key].sort(key=lambda x: float(x.get("score") or 0), reverse=True)
+        seen_p, uniq_p = set(), []
+        for item in by_group[key]:
+            pk = _nfl_player_name_key(item.get("name") or "")
+            if pk and pk in seen_p:
+                continue
+            if pk:
+                seen_p.add(pk)
+            uniq_p.append(item)
+        by_group[key] = uniq_p
 
     main_rows, ovf_rows, lock_best = [], [], {}
     for (mk, direction), ps in by_group.items():
@@ -11719,12 +11728,13 @@ def _nfl_grade_date(date_str: str, snap: list, box_override: dict = None) -> dic
         else:
             continue
         key = (
-            str(row.get("name") or "").strip().lower(),
+            _nfl_player_name_key(row.get("name") or "") or str(row.get("name") or "").strip().lower(),
             str(row.get("market") or "").strip().lower(),
-            row.get("current_line"), side,
+            side,
         )
-        movement_by_side[side].setdefault(
-            key, {**row, "category": category})
+        prior = movement_by_side[side].get(key)
+        if prior is None or abs(move) > abs(float(prior.get("line_move") or 0)):
+            movement_by_side[side][key] = {**row, "category": category}
     movement = []
     for side in ("OVER", "UNDER"):
         rows = sorted(
@@ -12420,10 +12430,25 @@ async def nfl_track_record(grade: bool = False, date_str: str = "", system: str 
             detail_by_date.get(d) or [])
         pending_overflow[d] = _nfl_detail_graded(
             graded, overflow_only=True, include_pending=True)
+    def _dedupe_card_rows(rows):
+        seen_card, out_rows = set(), []
+        for r in (rows or []):
+            if not isinstance(r, dict):
+                continue
+            nk = _nfl_player_name_key(r.get("name") or "") or str(r.get("name") or "").strip().lower()
+            mk = str(r.get("market") or r.get("stat_key") or "").strip().lower()
+            ck = (str(r.get("category") or "").strip(), mk, str(r.get("side") or "").strip().upper(), nk)
+            if nk and ck in seen_card:
+                continue
+            if nk:
+                seen_card.add(ck)
+            out_rows.append(r)
+        return out_rows
+
     dates = sorted(detail_by_date.keys(), reverse=True)
     result = []
     for d in dates:
-        det = detail_by_date[d]
+        det = _dedupe_card_rows(detail_by_date[d])
         decided = [r for r in det if not _nfl_td_observation_only(r)
                    and r.get("result") in ("WIN","LOSS")
                    and r.get("category") not in _NFL_MOVEMENT_CATEGORIES
@@ -12493,6 +12518,8 @@ async def nfl_track_record(grade: bool = False, date_str: str = "", system: str 
         {"date": d, "detail": rows}
         for d, rows in pending_overflow.items()
         if d not in saved_overflow_dates)
+    for saved in overflow_dates:
+        saved["detail"] = _dedupe_card_rows(saved["detail"])
     overflow_dates.sort(key=lambda x: x["date"], reverse=True)
 
     historical_rows = _nfl_sb_get("mpa_track_ledger", {
