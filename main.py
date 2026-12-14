@@ -12142,8 +12142,33 @@ def _nfl_update_track_ledger(include_date: str = "", system: str = "OLD"):
         # Existing official dates get the ROI Focus record once, from saved data.
         for r in locked_rows or []:
             agg = r.get("detail")
-            if r.get("date") and not (isinstance(agg, dict) and _NFL_ROI_FOCUS_MARKER in agg):
-                upserts += _nfl_backfill_roi_focus(r["date"], cfg, system, agg)
+            rd = r.get("date")
+            if rd and not (isinstance(agg, dict) and _NFL_ROI_FOCUS_MARKER in agg):
+                upserts += _nfl_backfill_roi_focus(rd, cfg, system, agg)
+            # Backfill missing Hot / Cold rows on locked dates when the pregame snapshot has hcRow plays.
+            if rd and isinstance(agg, dict) and not any(
+                str(k).startswith(("Hot ", "Cold ", "Double Hot ", "Double Cold ")) for k in agg
+            ):
+                try:
+                    _hc_snap = _nfl_record_snapshot(rd, system)
+                    if _hc_snap and any(isinstance(x, dict) and x.get("hcRow") for x in _hc_snap):
+                        _hc_g = _nfl_grade_date(rd, _hc_snap)
+                        if _hc_g.get("any_game") and (_hc_g.get("all_final") or (_d.today() - _d.fromisoformat(rd)).days >= 2):
+                            _hc_agg = _nfl_aggregate_graded(_hc_g)
+                            _hc_det = _nfl_detail_graded(_hc_g, include_overflow=False)
+                            _hc_ovf = _nfl_detail_graded(_hc_g, overflow_only=True)
+                            if any(str(k).startswith(("Hot ", "Cold ", "Double Hot ", "Double Cold ")) for k in _hc_agg):
+                                upserts += [
+                                    {"app": cfg["app"], "date": rd, "category": cfg["ledger"], "side": "ALL",
+                                     "wins": 0, "losses": 0, "locked": True, "detail": _hc_agg},
+                                    {"app": cfg["app"], "date": rd, "category": cfg["detail"], "side": "ALL",
+                                     "wins": 0, "losses": 0, "locked": True, "detail": _hc_det},
+                                    {"app": cfg["app"], "date": rd, "category": cfg["overflow"], "side": "ALL",
+                                     "wins": 0, "losses": 0, "locked": True, "detail": _hc_ovf},
+                                ]
+                                print(f"[nfl_track] backfilled missing Hot/Cold rows for locked {system} {rd}")
+                except Exception as _hc_exc:
+                    print(f"[nfl_track] Hot/Cold backfill skipped {system} {rd}: {_hc_exc!r}")
         snap_dates = _nfl_list_snap_dates(system)
         if include_date and include_date not in snap_dates:
             snap_dates.append(include_date)
@@ -21212,15 +21237,20 @@ def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str 
         ranked_win = {n: _t3_rank(boards, n, False, True, min_n=mn) for n in _T3W_SIZES}
         ranked_winfull = {n: _t3_rank(boards, n, True, True, min_n=mn) for n in _T3W_SIZES}
         results = _T3Res()
+        by_pm = {}
         for k, days in boards.items():
             for d, rows in days.items():
                 for p in rows:
                     if p.get("result"):
                         results.setdefault(k, {}).setdefault(d, {})[_t3_gkey(p)] = (
                             p["result"], p.get("actual"))
+                        if p.get("actual") is not None:
+                            _pmk = f"{_t3_name(p.get('name'))}|{_t3_mkt_norm(p.get('market'))}"
+                            if _pmk != "|":
+                                by_pm.setdefault(d, {}).setdefault(_pmk, p.get("actual"))
         ent = {"ts": _t3_time.time(), "as_of": today, "month": month, "dow": dow,
                "slate": slate, "slate_counts": slate_counts, "months": months, "ranked": ranked, "ranked_full": ranked_full, "ranked_win": ranked_win, "ranked_winfull": ranked_winfull,
-               "results": results}
+               "results": results, "by_pm": by_pm}
         if not month:
             try:
                 ent["bank_core_g"] = {g: _bp_core_from(boards, g) for g in _T3_GROUPS}
@@ -21328,6 +21358,61 @@ def _t3_snap_read(date_str: str, cat: str = _T3_SNAP_CAT):
                      "side": "eq.ALL", "date": f"eq.{date_str}", "select": "date,detail"})
     d = rows[0].get("detail") if rows else None
     return d if isinstance(d, dict) else {}
+
+
+def _t3_mkt_norm(m) -> str:
+    s = str(m or "").strip().lower()
+    if not s:
+        return ""
+    if s in PROP_LABELS:
+        return s
+    for mk, lbl in PROP_LABELS.items():
+        if lbl.lower() == s:
+            return mk
+    _aliases = {
+        "tackles+ast": "player_tackles_assists", "tackles + ast": "player_tackles_assists",
+        "solo tackles": "player_solo_tackles", "tackle assists": "player_tackle_assists",
+        "sacks": "player_sacks", "kick pts": "player_kicking_points",
+        "fg made": "player_field_goals", "pat made": "player_pats",
+        "pass yds": "player_pass_yds", "pass tds": "player_pass_tds",
+        "pass att": "player_pass_attempts", "completions": "player_pass_completions",
+        "int thrown": "player_pass_interceptions", "rush yds": "player_rush_yds",
+        "rush att": "player_rush_attempts", "rec yds": "player_reception_yds",
+        "receptions": "player_receptions", "rb total yds": "player_rush_reception_yds",
+        "pass+rush yds": "player_pass_rush_yds",
+    }
+    return _aliases.get(s, s)
+
+
+def _t3_lookup_result(res, keys, d: str, l: dict, hist: dict = None):
+    gk = l.get("gk")
+    for k in (keys or []):
+        if not k:
+            continue
+        got = ((res.get(k) or {}).get(d) or {}).get(gk)
+        if got:
+            return got
+    # Same-date fallback: if the same player+market was graded on any board that date
+    # (e.g., when a pregame Coach preset refreshed after the bank ticket locked),
+    # grade the ticket's exact saved line & side against the verified box-score actual.
+    nm = _t3_name(l.get("name"))
+    mk = _t3_mkt_norm(l.get("market"))
+    if nm and mk and hist is not None:
+        actual = ((hist.get("by_pm") or {}).get(d) or {}).get(f"{nm}|{mk}")
+        if actual is not None and l.get("line") is not None:
+            try:
+                av = float(actual)
+                lv = float(l.get("line"))
+                sd = str(l.get("side") or "").upper()
+                if abs(av - lv) < 1e-9:
+                    return ("PUSH", actual)
+                if sd == "OVER":
+                    return ("WIN" if av > lv else "LOSS", actual)
+                if sd == "UNDER":
+                    return ("WIN" if av < lv else "LOSS", actual)
+            except Exception:
+                pass
+    return None
 
 
 def _mode_cat(base_cat: str, mode: str) -> str:
@@ -21524,11 +21609,7 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
             for par in picks or []:
                 legs, dd, lost, pend = [], 1.0, False, False
                 for l in par.get("legs") or []:
-                    got = None
-                    for k in [par.get("key")] + list(par.get("keys") or []):
-                        got = ((res.get(k) or {}).get(d) or {}).get(l.get("gk"))
-                        if got:
-                            break
+                    got = _t3_lookup_result(res, [par.get("key")] + list(par.get("keys") or []), d, l, hist)
                     r = got[0] if got else None
                     legs.append(dict(l, result=r or "PENDING", actual=got[1] if got else None))
                     if r == "LOSS":
@@ -22913,7 +22994,7 @@ def _bp_record(system: str = "", mode: str = "top") -> dict:
                 continue
             legs, dec, lost, pend = [], 1.0, False, False
             for l in t["legs"]:
-                got = ((res.get(t.get("key")) or {}).get(d) or {}).get(l.get("gk"))
+                got = _t3_lookup_result(res, [t.get("key")], d, l, hist)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
@@ -26039,7 +26120,7 @@ def _dw_record(cat: str = _DW_SNAP_CAT, system: str = "", mode: str = "top") -> 
                 continue
             legs, dec, lost, pend = [], 1.0, False, False
             for l in t["legs"]:
-                got = ((res.get(t.get("key")) or {}).get(d) or {}).get(l.get("gk"))
+                got = _t3_lookup_result(res, [t.get("key")], d, l, hist)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
@@ -26517,7 +26598,7 @@ def _tpp_record(system: str = "", mode: str = "top") -> dict:
             legs, dec, lost, pend = [], 1.0, False, False
             for l in t["legs"]:
                 lk = l.get("key") or t.get("key")
-                got = ((res.get(lk) or {}).get(d) or {}).get(l.get("gk"))
+                got = _t3_lookup_result(res, [lk], d, l, hist)
                 r = got[0] if got else None
                 leg = {k: l.get(k) for k in ("name", "team", "opp", "market", "side", "line", "odds", "book", "board", "single_no")}
                 leg.update(result=r or "PENDING", actual=got[1] if got else None)
