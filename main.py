@@ -14834,7 +14834,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
       <button type="button" id="nflPerfectParlayOpen" class="ncx-parlay" onclick="showNflPerfectParlayBuilder()">&#10024; Perfect Parlay</button>
     </div>
     <div class="ncx-tabs" role="tablist">
-      <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>6</span></button>
+      <button type="button" class="ncx-tab active" data-ncx-tab="top" onclick="_ncxTab('top')">&#11088; Top Picks <span>7</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="pos" onclick="_ncxTab('pos')">&#127944; By Position <span>6</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="hc" onclick="_ncxTab('hc')">&#128293; Hot / Cold <span>124</span></button>
       <button type="button" class="ncx-tab" data-ncx-tab="trd" onclick="_ncxTab('trd')">&#128200; Trends &amp; TDs <span>4</span></button>
@@ -14847,7 +14847,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflGameTeamCoach()"><b class="ncx-t">&#127944; Best Play Each Game &amp; Team</b><small>Top play per game and per team</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflCoachPreset('Show the best under plays','best_unders')"><b class="ncx-t">Best Unders</b><small>Strongest Under sides on the board</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f59e0b" onclick="askNflAltCoach()" id="nflAltCoachBtn"><b class="ncx-t">Best Alt-Line Edge Plays · Top 10</b><small>Genuine alternate-line ladders</small></button>
-        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflAltOverCoach()" id="nflAltOverBtn"><b class="ncx-t">&#128293; Best Alt Over · Top 10</b><small>High-upside over-the-line booms (3+ TDs, 2+ TDs, 100+ yds)</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflAltOverCoach()" id="nflAltOverBtn"><b class="ncx-t">Best Alt Over · Top 10</b><small>High-upside over-the-line booms</small></button>
       </div>
       <div class="ncx-grid" data-ncx-panel="pos" hidden>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#60a5fa" onclick="askNflCoachPreset('Show the best passing plays','passing')"><b class="ncx-t">Passing</b><small>QB yards, TDs, attempts &amp; completions</small></button>
@@ -27785,31 +27785,40 @@ function _nflAoBadgeColor(b){
   if(b==='Vs-Team Killer')return '#38bdf8';
   return '#a78bfa';
 }
+function _nflAoHeadshot(name){
+  try{
+    var d=(window._nflState||{}).d||{},pk=String(name||'').toLowerCase().trim();
+    var pools=[].concat(d.all||[],d.picks||[],d.top10||[]);
+    for(var i=0;i<pools.length;i++){
+      var r=pools[i];
+      if(r&&String(r.name||'').toLowerCase().trim()===pk&&r.head)return String(r.head);
+    }
+  }catch(e){}
+  return '';
+}
 function _nflAoCard(p,i){
   var bc=_nflAoBadgeColor(p.badge||'');
+  var head=_esc(p.head||_nflAoHeadshot(p.name)||'');
+  var logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(p.team||'')+'.png';
   var stdTxt=(p.std_line!=null)?('Std '+p.std_line+' &#8594; Alt '+p.line):('Alt '+p.line);
   var oppTxt=(p.opp_n>=2)?('vs '+_esc(p.opponent)+': '+p.opp_hits+'/'+p.opp_n+' ('+Number(p.opp_rate||0).toFixed(0)+'%, avg '+p.opp_avg+', hi '+p.opp_max+')'):'vs '+_esc(p.opponent)+': '+p.opp_n+'g';
   var l5Txt='L5: '+p.l5_hits+'/'+p.l5_n+' ('+Number(p.l5_rate||0).toFixed(0)+'%, avg '+p.l5_avg+')';
   var ssnTxt='Season: '+p.ssn_hits+'/'+p.ssn_n+' ('+Number(p.ssn_rate||0).toFixed(0)+'%, hi '+p.ssn_max+')';
-  return '<div class="nfl-coach-pick" style="border-left:4px solid '+bc+'">'
-    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-    +'<div><span style="color:#94a3b8;font-weight:900;margin-right:6px">#'+(i+1)+'</span>'
-    +'<b style="color:#fff;font-size:.95rem">'+_esc(p.name||'')+'</b> '
-    +'<span style="color:#94a3b8;font-size:.78rem">'+_esc(p.position||'')+' '+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+'</span></div>'
-    +'<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
-    +'<span style="background:'+bc+'22;color:'+bc+';border:1px solid '+bc+'66;border-radius:999px;padding:2px 8px;font-size:.7rem;font-weight:900">'+_esc(p.badge||'Boom')+'</span>'
-    +'<span style="background:#0f172a;color:#fbbf24;border:1px solid #f59e0b66;border-radius:8px;padding:2px 8px;font-size:.74rem;font-weight:900">Boom '+Number(p.boom_score||0).toFixed(1)+'</span>'
-    +'</div></div>'
-    +'<div style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.82rem">'
-    +'<span style="color:#fed7aa;font-weight:900">'+_esc(p.market_label||p.market||'')+' OVER '+p.line+'</span>'
-    +'<span style="color:#4ade80;font-family:monospace;font-weight:900">'+_nflCoachOdds(p.odds)+'</span>'
-    +(p.book?'<span style="color:#94a3b8;font-size:.74rem">'+_esc(p.book)+'</span>':'')
-    +'<span style="color:#38bdf8;font-size:.76rem">'+stdTxt+'</span>'
-    +'<span style="color:#a7f3d0;font-size:.76rem">Model '+Number(p.app_prob||0).toFixed(1)+'% vs Book '+Number(p.implied_prob||0).toFixed(1)+'% (<b>+'+Number(p.coach_edge||0).toFixed(1)+'% Edge</b>)</span>'
-    +'</div>'
-    +'<div style="margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;font-size:.74rem;color:#cbd5e1">'
+  return '<details class="nfl-coach-play" open><summary><span class="nfl-coach-ident"><span class="nfl-coach-avatar">'+_esc(_initials(p.name||''))
+    +(head?'<img src="'+head+'" alt="" onerror="this.style.display=\\'none\\'"/>':'')
+    +'<img class="team-logo" src="'+_esc(logo)+'" alt="" onerror="this.style.display=\\'none\\'"/></span>'
+    +'<span><span class="nfl-coach-name">'+(i+1)+'. '+_esc(p.name||'')+'</span><span class="nfl-coach-meta">'
+    +(p.position?'<span class="nfl-coach-pos">'+_esc(p.position)+'</span>':'')
+    +'<span style="color:'+bc+';font-weight:900">'+_esc(p.badge||'Boom')+'</span>'
+    +'<span style="color:#fbbf24;font-weight:900">· Boom '+Number(p.boom_score||0).toFixed(1)+'</span>'
+    +'<span>· '+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+'</span></span></span></span>'
+    +'<span class="nfl-coach-pickmeta">'+_esc(p.market_label||p.market||'')+' · <b style="color:#fbbf24">ALT OVER</b><br><b style="color:#4ade80">OVER '+p.line+' · '+_nflCoachOdds(p.odds)+'</b><br><small style="color:#94a3b8">'+_esc(p.book||'Book unavailable')+'</small></span></summary>'
+    +'<div class="nfl-coach-copy">'
+    +'<b style="color:#38bdf8">'+stdTxt+'</b> · '
+    +'Model '+Number(p.app_prob||0).toFixed(1)+'% vs '+Number(p.implied_prob||0).toFixed(1)+'% implied = <b style="color:#4ade80">+'+Number(p.coach_edge||0).toFixed(1)+'% Coach Edge</b>.'
+    +'<div style="margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;color:#cbd5e1">'
     +'<span>'+oppTxt+'</span><span>'+l5Txt+'</span><span>'+ssnTxt+'</span>'
-    +'</div></div>';
+    +'</div></div></details>';
 }
 function renderNflAltOverCoach(filterTag){
   if(filterTag) _nflAoFilter=filterTag;
@@ -27843,24 +27852,39 @@ function renderNflAltOverCoach(filterTag){
 async function askNflAltOverCoach(){
   var el=document.getElementById('nflCoachAnswer');if(!el)return;
   el.style.display='block';
-  window.__NFL_COACH_VIEW_SEQ__=(window.__NFL_COACH_VIEW_SEQ__||0)+1;
+  var mySeq=(window.__NFL_COACH_VIEW_SEQ__||0)+1;
+  window.__NFL_COACH_VIEW_SEQ__=mySeq;
   var dateEl=document.getElementById('datePicker');
   var date=(dateEl&&dateEl.value)||window.__NFL_DATE__||'';
   var sys=typeof _nflSystem==='function'?_nflSystem():'OLD';
+  var deadline=Date.now()+15*60*1000;
   el.innerHTML='<div class="nfl-coach-summary">Loading Best Alt Over plays from the alternate-line scan for '+_esc(date)+'&#8230;</div>';
   try{
     var token=localStorage.getItem('__mpa_token')||'';
-    var res=await fetch('/api/nfl/coach-alternates?date_str='+encodeURIComponent(date)+'&system='+encodeURIComponent(sys)+'&token='+encodeURIComponent(token),{cache:'no-store'});
-    var data=await res.json();
-    if(res.status===202&&data&&data.pending){
-      el.innerHTML='<div class="nfl-coach-summary" style="color:#fbbf24">The automatic alternate-line scan is still running for '+_esc(date)+'. Click Best Alt Over again in a few seconds once it finishes.</div>';
-      return;
+    var res,data;
+    while(true){
+      if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
+      var curDate=((document.getElementById('datePicker')||{}).value)||window.__NFL_DATE__||'';
+      var curSys=typeof _nflSystem==='function'?_nflSystem():'OLD';
+      if(curDate!==date||curSys!==sys)return;
+      if(Date.now()>deadline)throw new Error('Alternate-line scan timed out. Please try again.');
+      res=await fetch('/api/nfl/coach-alternates?date_str='+encodeURIComponent(date)+'&system='+encodeURIComponent(sys)+'&token='+encodeURIComponent(token),{cache:'no-store'});
+      data=await res.json();
+      if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
+      if(res.status===202&&data&&data.pending){
+        el.innerHTML='<div class="nfl-coach-summary" style="color:#fbbf24"><span class="spinner"></span>Alternate-line scan is running for '+_esc(date)+' — Best Alt Over will populate automatically as soon as it finishes&#8230;</div>';
+        await new Promise(function(resolve){setTimeout(resolve,2500);});
+        continue;
+      }
+      break;
     }
     if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
+    if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
     _nflAoRowsAll=Array.isArray(data.alt_over_all)&&data.alt_over_all.length?data.alt_over_all:(Array.isArray(data.alt_over)?data.alt_over:[]);
     _nflAoFilter='ALL';
     renderNflAltOverCoach('ALL');
   }catch(e){
+    if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
     el.innerHTML='<div class="nfl-coach-summary" style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';
   }
 }
