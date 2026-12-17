@@ -25445,13 +25445,48 @@ function mpaPlPick(rows,nameOf,labelsOf,i){
   return best;
 }
 
+function mpaPlFullRow(hc,rows){
+  var want=mpaPlNorm(hc.name),mk=String(hc.market||''),lb=String(hc.mkt||hc.label||'');
+  var hl=Number(hc.realLine!=null?hc.realLine:hc.dispLine),full=null;
+  rows.forEach(function(r){
+    if(!r||r.hcRow||mpaPlNorm(r.name)!==want)return;
+    if(mk?String(r.market||'')!==mk:String(r.mkt||r.label||'')!==lb)return;
+    if(!Array.isArray(r.glog)||!r.glog.length)return;
+    var rl=Number(r.realLine!=null?r.realLine:r.dispLine);
+    if(!full||(rl===hl&&Number(full.realLine!=null?full.realLine:full.dispLine)!==hl))full=r;
+  });
+  if(!full)return null;
+  var line=Number(full.realLine!=null?full.realLine:full.dispLine);
+  var side=String(hc.pick||'').toUpperCase(),own=String(full.pick||'').toUpperCase();
+  if(!side||side===own||line!==hl||!isFinite(line))return full;
+  // Same sportsbook line, opposite side: recount the displayed rates for the
+  // opened side from the same saved samples (all meetings, last 10, venue L10).
+  if(side==='OVER'&&line===Math.floor(line))return full;
+  var p=Object.assign({},full),u=side==='UNDER';
+  function cnt(arr){var h=0,t=0;(arr||[]).forEach(function(g){var v=Number(g&&g.v);if(!isFinite(v))return;t++;if(u?v<line:v>line)h++;});return [h,t];}
+  function pct(h,t){return t?Math.round(h/t*1000)/10:null;}
+  var a=cnt(p.vsOppLog);p.hitsA=a[0];p.totA=a[1];p.rateA=pct(a[0],a[1]);
+  var l=cnt(p.glog);p.vsLineHits=l[0];p.vsLineTotal=l[1];p.vsLineRate=pct(l[0],l[1])||0;
+  var tb=Number(p.totB||0),uh=Number(p.underHits||0);
+  p.hitsB=u?uh:Math.max(0,tb-uh);p.rateB=pct(p.hitsB,tb);
+  p.pick=side;p.historyLockReason='';p.__mpaPlCopy=1;
+  ['baseProbability','adjustedProbability'].forEach(function(k){var v=Number(p[k]);p[k]=(p[k]!=null&&isFinite(v))?Math.round((100-v)*10)/10:p[k];});
+  p.realOdds=hc.realOdds!=null?hc.realOdds:full.realOdds;p.over_odds=hc.over_odds!=null?hc.over_odds:full.over_odds;
+  p.realUnderOdds=hc.realUnderOdds!=null?hc.realUnderOdds:full.realUnderOdds;p.under_odds=hc.under_odds!=null?hc.under_odds:full.under_odds;
+  if(hc.over_book)p.over_book=hc.over_book;if(hc.under_book)p.under_book=hc.under_book;
+  return p;
+}
 window.mpaPlOpen=function(i){
   var d=(window._nflState||{}).d||{};
   var rows=(window.__NFL_PLAYS__||[]).concat(window.__NFL_HOT_COLD__||[],d.td_picks||[]);
   var p=mpaPlPick(rows,function(r){return r.name;},function(r){return [r.mkt,r.label,r.market];},i);
   if(!p||typeof openNflLadder!=='function'||typeof _ladKey!=='function')return false;
   window.__mpaPlLastMatch=p;
-  var key=_ladKey(p);window.__NFLLAD__=window.__NFLLAD__||{};window.__NFLLAD__[key]=p;
+  // Hot/Cold, Position Funnel and Streaks rows are compact summaries without the
+  // full game log, opponent history or defense context. Open the full board row
+  // for the same player + market instead, shown on the opened category's side.
+  if(p.hcRow&&!(Array.isArray(p.glog)&&p.glog.length))p=mpaPlFullRow(p,(window.__NFL_PLAYS__||[]).concat(d.td_picks||[]))||p;
+  var key=_ladKey(p)+(p.__mpaPlCopy?'_opened':'');window.__NFLLAD__=window.__NFLLAD__||{};window.__NFLLAD__[key]=p;
   openNflLadder(key);return true;
 };
 </script>
