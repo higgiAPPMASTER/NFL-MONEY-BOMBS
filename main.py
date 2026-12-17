@@ -24555,7 +24555,8 @@ def _mpa_rebuild_reports(since: float) -> None:
             return
         start = _t3_time.time()
         try:
-            _rep = _r30_build(True)
+            _cached_rep = _R30_CACHE.get("report:all::")
+            _rep = _cached_rep if (_cached_rep and (_cached_rep.get("ts") or 0) >= since) else _r30_build(True)
             with _SP_LOCK:
                 _SP_CACHE.clear()
             for _m in ("top", "full"):
@@ -24740,8 +24741,7 @@ async def roi30_categories(mode: str = "top", size: int = 1, refresh: bool = Fal
 
 def _r30_results_job(mode, size, month, dow, slate, system=""):
     settled = _t3_get_results(False)
-    _mpa_rebuild_reports(_MPA_RB["want"])
-    payload = _r30_build(False, month, dow, slate)
+    payload = _r30_build(True, month, dow, slate)
     result = _r30_public(payload, mode, size, None, _sys_group(system))
     result["grading"] = settled.get("grading") or {}
     return result
