@@ -179,7 +179,7 @@ _BOOK_PRIORITY = {b: i for i, b in enumerate(_PRIORITY_BOOKS)}
 # bookmaker. These books cover the user's main US/Canadian options while
 # reducing the response size and Odds API point usage substantially.
 ODDS_BOOKMAKERS = "draftkings,fanduel,betmgm,caesars,bet365,bet99,thescore"
-_NFL_PROP_FETCH_CONCURRENCY = 6
+_NFL_PROP_FETCH_CONCURRENCY = 10
 _NFL_PROP_GAME_TIMEOUT = 28
 # Independent per-game deadlines are not enough when later games are still
 # waiting for the concurrency semaphore. Cap the complete slate fetch as well
@@ -192,7 +192,7 @@ _NFL_GP_GAME_LINE_TIMEOUT = 15
 # Alternate ladders are still one Odds API request per game, but fetching them
 # serially can exceed the two-minute UI deadline on a full slate. Match the
 # standard prop fetcher's conservative concurrency without increasing call count.
-_NFL_ALT_FETCH_CONCURRENCY = 3
+_NFL_ALT_FETCH_CONCURRENCY = 8
 _NFL_ALT_GAME_TIMEOUT = 24
 _NFL_ALT_FETCH_STAGE_TIMEOUT = 90
 _NFL_ALT_LOAD_STAGE_TIMEOUT = 180
@@ -373,7 +373,7 @@ _NFL_STADIUM_COORDS = {
 }
 _NFL_WEATHER_TTL = 30 * 60
 _NFL_WEATHER_TIMEOUT = 10
-_NFL_WEATHER_CONCURRENCY = 6
+_NFL_WEATHER_CONCURRENCY = 12
 _NFL_WEATHER_CACHE_PREFIX = "nfl_weather_v1_"
 _NFL_PROTECTED_VENUES = frozenset(("sofi stadium",))
 
@@ -1294,7 +1294,7 @@ def _load_nfl_stats_sync():
         results: dict = {}
         # Keep the full-history download parallel without opening one socket per
         # file; the old layout can produce dozens of requests.
-        with ThreadPoolExecutor(max_workers=min(3, max(1, len(all_tasks)))) as ex:
+        with ThreadPoolExecutor(max_workers=min(6, max(1, len(all_tasks)))) as ex:
             fut_map = {ex.submit(_dl_csv, url): tag for tag, url in all_tasks}
             for fut in as_completed(fut_map):
                 tag = fut_map[fut]
@@ -1641,7 +1641,7 @@ async def _nfl_season_schedule(season: int) -> dict:
     if cached and now - cached.get("ts", 0) < _NFL_BATCH_SCHEDULE_TTL:
         return cached["schedule"]
 
-    sem = asyncio.Semaphore(8)
+    sem = asyncio.Semaphore(14)
     found: dict = {}
     seen_events = set()
     fetched_weeks = set()
