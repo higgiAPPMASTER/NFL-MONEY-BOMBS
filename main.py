@@ -10083,12 +10083,13 @@ _NFL_COACH_HC_MARKET_CATS = {
     for form, fslug, flabel in _NFL_COACH_HC_FORM_SLUGS
     for cslug, market, pos, clabel in _NFL_COACH_HC_CAT_SPECS
 }
+_NFL_NEW_ONLY_COACH_CATS = ("next_man_up", "bad_weather_unders", "te_rb_rec_funnel")
 _NFL_COACH_CATS = ("app_hit_rate_100", "safest_bets", "coach_edge", "alt_line_edge",
                    "coach_over_movement", "coach_under_movement", "passing",
                    "rushing", "receiving", "defense", "kicking",
                    "td_scorers", "best_unders", "rookie_plays", "matchup_funnels",
                    "hot_form", "cold_form", "double_cold_form", "double_hot_form",
-                   "game_team_best") + tuple(_NFL_COACH_HC_MARKET_CATS.keys())
+                   "game_team_best") + _NFL_NEW_ONLY_COACH_CATS + tuple(_NFL_COACH_HC_MARKET_CATS.keys())
 _NFL_COACH_HC_CATS = {"hot_form": "HOT", "cold_form": "COLD",
                       "double_cold_form": "DOUBLE", "double_hot_form": "DHOT"}
 _NFL_COACH_CAPTURE_GUARD_SECONDS = 120
@@ -10275,6 +10276,11 @@ def _nfl_coach_hist_candidates(picks):
             "weather_label": pick.get("weatherLabel", ""),
             "weather_summary": pick.get("weatherSummary", ""),
             "weather_status": pick.get("weatherStatus", "UNAVAILABLE"),
+            "injury_opp_factor": float(pick.get("injuryOpportunityFactor") or 1.0),
+            "injury_opp_reasons": list(pick.get("injuryOpportunityReasons") or []),
+            "position": str(pick.get("position") or pick.get("roster_position") or "").upper(),
+            "def_rank": pick.get("defRank"),
+            "def_adj": pick.get("defAdj"),
         }
         row["coach_edge"] = row["model_probability"] - implied
         key = (row["player"], row["market"], side, line, row["odds"])
@@ -10419,6 +10425,47 @@ def _nfl_coach_hist_select(candidates, category, alternate=False, limit=10):
             seen_teams.add(team)
             best.append(row)
         return best
+    if category in _NFL_NEW_ONLY_COACH_CATS:
+        # Isolated NEW-model-only Edge Coach presets (OLD model stays untouched).
+        if category == "next_man_up":
+            rows = [dict(row) for row in candidates
+                    if not row.get("alternate") and row.get("side") == "OVER"
+                    and float(row.get("injury_opp_factor") or 1.0) > 1.0]
+            rows.sort(key=lambda x: (
+                float(x.get("injury_opp_factor") or 1.0),
+                float(x.get("model_probability") or 0),
+                float(x.get("coach_edge") or 0),
+            ), reverse=True)
+        elif category == "bad_weather_unders":
+            rows = [dict(row) for row in candidates
+                    if not row.get("alternate") and row.get("side") == "UNDER"
+                    and int(row.get("weather_severity") or 0) >= 1
+                    and _nfl_coach_hist_family(row.get("market_label")) in ("pass", "rec", "kick")]
+            rows.sort(key=lambda x: (
+                int(x.get("weather_severity") or 0),
+                float(x.get("model_probability") or 0),
+                float(x.get("coach_edge") or 0),
+            ), reverse=True)
+        else:  # te_rb_rec_funnel
+            rows = [dict(row) for row in candidates
+                    if not row.get("alternate") and row.get("side") == "OVER"
+                    and str(row.get("position") or "").upper() in ("TE", "RB")
+                    and _nfl_coach_hist_family(row.get("market_label")) == "rec"
+                    and (int(row.get("def_rank") or 0) >= 23 or float(row.get("def_adj") or 0) > 0)]
+            rows.sort(key=lambda x: (
+                int(x.get("def_rank") or 0),
+                float(x.get("model_probability") or 0),
+                float(x.get("coach_edge") or 0),
+            ), reverse=True)
+        unique, seen_players = [], set()
+        for row in rows:
+            player_key = _nfl_player_name_key(row.get("player"))
+            if not player_key or player_key in seen_players:
+                continue
+            seen_players.add(player_key)
+            unique.append(row)
+        unique = _nfl_coach_one_per_team_market(unique)
+        return unique[:limit] if limit else unique
     if category == "matchup_funnels":
         # Every funnel-side standard play qualifies, edge or not; ranked by
         # Funnel Score, one play per player, one per team/market/side, Top 10.
@@ -10554,7 +10601,7 @@ async def _nfl_build_historical_coach(
             list(picks or []) + list(hot_cold or []))
         return {
             category: _nfl_coach_hist_select(standard, category)
-            for category in _NFL_COACH_CATS if category != "alt_line_edge"
+            for category in _NFL_COACH_CATS if category != "alt_line_edge" and (system == "NEW" or category not in _NFL_NEW_ONLY_COACH_CATS)
         }
     output = await asyncio.to_thread(_build_standard)
     sem = asyncio.Semaphore(_NFL_PROP_FETCH_CONCURRENCY)
@@ -10843,7 +10890,7 @@ def _nfl_coach_save_all(date_str, category, rows, system="OLD", captured_at=None
 def _nfl_auto_capture_coach_categories(
         date_str: str, result: dict, system: str = "OLD") -> dict:
     """Bank every existing standard preset independently of main-slate capture."""
-    categories = [c for c in _NFL_COACH_CATS if c != "alt_line_edge"]
+    categories = [c for c in _NFL_COACH_CATS if c != "alt_line_edge" and (str(system).upper() == "NEW" or c not in _NFL_NEW_ONLY_COACH_CATS)]
     try:
         slate_date = datetime.strptime(date_str, "%Y-%m-%d").date()
     except (TypeError, ValueError):
@@ -12968,7 +13015,8 @@ async def nfl_coach_track(request: Request, token: str = "", grade: bool = False
     historical = source == "historical"
     if grade and not historical:
         await asyncio.get_running_loop().run_in_executor(None, _nfl_grade_coach_ledger, system)
-    grouped = {c:[] for c in _NFL_COACH_CATS}
+    _active_cats = [c for c in _NFL_COACH_CATS if str(system).upper() == "NEW" or c not in _NFL_NEW_ONLY_COACH_CATS]
+    grouped = {c:[] for c in _active_cats}
     for saved in _nfl_coach_ledger_rows(
             cfg["coach_hist"] if historical else cfg["coach"]):
         if historical and season:
@@ -13018,7 +13066,7 @@ async def nfl_coach_track(request: Request, token: str = "", grade: bool = False
     return {"stake":_NFL_TRK_STAKE,"source":"historical" if historical else "official",
             "season":season or None,
             "system":system,
-            "categories":[{"category":c,"summary":_nfl_coach_summary(grouped[c]),"rows":grouped[c]} for c in _NFL_COACH_CATS]}
+            "categories":[{"category":c,"summary":_nfl_coach_summary(grouped[c]),"rows":grouped[c]} for c in _active_cats]}
 
 @app.post("/api/nfl/coach-track/grade")
 async def nfl_coach_track_grade(request: Request, token: str = ""):
@@ -14886,6 +14934,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflCoachPreset('Show the best under plays','best_unders')"><b class="ncx-t">Best Unders</b><small>Strongest Under sides on the board</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f59e0b" onclick="askNflAltCoach()" id="nflAltCoachBtn"><b class="ncx-t">Best Alt-Line Edge Plays · Top 10</b><small>Genuine alternate-line ladders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflAltOverCoach()" id="nflAltOverBtn"><b class="ncx-t">Best Alt Over · Top 10</b><small>High-upside over-the-line booms</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#a855f7" onclick="askNflNewSpecialCoach('next_man_up')"><b class="ncx-t">Next-Man-Up · NEW Only</b><small>NEW model only · RB/WR/TE Over plays with teammate-out bump</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#38bdf8" onclick="askNflNewSpecialCoach('bad_weather_unders')"><b class="ncx-t">Bad-Weather Unders · NEW Only</b><small>NEW model only · Passing, receiving &amp; kicking Unders in wind/rain/snow</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#22c55e" onclick="askNflNewSpecialCoach('te_rb_rec_funnel')"><b class="ncx-t">TE &amp; RB Rec Funnel · NEW Only</b><small>NEW model only · TE/RB receiving Overs vs soft bottom-10 defenses</small></button>
       </div>
       <div class="ncx-grid" data-ncx-panel="pos" hidden>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#60a5fa" onclick="askNflCoachPreset('Show the best passing plays','passing')"><b class="ncx-t">Passing</b><small>QB yards, TDs, attempts &amp; completions</small></button>
@@ -15590,6 +15641,9 @@ function _nflCoachParlayCandidates(){
     coach_over_movement:select(positive.filter(function(p){return standard(p)&&p.lineMovementAvailable&&p.side==='OVER'&&Number(p.lineMove)>0;}),byMove,10),
     coach_under_movement:select(positive.filter(function(p){return standard(p)&&p.lineMovementAvailable&&p.side==='UNDER'&&Number(p.lineMove)<0;}),byMove,10),
     matchup_funnels:select(allCoach.filter(function(p){return p.funnelMatch&&!p.isAlternate;}),function(a,b){return _nflFunnelCoachScore(b)-_nflFunnelCoachScore(a)||b.appProb-a.appProb;},10),
+    next_man_up:_nflSystem()==='NEW'?select(allCoach.filter(function(p){return standard(p)&&p.side==='OVER'&&Number((p.source||{}).injuryOpportunityFactor||1)>1.0;}),function(a,b){return (Number((b.source||{}).injuryOpportunityFactor||1)-Number((a.source||{}).injuryOpportunityFactor||1))||(b.appProb-a.appProb);},10):[],
+    bad_weather_unders:_nflSystem()==='NEW'?select(allCoach.filter(function(p){var fam=_nflCoachFamily(p.market);return standard(p)&&p.side==='UNDER'&&Number((p.source||{}).weatherSeverity||0)>=1&&(fam==='pass'||fam==='rec'||fam==='kick');}),function(a,b){return (Number((b.source||{}).weatherSeverity||0)-Number((a.source||{}).weatherSeverity||0))||(b.appProb-a.appProb);},10):[],
+    te_rb_rec_funnel:_nflSystem()==='NEW'?select(allCoach.filter(function(p){var s=p.source||{},pos=String(p.position||s.position||'').toUpperCase();return standard(p)&&p.side==='OVER'&&(pos==='TE'||pos==='RB')&&_nflCoachFamily(p.market)==='rec'&&(Number(s.defRank||0)>=23||Number(s.defAdj||0)>0);}),function(a,b){return (Number((b.source||{}).defRank||0)-Number((a.source||{}).defRank||0))||(b.appProb-a.appProb);},10):[],
     hot_form:_nflHcCoachPick(_nflHcCoachProps('HOT'),null,'parlay'),
     cold_form:_nflHcCoachPick(_nflHcCoachProps('COLD'),null,'parlay'),
     double_cold_form:_nflHcCoachPick(_nflHcCoachProps('DOUBLE'),null,'parlay'),
@@ -15625,6 +15679,9 @@ var _NFL_PARLAY_COACH_CATS=[
   {key:'best_unders',label:'Best Unders'}
   ,{key:'rookie_plays',label:'Rookie Plays'}
   ,{key:'matchup_funnels',label:'Matchup Funnels'}
+  ,{key:'next_man_up',label:'Next-Man-Up (NEW Only)'}
+  ,{key:'bad_weather_unders',label:'Bad-Weather Unders (NEW Only)'}
+  ,{key:'te_rb_rec_funnel',label:'TE & RB Rec Funnel (NEW Only)'}
   ,{key:'hot_form',label:'Hot · Top 10'},{key:'cold_form',label:'Cold · Top 10'},{key:'double_cold_form',label:'Double Cold · Top 10'},{key:'double_hot_form',label:'Double Hot · Top 10'}
   ,{key:'coach_over_movement',label:'Biggest Over Line Movement'}
   ,{key:'coach_under_movement',label:'Biggest Under Line Movement'}
@@ -18672,6 +18729,57 @@ function askNflMovementCoach(side){
   return rows;
 }
 function _nflFunnelCoachScore(p){var v=Number(p.funnelScore);return isFinite(v)?v:Number(p.appProb||0);}
+function askNflNewSpecialCoach(category){
+  var meta={
+    next_man_up:{q:'Next-Man-Up Opportunity · Top 10 Over (NEW Model Only)',title:'Next-Man-Up Opportunity'},
+    bad_weather_unders:{q:'Bad-Weather Unders · Top 10 (NEW Model Only)',title:'Bad-Weather Unders'},
+    te_rb_rec_funnel:{q:'TE & Pass-Catching RB Funnel · Top 10 Over (NEW Model Only)',title:'TE & RB Rec Funnel'}
+  }[category];
+  if(!meta)return [];
+  var input=document.getElementById('nflCoachInput');if(input)input.value=meta.q;
+  if(_nflSystem()!=='NEW'){
+    var el=document.getElementById('nflCoachAnswer');
+    if(el){
+      el.style.display='block';
+      el.innerHTML='<div class="nfl-coach-summary"><b>'+_esc(meta.title)+'</b> is <b>NEW model only</b>. Switch the model toggle to <b>NEW</b> to view it; the OLD model stays unchanged.</div>';
+    }
+    return [];
+  }
+  var props=_nflCoachVisibleProps(_nflCoachProps());
+  var selectedSides=_nflCoachSelectedSides(),seen={};
+  var rows=props.filter(function(p){
+    if(p.isAlternate||p.alternate)return false;
+    if(selectedSides.indexOf(p.side)<0||!_nflGameFilterOn('coach',p.team,p.opponent))return false;
+    var s=p.source||{};
+    if(category==='next_man_up'){
+      return p.side==='OVER'&&Number(s.injuryOpportunityFactor||1)>1.0;
+    }
+    if(category==='bad_weather_unders'){
+      var fam=_nflCoachFamily(p.market);
+      return p.side==='UNDER'&&Number(s.weatherSeverity||0)>=1&&(fam==='pass'||fam==='rec'||fam==='kick');
+    }
+    if(category==='te_rb_rec_funnel'){
+      var pos=String(p.position||s.position||'').toUpperCase();
+      return p.side==='OVER'&&(pos==='TE'||pos==='RB')&&_nflCoachFamily(p.market)==='rec'
+        &&(Number(s.defRank||0)>=23||Number(s.defAdj||0)>0);
+    }
+    return false;
+  });
+  rows.sort(function(a,b){
+    var sa=a.source||{},sb=b.source||{};
+    if(category==='next_man_up')return (Number(sb.injuryOpportunityFactor||1)-Number(sa.injuryOpportunityFactor||1))||(b.appProb-a.appProb)||(b.edge-a.edge);
+    if(category==='bad_weather_unders')return (Number(sb.weatherSeverity||0)-Number(sa.weatherSeverity||0))||(b.appProb-a.appProb)||(b.edge-a.edge);
+    return (Number(sb.defRank||0)-Number(sa.defRank||0))||(b.appProb-a.appProb)||(b.edge-a.edge);
+  });
+  rows=rows.filter(function(p){
+    var k=String(p.player||'').trim().toLowerCase();
+    if(!k||seen[k])return false;seen[k]=1;return true;
+  });
+  rows=_nflCoachOnePerTeamMarket(rows).slice(0,10);
+  _nflCoachRender(meta.q,rows,props.length,category,false);
+  _nflCoachAutomaticStatus();
+  return rows;
+}
 function askNflFunnelCoach(){
   var q='Show the Top 10 Matchup Funnel plays by Funnel Score';
   var input=document.getElementById('nflCoachInput');if(input)input.value=q;
@@ -18944,6 +19052,7 @@ var _NFL_COACH_TRACK_LABELS={
   rushing:'Rushing',receiving:'Receiving',defense:'Best Defense Plays',
    kicking:'Best Kicker Plays',td_scorers:'TD Scorers',best_unders:'Best Unders',
    rookie_plays:'Rookie Plays',matchup_funnels:'Matchup Funnels',
+   next_man_up:'Next-Man-Up Opportunity',bad_weather_unders:'Bad-Weather Unders',te_rb_rec_funnel:'TE & RB Rec Funnel',
    hot_form:'Hot · Top 10',cold_form:'Cold · Top 10',double_cold_form:'Double Cold · Top 10',double_hot_form:'Double Hot · Top 10',
    game_team_best:'Best Play Each Game & Team',
    coach_over_movement:'Biggest Over Line Movement',coach_under_movement:'Biggest Under Line Movement'
@@ -22069,7 +22178,9 @@ _T3_NFL_COACH = {"safest_bets": "Safest Bets", "coach_edge": "Coach Edge", "alt_
                  "coach_under_movement": "Under Line Movement", "hot_form": "Hot", "cold_form": "Cold",
                  "double_cold_form": "Double Cold", "double_hot_form": "Double Hot",
                  "game_team_best": "Game / Team Best",
-                 "matchup_funnels": "Matchup Funnels", "rookie_plays": "Rookie Plays"}
+                 "matchup_funnels": "Matchup Funnels", "rookie_plays": "Rookie Plays",
+                 "next_man_up": "Next-Man-Up Opportunity", "bad_weather_unders": "Bad-Weather Unders",
+                 "te_rb_rec_funnel": "TE & RB Rec Funnel"}
 _T3_NFL_RECV = (("player_receptions", "Receptions"), ("player_reception_yds", "Rec Yds"))
 _T3_NFL_SCORES: dict = {}   # date -> {(name, market, side): board score}; past dates are final
 
