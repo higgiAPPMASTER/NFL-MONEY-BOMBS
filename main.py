@@ -10083,13 +10083,45 @@ _NFL_COACH_HC_MARKET_CATS = {
     for form, fslug, flabel in _NFL_COACH_HC_FORM_SLUGS
     for cslug, market, pos, clabel in _NFL_COACH_HC_CAT_SPECS
 }
+_NFL_OU_SPLIT_BASES = (
+    "app_hit_rate_100", "safest_bets", "coach_edge",
+    "passing", "rushing", "receiving", "defense", "kicking",
+    "rookie_plays", "matchup_funnels", "game_team_best",
+)
+_NFL_OU_SPLIT_CATS = tuple(
+    f"{base}_{sd}" for base in _NFL_OU_SPLIT_BASES for sd in ("over", "under")
+)
+_NFL_OU_SPLIT_LABELS = {
+    "app_hit_rate_100_over": "100% App Hit Rate Over",
+    "app_hit_rate_100_under": "100% App Hit Rate Under",
+    "safest_bets_over": "Safest Bets Over",
+    "safest_bets_under": "Safest Bets Under",
+    "coach_edge_over": "Coach Edge Over",
+    "coach_edge_under": "Coach Edge Under",
+    "passing_over": "Passing Over",
+    "passing_under": "Passing Under",
+    "rushing_over": "Rushing Over",
+    "rushing_under": "Rushing Under",
+    "receiving_over": "Receiving Over",
+    "receiving_under": "Receiving Under",
+    "defense_over": "Best Defense Plays Over",
+    "defense_under": "Best Defense Plays Under",
+    "kicking_over": "Best Kicker Plays Over",
+    "kicking_under": "Best Kicker Plays Under",
+    "rookie_plays_over": "Rookie Plays Over",
+    "rookie_plays_under": "Rookie Plays Under",
+    "matchup_funnels_over": "Matchup Funnels Over",
+    "matchup_funnels_under": "Matchup Funnels Under",
+    "game_team_best_over": "Best Over Each Game & Team",
+    "game_team_best_under": "Best Under Each Game & Team",
+}
 _NFL_NEW_ONLY_COACH_CATS = ("next_man_up", "bad_weather_unders", "te_rb_rec_funnel")
 _NFL_COACH_CATS = ("app_hit_rate_100", "safest_bets", "coach_edge", "alt_line_edge",
                    "coach_over_movement", "coach_under_movement", "passing",
                    "rushing", "receiving", "defense", "kicking",
                    "td_scorers", "best_unders", "rookie_plays", "matchup_funnels",
                    "hot_form", "cold_form", "double_cold_form", "double_hot_form",
-                   "game_team_best") + _NFL_NEW_ONLY_COACH_CATS + tuple(_NFL_COACH_HC_MARKET_CATS.keys())
+                   "game_team_best") + _NFL_OU_SPLIT_CATS + _NFL_NEW_ONLY_COACH_CATS + tuple(_NFL_COACH_HC_MARKET_CATS.keys())
 _NFL_COACH_HC_CATS = {"hot_form": "HOT", "cold_form": "COLD",
                       "double_cold_form": "DOUBLE", "double_hot_form": "DHOT"}
 _NFL_COACH_CAPTURE_GUARD_SECONDS = 120
@@ -10375,6 +10407,11 @@ def _nfl_coach_funnel_score(row):
 
 
 def _nfl_coach_hist_select(candidates, category, alternate=False, limit=10):
+    if category in _NFL_OU_SPLIT_CATS:
+        want_side = "OVER" if category.endswith("_over") else "UNDER"
+        base_cat = category[:-5] if category.endswith("_over") else category[:-6]
+        sided = [r for r in candidates if str(r.get("side") or "").upper() == want_side]
+        return _nfl_coach_hist_select(sided, base_cat, alternate=alternate, limit=limit)
     if category in _NFL_COACH_HC_CATS or category in _NFL_COACH_HC_MARKET_CATS:
         # Hot/Cold/Double Cold/Double Hot (overall or per market/position):
         # every form play qualifies, edge or not; ranked by form strength,
@@ -14928,9 +14965,17 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div class="nfl-coach-presets ncx-panels">
       <div class="ncx-grid" data-ncx-panel="top">
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#22c55e" onclick="askNflCoachPreset('Show every play with a 100% App Hit Rate','app_hit_rate_100')"><b class="ncx-t">100% App Hit Rate</b><small>Plays the app hits every time</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#22c55e" onclick="askNflCoachPreset('Show every over play with a 100% App Hit Rate','app_hit_rate_100_over')"><b class="ncx-t">100% App Hit Rate Over</b><small>100% hit-rate Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#16a34a" onclick="askNflCoachPreset('Show every under play with a 100% App Hit Rate','app_hit_rate_100_under')"><b class="ncx-t">100% App Hit Rate Under</b><small>100% hit-rate Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#38bdf8" onclick="askNflCoachPreset('Show me the safest bets','safest_bets')"><b class="ncx-t">Safest Bets</b><small>Highest implied win chance first</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#38bdf8" onclick="askNflCoachPreset('Show me the safest over bets','safest_bets_over')"><b class="ncx-t">Safest Bets Over · Top 10</b><small>Highest implied win chance Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#60a5fa" onclick="askNflCoachPreset('Show me the safest under bets','safest_bets_under')"><b class="ncx-t">Safest Bets Under · Top 10</b><small>Highest implied win chance Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#a78bfa" onclick="askNflCoachPreset('Show the best positive Coach Edge plays','coach_edge')"><b class="ncx-t">Coach Edge</b><small>Biggest app-vs-book probability gap</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#a78bfa" onclick="askNflCoachPreset('Show the best positive Coach Edge over plays','coach_edge_over')"><b class="ncx-t">Coach Edge Over · Top 10</b><small>Biggest positive-edge Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflCoachPreset('Show the best positive Coach Edge under plays','coach_edge_under')"><b class="ncx-t">Coach Edge Under · Top 10</b><small>Biggest positive-edge Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflGameTeamCoach()"><b class="ncx-t">&#127944; Best Play Each Game &amp; Team</b><small>Top play per game and per team</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflGameTeamCoach('Show the best over play for each game and each team','OVER')"><b class="ncx-t">&#127944; Best Over Each Game &amp; Team</b><small>Top Over per game and per team</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#fb7185" onclick="askNflGameTeamCoach('Show the best under play for each game and each team','UNDER')"><b class="ncx-t">&#127944; Best Under Each Game &amp; Team</b><small>Top Under per game and per team</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflCoachPreset('Show the best under plays','best_unders')"><b class="ncx-t">Best Unders</b><small>Strongest Under sides on the board</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f59e0b" onclick="askNflAltCoach()" id="nflAltCoachBtn"><b class="ncx-t">Best Alt-Line Edge Plays · Top 10</b><small>Genuine alternate-line ladders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f97316" onclick="askNflAltOverCoach()" id="nflAltOverBtn"><b class="ncx-t">Best Alt Over · Top 10</b><small>High-upside over-the-line booms</small></button>
@@ -14940,10 +14985,20 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
       </div>
       <div class="ncx-grid" data-ncx-panel="pos" hidden>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#60a5fa" onclick="askNflCoachPreset('Show the best passing plays','passing')"><b class="ncx-t">Passing</b><small>QB yards, TDs, attempts &amp; completions</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#60a5fa" onclick="askNflCoachPreset('Show the best passing over plays','passing_over')"><b class="ncx-t">Passing Over · Top 10</b><small>QB passing Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#3b82f6" onclick="askNflCoachPreset('Show the best passing under plays','passing_under')"><b class="ncx-t">Passing Under · Top 10</b><small>QB passing Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#34d399" onclick="askNflCoachPreset('Show the best rushing plays','rushing')"><b class="ncx-t">Rushing</b><small>Rush yards, attempts &amp; RB total yards</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#34d399" onclick="askNflCoachPreset('Show the best rushing over plays','rushing_over')"><b class="ncx-t">Rushing Over · Top 10</b><small>Rush yards, attempts &amp; RB total Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#10b981" onclick="askNflCoachPreset('Show the best rushing under plays','rushing_under')"><b class="ncx-t">Rushing Under · Top 10</b><small>Rush yards, attempts &amp; RB total Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#c084fc" onclick="askNflCoachPreset('Show the best receiving plays','receiving')"><b class="ncx-t">Receiving</b><small>Receptions &amp; receiving yards</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#c084fc" onclick="askNflCoachPreset('Show the best receiving over plays','receiving_over')"><b class="ncx-t">Receiving Over · Top 10</b><small>Receptions &amp; receiving yards Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#a855f7" onclick="askNflCoachPreset('Show the best receiving under plays','receiving_under')"><b class="ncx-t">Receiving Under · Top 10</b><small>Receptions &amp; receiving yards Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#94a3b8" onclick="askNflCoachPreset('Show the best defensive player prop plays','defense')"><b class="ncx-t">Best Defense Plays</b><small>Tackles, solo tackles, assists &amp; sacks</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#94a3b8" onclick="askNflCoachPreset('Show the best defensive player prop over plays','defense_over')"><b class="ncx-t">Defense Over · Top 10</b><small>Tackles &amp; sacks Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#64748b" onclick="askNflCoachPreset('Show the best defensive player prop under plays','defense_under')"><b class="ncx-t">Defense Under · Top 10</b><small>Tackles &amp; sacks Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#fbbf24" onclick="askNflCoachPreset('Show the best kicker prop plays','kicking')"><b class="ncx-t">Best Kicker Plays</b><small>Kicking points &amp; field goals</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#fbbf24" onclick="askNflCoachPreset('Show the best kicker prop over plays','kicking_over')"><b class="ncx-t">Kicker Over · Top 10</b><small>Kicking points &amp; FG Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f59e0b" onclick="askNflCoachPreset('Show the best kicker prop under plays','kicking_under')"><b class="ncx-t">Kicker Under · Top 10</b><small>Kicking points &amp; FG Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#eab308" onclick="askNflTdCoach()"><b class="ncx-t">TD Scorers · Top 10</b><small>Anytime touchdown predictor</small></button>
       </div>
       <div class="ncx-grid" data-ncx-panel="hc" hidden>
@@ -14988,6 +15043,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#22c55e" onclick="askNflMovementCoach('OVER')"><b class="ncx-t">Biggest Over Line Movement</b><small>Lines that jumped since open</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#f87171" onclick="askNflMovementCoach('UNDER')"><b class="ncx-t">Biggest Under Line Movement</b><small>Lines that dropped since open</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#ec4899" onclick="askNflFunnelCoach()"><b class="ncx-t">&#127919; Matchup Funnels · Top 10</b><small>Pass and run funnel defenses</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#ec4899" onclick="askNflFunnelCoach('OVER')"><b class="ncx-t">&#127919; Matchup Funnels Over · Top 10</b><small>Soft-defense funnel Overs</small></button>
+        <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#db2777" onclick="askNflFunnelCoach('UNDER')"><b class="ncx-t">&#127919; Matchup Funnels Under · Top 10</b><small>Tough-defense funnel Unders</small></button>
         <button type="button" class="nfl-coach-preset ncx-preset" style="--c:#dc2626" onclick="askNflTdHeatCoach()"><b class="ncx-t">&#127777;&#65039; TD Heat Check · Top 10</b><small>This season&#39;s hottest TD scorers</small></button>
       </div>
     </div>
@@ -18659,11 +18716,11 @@ function _nflGameTeamJump(i){
   var cards=document.querySelectorAll('#nflCoachAnswer details.nfl-coach-play'),c=cards[Number(i)];
   if(!c)return;c.open=true;if(c.scrollIntoView)c.scrollIntoView({behavior:'smooth',block:'center'});
 }
-function askNflGameTeamCoach(question){
+function askNflGameTeamCoach(question,forceSide){
   question=question||'Show the best play for each game and each team';
   var input=document.getElementById('nflCoachInput');if(input)input.value=question;
   window.__NFL_COACH_VIEW_SEQ__=(window.__NFL_COACH_VIEW_SEQ__||0)+1;
-  var selectedSides=_nflCoachSelectedSides();
+  var selectedSides=forceSide?[forceSide]:_nflCoachSelectedSides();
   var props=_nflCoachVisibleProps(_nflCoachProps());
   var pool=_nflCoachSafest(props).filter(function(p){
     return selectedSides.indexOf(String(p.side||'').toUpperCase())>=0&&_nflGameFilterOn('coach',p.team,p.opponent);
@@ -18780,11 +18837,11 @@ function askNflNewSpecialCoach(category){
   _nflCoachAutomaticStatus();
   return rows;
 }
-function askNflFunnelCoach(){
-  var q='Show the Top 10 Matchup Funnel plays by Funnel Score';
+function askNflFunnelCoach(forceSide){
+  var q='Show the Top 10 Matchup Funnel '+(forceSide?forceSide+' ':'')+'plays by Funnel Score';
   var input=document.getElementById('nflCoachInput');if(input)input.value=q;
   var props=_nflCoachVisibleProps(_nflCoachProps());
-  var selectedSides=_nflCoachSelectedSides(),seen={};
+  var selectedSides=forceSide?[forceSide]:_nflCoachSelectedSides(),seen={};
   var shown=props.filter(function(p){
     return p.funnelMatch&&!p.isAlternate&&selectedSides.indexOf(p.side)>=0
       &&_nflGameFilterOn('coach',p.team,p.opponent);
@@ -19053,6 +19110,17 @@ var _NFL_COACH_TRACK_LABELS={
    kicking:'Best Kicker Plays',td_scorers:'TD Scorers',best_unders:'Best Unders',
    rookie_plays:'Rookie Plays',matchup_funnels:'Matchup Funnels',
    next_man_up:'Next-Man-Up Opportunity',bad_weather_unders:'Bad-Weather Unders',te_rb_rec_funnel:'TE & RB Rec Funnel',
+   app_hit_rate_100_over:'100% App Hit Rate Over',app_hit_rate_100_under:'100% App Hit Rate Under',
+   safest_bets_over:'Safest Bets Over',safest_bets_under:'Safest Bets Under',
+   coach_edge_over:'Coach Edge Over',coach_edge_under:'Coach Edge Under',
+   passing_over:'Passing Over',passing_under:'Passing Under',
+   rushing_over:'Rushing Over',rushing_under:'Rushing Under',
+   receiving_over:'Receiving Over',receiving_under:'Receiving Under',
+   defense_over:'Best Defense Plays Over',defense_under:'Best Defense Plays Under',
+   kicking_over:'Best Kicker Plays Over',kicking_under:'Best Kicker Plays Under',
+   rookie_plays_over:'Rookie Plays Over',rookie_plays_under:'Rookie Plays Under',
+   matchup_funnels_over:'Matchup Funnels Over',matchup_funnels_under:'Matchup Funnels Under',
+   game_team_best_over:'Best Over Each Game & Team',game_team_best_under:'Best Under Each Game & Team',
    hot_form:'Hot · Top 10',cold_form:'Cold · Top 10',double_cold_form:'Double Cold · Top 10',double_hot_form:'Double Hot · Top 10',
    game_team_best:'Best Play Each Game & Team',
    coach_over_movement:'Biggest Over Line Movement',coach_under_movement:'Biggest Under Line Movement'
@@ -22180,7 +22248,7 @@ _T3_NFL_COACH = {"safest_bets": "Safest Bets", "coach_edge": "Coach Edge", "alt_
                  "game_team_best": "Game / Team Best",
                  "matchup_funnels": "Matchup Funnels", "rookie_plays": "Rookie Plays",
                  "next_man_up": "Next-Man-Up Opportunity", "bad_weather_unders": "Bad-Weather Unders",
-                 "te_rb_rec_funnel": "TE & RB Rec Funnel"}
+                 "te_rb_rec_funnel": "TE & RB Rec Funnel", **_NFL_OU_SPLIT_LABELS}
 _T3_NFL_RECV = (("player_receptions", "Receptions"), ("player_reception_yds", "Rec Yds"))
 _T3_NFL_SCORES: dict = {}   # date -> {(name, market, side): board score}; past dates are final
 
