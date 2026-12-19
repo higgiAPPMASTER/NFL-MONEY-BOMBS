@@ -23420,6 +23420,24 @@ def _bp_sig(tickets: list) -> str:
                            for t in tickets], sort_keys=True, default=str)
 
 
+def _nfl_slate_max_legs(today: str, tb: dict) -> tuple:
+    """Return (game_count, max_legs) for NFL small-slate ticket caps:
+    1-game slate -> Singles only (1); 2-3 game slate -> Singles + 2-legs (2); 4+ games -> full slate (5)."""
+    pairs = set()
+    for rows in (tb or {}).values():
+        for p in (rows or []):
+            t = str(p.get("team") or "").strip().upper()
+            o = str(p.get("opp") or p.get("opponent") or "").strip().upper()
+            if t and o:
+                pairs.add(tuple(sorted((t, o))))
+    gcnt = len(pairs) or (1 if any((tb or {}).values()) else 0)
+    if gcnt <= 1:
+        return gcnt, 1
+    if gcnt <= 3:
+        return gcnt, 2
+    return gcnt, 5
+
+
 def _bp_build(capture: bool = True, dow: str = "", slate: str = "", system: str = "", mode: str = "top") -> dict:
     """Tonight's core tickets. Every bettable ticket is saved to the Bank
     Protocol Record; a saved ticket locks once any of its games starts, until
@@ -23450,6 +23468,7 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
             print(f"[bank-protocol] saved tickets could not be read: {exc!r}")
     saved_t = {t.get("id"): t for t in ((saved or {}).get("tickets") or []) if isinstance(t, dict)}
     bc = _bp_core(dow, slate, sysg, mode)
+    _slate_gcnt, _slate_max_legs = _nfl_slate_max_legs(today, tb)
     out, used, used_parlays = [], {}, {}
     for _row in bc["core"]:
         g, sec, board, side, system, n, bets, win, roi = _row[:9]
@@ -23465,6 +23484,8 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
             if n == 1:
                 used.setdefault(_t3_name(t["legs"][0].get("name")), board)
             out.append(t)
+            continue
+        if n > _slate_max_legs:
             continue
         rows = tb.get(key) or []
         top = _t3_top(rows) if rows else []
@@ -27068,6 +27089,7 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
     locked_ids = {tid for tid, prev in saved_t.items()
                   if prev.get("legs") and any(_t3_started(l, now_utc) for l in prev["legs"])}
     bc = _dw_core(dow, slate, sizes, grp, None if fill else per, mode)
+    _slate_gcnt, _slate_max_legs = _nfl_slate_max_legs(today, tb)
     out, used, used_parlays, playable = [], {}, {}, len(locked_ids)
     for tid in locked_ids:
         prev = saved_t[tid]
@@ -27089,6 +27111,8 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
             if n == 1:
                 used.setdefault(_t3_name(t["legs"][0].get("name")), board)
             out.append(t)
+            continue
+        if n > _slate_max_legs:
             continue
         key, rows = None, []
         for k in c.get("keys") or []:
@@ -27634,7 +27658,8 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "", system: str
     for idx, t in enumerate(singles, 1):
         t["legs"][0]["single_no"] = idx
 
-    # 2. Build all parlays strictly from those Top 5 Singles.
+    # 2. Build all parlays strictly from those Top 5 Singles (capped on small slates).
+    _slate_gcnt, _slate_max_legs = _nfl_slate_max_legs(today, tb)
     by_size = {1: singles, 2: [], 3: [], 4: [], 5: []}
     for n, tid, label, idxs in _TPP_COMBOS:
         prev = saved_by_id.get(tid)
@@ -27642,6 +27667,8 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "", system: str
             t = dict(prev, hist={}, locked=True, saved=True)
             t["legs"] = [dict(l, started=_t3_started(l, now_utc)) for l in prev["legs"]]
             by_size[n].append(t)
+            continue
+        if n > _slate_max_legs:
             continue
         if len(singles) <= max(idxs):
             continue
@@ -27655,7 +27682,8 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "", system: str
                            "legs_n": n, "hist": {}, "legs": legs, "locked": False, "saved": False,
                            "dec": round(dd, 4), "parlay_odds": _t3_amer(dd)})
 
-    want_map = {1: 5, 2: 2, 3: 1, 4: 1, 5: 1}
+    want_map = {1: 5, 2: 2 if _slate_max_legs >= 2 else 0, 3: 1 if _slate_max_legs >= 3 else 0,
+                4: 1 if _slate_max_legs >= 4 else 0, 5: 1 if _slate_max_legs >= 5 else 0}
     sizes, flat = [], []
     for n in (1, 2, 3, 4, 5):
         tks = by_size[n]
