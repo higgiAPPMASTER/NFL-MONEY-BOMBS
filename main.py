@@ -23817,7 +23817,7 @@ _BP_UI = r"""
           <li><b>Stakes</b> are a share of Monday's bank: singles 1%, 2-leg 0.5%, 3, 4 and 5-leg 0.25% (minimum $1). Monday's bank is set automatically each Monday from your tracked bank.</li>
           <li><b>Half stakes for the first 2 weeks.</b> Go to full stakes only if the core list is in profit on fresh bets after those 2 weeks.</li>
           <li><b>Daily cap: 15% of the bank</b> across every sport you bet that night. If a night goes over, drop the 5-leg, then the 4-leg tickets.</li>
-          <li><b>Brakes:</b> down 20% from Monday's bank = half stakes for the rest of the week. Bank under $350 = stop and review before betting again.</li>
+          <li><b>Brakes:</b> down 20% from Monday's bank = half stakes for the rest of the week.</li>
           <li><b>Retire a category</b> after 6 straight losing singles (10 for 2-leg), or when its fresh bets are below -10% after 15 bets. Add one only at the Monday review.</li>
           <li><b>Milestones:</b> each time the bank doubles ($1,000, $2,000, $4,000), take 25% of the profit out.</li>
           <li>If a player is out, skip that single or ticket. Do not swap in another player. Bet a player only once per night as a single.</li>
@@ -23973,7 +23973,7 @@ function legsTable(legs){
 }
 function miles(){
   var h='<table class="bp-tbl"><thead><tr><th>Bank</th><th>Single</th><th>2-leg</th><th>3-5 leg</th><th>Daily cap</th><th>Action</th></tr></thead><tbody>';
-  [[350,'Stop and review'],[500,'Start (half stakes for 2 weeks)'],[750,'-'],[1000,'Take out $125 (25% of profit)'],[2000,'Take out 25% of new profit'],[4000,'Same rule']].forEach(function(r){
+  [[500,'Start (half stakes for 2 weeks)'],[750,'-'],[1000,'Take out $125 (25% of profit)'],[2000,'Take out 25% of new profit'],[4000,'Same rule']].forEach(function(r){
     var b=r[0];h+='<tr><td>$'+b.toLocaleString()+'</td><td>'+money(b*.01)+'</td><td>'+money(b*.005)+'</td><td>'+money(Math.max(1,b*.0025))+'</td><td>'+money(b*.15)+'</td><td>'+r[1]+'</td></tr>';
   });
   return h+'</tbody></table>';
@@ -23985,13 +23985,12 @@ function render(){
   var half=document.getElementById('bpHalf').checked;
   saveHalfDay(DATA.date,half);
   var B=bankNow(),mon=B.mon,cur=B.startCur;
-  var P=plan(DATA.tickets||[],mon,cur,half,true),tks=P.tks,brake=P.brake,cap=P.cap,stop=cur<350,total=P.total;
+  var P=plan(DATA.tickets||[],mon,cur,half,true),tks=P.tks,brake=P.brake,cap=P.cap,total=P.total;
   var tot=total(),nBet=tks.filter(function(x){return x.state==='bet';}).length;
   var h='';
   if(DATA.preview){var pv=[];if(DATA.dow!=null&&DATA.dow!=='')pv.push(DOWN[Number(DATA.dow)]+'s');if(DATA.slate_label)pv.push(DATA.slate_label);h+='<div class="bp-warn amb">Preview ('+esc(pv.join(' · '))+'): the core list and Record so far use only saved results from these days. These tickets are not saved; the official tickets come from All Days and All Game Days.</div>';}
   bpRegBank();h+=window.MPA_BANK.panel(bpPanelOpts())+bankBlock(B);
-  if(stop)h+='<div class="bp-warn red">Bank is under $350. The plan says stop and review before betting again.</div>';
-  else if(brake)h+='<div class="bp-warn amb">Down 20% or more from Monday\'s bank: half stakes for the rest of the week (applied below).</div>';
+  if(brake)h+='<div class="bp-warn amb">Down 20% or more from Monday\'s bank: half stakes for the rest of the week (applied below).</div>';
   // No daily cap banner while testing full performance.
   h+='<div class="bp-sum">'+
     '<div class="bp-kpi"><span>Date</span><b>'+esc(DATA.date)+'</b></div>'+
@@ -27030,6 +27029,8 @@ def _dw_core(dow: str, slate: str = "", sizes=None, sysg: str = "", per: Optiona
             picked = cats if per is None else cats[:per]
             for i, c in enumerate(picked, 1):
                 core.append((c, n, i))
+    if not core and dow:
+        return _dw_core("", slate, sizes, sysg, per, mode)
     return {"core": core, "through": through, "ts": rep.get("ts")}
 
 
@@ -27531,6 +27532,8 @@ def _tpp_ranked(dow: str, slate: str = "", sysg: str = "", mode: str = "top") ->
             through = c.get("last") or ""
 
     cats.sort(key=_dw_rank_key)
+    if not cats and dow:
+        return _tpp_ranked("", slate, sysg, mode)
     return {"ranked": cats, "through": through}
 
 
@@ -29169,7 +29172,7 @@ def _nbtp_pool(hist: dict, sysg: str, n: int, mode: str = "mix") -> list:
 
 
 def _nbtp_build(capture: bool = True, system: str = '', mode: str = 'mix') -> dict:
-    from datetime import timezone as _tz
+    from datetime import date as _nbtp_date, timezone as _tz
     now_utc = datetime.now(_tz.utc)
     today = _t3_today()
     sysg = _sys_group(system)
@@ -29184,7 +29187,7 @@ def _nbtp_build(capture: bool = True, system: str = '', mode: str = 'mix') -> di
             tb = _t3_today_boards(today)
             _NBTP_CACHE.clear()
             _NBTP_CACHE[today] = (_t3_time.time(), tb)
-    dow_i = date.fromisoformat(today).weekday()
+    dow_i = _nbtp_date.fromisoformat(today).weekday()
     gcnt = _nbtp_count_games(today, hist, tb)
     plan = _nbtp_slate_plan(dow_i, gcnt)
 
