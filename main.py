@@ -9822,6 +9822,8 @@ def _nfl_line_identity(row: dict) -> str:
     if opponent and not team and opponent in (home, away):
         team = away if opponent == home else home
     teams = sorted(set(x for x in (team, opponent) if x))
+    if len(teams) < 2 and home and away:
+        teams = sorted(set(x for x in (home, away) if x))
     matchup = "-".join(teams)
     if not matchup:
         matchup = _norm(str(row.get("game") or row.get("matchup") or "")).replace(" ", "")
@@ -9864,53 +9866,48 @@ def _nfl_opening_lines(date_str: str) -> dict:
         key = _nfl_line_identity(line)
         if key and key != "|":
             copy = dict(line)
-            copy["captured_at"] = captured_at
+            copy["captured_at"] = line.get("captured_at") or captured_at
             out[key] = copy
     return out
 
 
 def _nfl_capture_opening_lines(date_str: str, result: dict) -> bool:
-    """Save the scheduled pregame baseline for Thursday, Sunday, or Monday.
+    """Save or top up the pregame opening-line baseline for any NFL game date.
 
-    Tuesday captures Thursday, Friday captures Sunday, and Saturday captures
-    Monday. A later run on the same capture day replaces the earlier one so the
-    baseline includes the fullest sportsbook board available that day.
-    Saturday also captures Sunday only if its opening baseline is absent;
-    that fallback never replaces an existing baseline.
+    Applies to any upcoming game date (including Thursday, Friday, Saturday,
+    Sunday, Monday, and holiday slates) as well as unstarted games on game day
+    when no earlier baseline exists yet. The earliest captured line for each
+    player/market/game is locked in and never overwritten; later pregame runs
+    only merge in newly posted players or markets.
     """
     try:
         target = datetime.strptime(date_str, "%Y-%m-%d").date()
     except (TypeError, ValueError):
         return False
     capture_day = _nfl_today_date()
-    weekday_to_offset = {
-        1: 2,  # Tuesday -> Thursday
-        4: 2,  # Friday -> Sunday
-        5: 2,  # Saturday -> Monday
-    }
-    offset = weekday_to_offset.get(capture_day.weekday())
-    saturday_fallback = (
-        capture_day.weekday() == 5
-        and target == capture_day + timedelta(days=1))
-    if not saturday_fallback and (
-            offset is None or target != capture_day + timedelta(days=offset)):
+    if target < capture_day:
         return False
-    if saturday_fallback:
-        existing = _nfl_sb_get_strict("mpa_track_ledger", {
-            "app": f"eq.{_NFL_LINE_MOVEMENT_APP}",
-            "date": f"eq.{date_str}",
-            "category": f"eq.{_NFL_LINE_OPEN_CATEGORY}",
-            "side": "eq.ALL", "select": "detail", "limit": "1",
-        })
-        if existing is None:
-            print(f"[nfl_opening] Saturday fallback NOT CONFIRMED: "
-                  f"cannot check existing Sunday baseline -> {date_str}")
+    now_utc = datetime.now(timezone.utc)
+    now_iso = now_utc.isoformat()
+
+    def _row_started(r: dict) -> bool:
+        st = str(r.get("game_start") or r.get("start") or "").strip()
+        if not st:
             return False
-        if existing:
-            print(f"[nfl_opening] existing Sunday baseline kept -> {date_str}")
-            return True
+        try:
+            dt = datetime.fromisoformat(st.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt <= now_utc
+        except Exception:
+            return False
+
     lines, seen = [], set()
     for row in result.get("all") or []:
+        if row.get("isAlternate") or row.get("alternate"):
+            continue
+        if _row_started(row):
+            continue
         key = _nfl_line_identity(row)
         line = row.get("realLine")
         if line is None:
@@ -9937,38 +9934,109 @@ def _nfl_capture_opening_lines(date_str: str, result: dict) -> bool:
             "over_book": row.get("over_book", ""),
             "under_book": row.get("under_book", ""),
             "game_start": row.get("game_start", ""),
+            "captured_at": now_iso,
         })
     if not lines:
         return False
-    row = {
+
+    days_prior = (target - capture_day).days
+    source_label = (
+        f"pregame_open_{days_prior}d_prior" if days_prior > 0
+        else "gameday_first_pregame"
+    )
+    existing = _nfl_sb_get_strict("mpa_track_ledger", {
+        "app": f"eq.{_NFL_LINE_MOVEMENT_APP}",
+        "date": f"eq.{date_str}",
+        "category": f"eq.{_NFL_LINE_OPEN_CATEGORY}",
+        "side": "eq.ALL",
+        "select": "detail",
+        "limit": "1",
+    })
+    if existing is None:
+        # Cannot verify whether a baseline already exists: insert-only so we
+        # never overwrite genuine earlier opening lines on a transient error.
+        row_payload = {
+            "app": _NFL_LINE_MOVEMENT_APP,
+            "date": date_str,
+            "category": _NFL_LINE_OPEN_CATEGORY,
+            "side": "ALL",
+            "wins": 0, "losses": 0, "locked": True,
+            "detail": {
+                "captured_at": now_iso,
+                "source": source_label,
+                "lines": lines,
+            },
+        }
+        inserted = _nfl_sb_insert_ignore(
+            "mpa_track_ledger", [row_payload], "app,date,category,side")
+        if inserted is None:
+            print(f"[nfl_opening] baseline NOT CONFIRMED -> {date_str}")
+            return False
+        print(f"[nfl_opening] baseline {'saved' if inserted else 'kept'} -> {date_str} ({len(lines)} lines)")
+        return True
+
+    if not existing:
+        row_payload = {
+            "app": _NFL_LINE_MOVEMENT_APP,
+            "date": date_str,
+            "category": _NFL_LINE_OPEN_CATEGORY,
+            "side": "ALL",
+            "wins": 0, "losses": 0, "locked": True,
+            "detail": {
+                "captured_at": now_iso,
+                "source": source_label,
+                "lines": lines,
+            },
+        }
+        inserted = _nfl_sb_insert_ignore(
+            "mpa_track_ledger", [row_payload], "app,date,category,side")
+        if inserted is None:
+            print(f"[nfl_opening] baseline insert NOT CONFIRMED -> {date_str}")
+            return False
+        print(f"[nfl_opening] baseline {'saved' if inserted else 'kept'} -> {date_str} ({len(lines)} lines, {source_label})")
+        return True
+
+    # Existing opening baseline found: lock every previously captured line and
+    # only append newly posted players/markets.
+    detail = (existing[0] or {}).get("detail")
+    if isinstance(detail, str):
+        try:
+            detail = json.loads(detail)
+        except Exception:
+            detail = None
+    if not isinstance(detail, dict):
+        detail = {}
+    existing_lines = [
+        ln for ln in (detail.get("lines") or []) if isinstance(ln, dict)
+    ]
+    existing_keys = {
+        _nfl_line_identity(ln) for ln in existing_lines
+    }
+    added = [
+        ln for ln in lines
+        if _nfl_line_identity(ln) not in existing_keys
+    ]
+    if not added:
+        print(f"[nfl_opening] existing baseline kept -> {date_str} ({len(existing_lines)} lines)")
+        return True
+    merged_detail = dict(detail)
+    merged_detail.setdefault("captured_at", now_iso)
+    merged_detail.setdefault("source", source_label)
+    merged_detail["updated_at"] = now_iso
+    merged_detail["lines"] = existing_lines + added
+    row_payload = {
         "app": _NFL_LINE_MOVEMENT_APP,
         "date": date_str,
         "category": _NFL_LINE_OPEN_CATEGORY,
         "side": "ALL",
         "wins": 0, "losses": 0, "locked": True,
-        "detail": {
-            "captured_at": datetime.now(timezone.utc).isoformat(),
-            "source": "saturday_fallback_for_sunday" if saturday_fallback else {
-                1: "tuesday_for_thursday",
-                4: "friday_for_sunday",
-                5: "saturday_for_monday",
-            }[capture_day.weekday()],
-            "lines": lines,
-        },
+        "detail": merged_detail,
     }
-    if saturday_fallback:
-        # Insert-only at the database too: a concurrent capture must not turn
-        # the earlier absent-row check into an overwrite of genuine openings.
-        inserted = _nfl_sb_insert_ignore(
-            "mpa_track_ledger", [row], "app,date,category,side")
-        if inserted is None:
-            print(f"[nfl_opening] Saturday fallback NOT CONFIRMED -> {date_str}")
-            return False
-        print(f"[nfl_opening] Saturday Sunday baseline "
-              f"{'saved' if inserted else 'kept'} -> {date_str}")
-        return True
-    return _nfl_sb_upsert(
-        "mpa_track_ledger", [row], on_conflict="app,date,category,side")
+    ok = _nfl_sb_upsert(
+        "mpa_track_ledger", [row_payload], on_conflict="app,date,category,side")
+    if ok:
+        print(f"[nfl_opening] merged +{len(added)} new lines -> {date_str} (total {len(merged_detail['lines'])})")
+    return bool(ok)
 
 
 def _nfl_attach_line_movement(date_str: str, result: dict) -> dict:
