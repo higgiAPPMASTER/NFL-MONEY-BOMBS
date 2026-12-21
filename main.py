@@ -15001,14 +15001,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   </div>
   <div class="nfl-tool-ov" id="nflRoleRiskOv" onclick="if(event.target===this)closeNflRoleRisk()">
     <div class="nfl-tool-card">
-      <button type="button" class="nfl-parlay-x" aria-label="Close" onclick="closeNflRoleRisk()">&#10005;</button>
+      <button type="button" class="nfl-parlay-x" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" aria-label="Close" onclick="closeNflRoleRisk()">&#10005; Close</button>
       <div style="font-size:1.1rem;font-weight:950;color:#fff;padding-right:40px">&#9888; Pregame Role Risk Monitor</div>
       <div id="nflRoleRiskBody" style="margin-top:8px;color:#94a3b8;font-size:.8rem">Run picks or load a saved NFL board first.</div>
     </div>
   </div>
   <div class="nfl-parlay-ov" id="nflParlayOv" onclick="if(event.target===this)closeNflParlay()">
   <div class="card" id="parlayCard" style="text-align:center;max-width:600px;margin:0 auto 16px">
-    <button type="button" class="nfl-parlay-x" aria-label="Close" onclick="closeNflParlay()">&#10005;</button>
+    <button type="button" class="nfl-parlay-x" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" aria-label="Close" onclick="closeNflParlay()">&#10005; Close</button>
     <h2 style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:#fff;margin-bottom:6px">🎰 Auto Parlay Builder <span style="font-size:.7rem;color:#777;font-family:sans-serif">admin only</span></h2>
     <p style="font-size:.74rem;color:#888;margin-bottom:14px">Best available legs from the loaded board — priced odds combined</p>
     <div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap">
@@ -16751,7 +16751,7 @@ function _playRow(p){
 }
 function _openModal(title,sub,body){
   var html='<div class="lad-modal big-modal" onclick="event.stopPropagation()">'+
-    '<button class="lad-close" onclick="_closeModal()">✕</button>'+
+    '<button class="lad-close" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" onclick="_closeModal()" aria-label="Close">&#10005; Close</button>'+
     '<h3>'+title+'</h3><div class="lad-sub">'+sub+'</div>'+body+'</div>';
   var ov=document.createElement('div'); ov.className='lad-ov'; ov.id='nflModalOv';
   ov.onclick=_closeModal; ov.innerHTML=html; document.body.appendChild(ov);
@@ -17918,7 +17918,7 @@ function openNflTeamRanks(){
   }
   ov.style.display='flex';
   ov.innerHTML='<div style="margin:auto;background:#080b12;border:1px solid #26334a;border-radius:16px;max-width:1180px;width:100%;padding:clamp(14px,2.5vw,24px);box-sizing:border-box;position:relative">'
-    +'<button onclick="document.getElementById(&#39;nfl-teamrank-modal&#39;).style.display=&#39;none&#39;" aria-label="Close" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:8px;background:#172033;border:1px solid #334155;color:#cbd5e1;cursor:pointer">X</button>'
+    +'<button onclick="document.getElementById(&#39;nfl-teamrank-modal&#39;).style.display=&#39;none&#39;" aria-label="Close" style="position:absolute;top:14px;right:14px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap">&#10005; Close</button>'
     +'<div style="font-size:1.15rem;font-weight:950;color:#fff">&#128202; NFL Team Rankings</div>'
     +'<div id="nflTeamRankBody" style="margin-top:12px;color:#94a3b8;font-size:.8rem">Loading team rankings&#8230;</div></div>';
   _nflLoadTeamRanks(true).then(_nflTeamRanksRender).catch(function(e){
@@ -18155,7 +18155,7 @@ function _openNflGamePred(i){
   if(!drivers)drivers='<li style="color:#64748b;list-style:none">No model drivers were supplied.</li>';
   var marketBlock=gp.mkt_edge!=null?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">'+tile('Model probability',val(modelWin)+'%','on '+pick)+tile('No-vig market',val(gp.pick_home?gp.mkt_home_pct:gp.mkt_away_pct)+'%','derived from book')+tile('Moneyline',val(gp.pick_home?gp.home_ml_odds:gp.away_ml_odds),_esc(gp.pick_home?gp.home_ml_book:gp.away_ml_book))+ '</div>':'<div style="color:#64748b;font-size:.75rem">No moneyline market data was supplied for this game.</div>';
   ov.innerHTML='<div style="background:#080b12;border:1px solid #26334a;border-radius:20px;max-width:920px;width:100%;max-height:calc(100vh - 28px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;margin:auto;padding:clamp(16px,3vw,28px);box-shadow:0 28px 100px rgba(0,0,0,.85);position:relative">'
-    +'<button onclick="document.getElementById(&#39;nfl-gp-modal&#39;).style.display=&#39;none&#39;" aria-label="Close" style="position:absolute;top:18px;right:18px;width:34px;height:34px;border-radius:9px;background:#172033;border:1px solid #334155;color:#cbd5e1;font-size:1.1rem;cursor:pointer">X</button>'
+    +'<button onclick="document.getElementById(&#39;nfl-gp-modal&#39;).style.display=&#39;none&#39;" aria-label="Close" style="position:absolute;top:18px;right:18px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap">&#10005; Close</button>'
     +'<div style="font-size:.6rem;color:#818cf8;font-weight:900;letter-spacing:.14em">MONEY PICKS ARENA · NFL GAME PREDICTOR</div><div style="display:flex;align-items:start;gap:12px;margin-top:8px;padding-right:42px"><div style="min-width:0"><div style="font-size:clamp(1.5rem,4vw,2.2rem);font-weight:950;color:#fff;letter-spacing:-.04em">'+_esc(gp.away_abbr)+' <span style="color:#64748b">@</span> '+_esc(gp.home_abbr)+'</div><div style="font-size:.72rem;color:#94a3b8;margin-top:5px">'+_esc(gp.slate_date||'Date unavailable')+' · Blended matchup model</div></div><div style="margin-left:auto;white-space:nowrap;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.4);color:#4ade80;border-radius:8px;padding:7px 10px;font-size:.65rem;font-weight:900">'+(gp.value_flag?'VALUE ':'PICK ') +pick+'</div></div>'
      +_nflWeatherHtml(gp.weather)
      +'<div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px">'+team(gp.away_abbr,gp.away_sp,gp.proj_away,gp.win_away,!gp.pick_home,gp.away_off_rank,gp.away_def_rank,gp.away_ml_odds)+team(gp.home_abbr,gp.home_sp,gp.proj_home,gp.win_home,gp.pick_home,gp.home_off_rank,gp.home_def_rank,gp.home_ml_odds)+'</div>'+_nflGpFunnelHtml(gp)
@@ -26495,7 +26495,7 @@ function fallback(i){
   if(i.r&&i.r!=='PENDING')rows.push(['Result',i.r+(i.a!=null?' (actual '+i.a+')':'')]);
   var ov=document.createElement('div');ov.id='mpaPlOv';
   ov.onclick=function(ev){if(ev.target===ov)closeFb();};
-  ov.innerHTML='<div class="box"><div class="hd"><div><b>'+e(i.n)+'</b><small>'+e(i.t)+(i.o?' vs '+e(i.o):'')+'</small></div><button type="button" class="x" onclick="mpaPlClose()">&times;</button></div>'
+  ov.innerHTML='<div class="box"><div class="hd"><div><b>'+e(i.n)+'</b><small>'+e(i.t)+(i.o?' vs '+e(i.o):'')+'</small></div><button type="button" class="x" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" onclick="mpaPlClose()" aria-label="Close">&#10005; Close</button></div>'
     +'<div class="bd">'+rows.map(function(r){return '<div class="rw"><span>'+e(r[0])+'</span><b>'+e(r[1])+'</b></div>';}).join('')
     +'<div class="nt">This player is not on the board currently loaded in the app. Load or run that date to open the full player card.</div></div></div>';
   document.body.appendChild(ov);
@@ -30782,7 +30782,7 @@ _DMP_UI = r"""
       <span id="dmpTitle">&#128203; Daily Master Plan (NFL)</span>
       <button type="button" class="t3-tab" id="dmpGetResultsBtn" onclick="dmpGetResults()">Get Results</button>
       <button type="button" class="t3-tab" onclick="dmpRefresh()">Refresh</button>
-      <button type="button" class="t3-x" onclick="closeDailyMasterPlan()" aria-label="Close">&times;</button>
+      <button type="button" class="t3-x mpa-close-btn" style="margin-left:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" onclick="closeDailyMasterPlan()" aria-label="Close">&#10005; Close</button>
     </div>
     <div class="t3-tabs" role="tablist" style="flex-wrap:wrap;gap:6px">
       <button type="button" class="t3-tab on" id="dmpMode1" role="tab" onclick="dmpSetMode('1')">Start at #1 (Plays #1&ndash;#4)</button>
