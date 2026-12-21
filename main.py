@@ -18749,22 +18749,33 @@ function _nflCoachRender(question,rows,total,mode,isAlternate,target){
   summary+=' To avoid stacked plays, only one player per team is suggested for each market and side; on Overs the higher-ranked teammate (e.g. WR1 over WR2) takes priority.';
   if(!rows.length){el.innerHTML='<div class="nfl-coach-question">'+_esc(question)+'</div><div class="nfl-coach-summary">'+(mode==='funnel'?'No funnel-side plays on the loaded board. Funnel plays are tagged by Run Picks; boards created before the funnel update need one fresh run.':mode==='hundred'?'No loaded Coach-eligible NFL play currently has an exact 100.0% app hit rate.':(mode.indexOf('movement_')===0?'No qualifying opening-to-current line moves captured yet.':'No loaded priced NFL prop matched that request.'))+'</div>';return;}
   var cards=rows.map(function(p,i){
-    var s=p.source||{},head=_esc(s.head||''),logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(p.team)+'.png';
-    var venue=s.homeRoad==='H'?'HOME':(s.homeRoad==='R'?'AWAY':'');
-    var status=String(s.injuryStatus||'UNVERIFIED'),statusColor=status==='ACTIVE'?'#4ade80':'#fbbf24';
-    return '<details class="nfl-coach-play"><summary><span class="nfl-coach-ident"><span class="nfl-coach-avatar">'+_esc(_initials(p.player))
-      +(head?'<img src="'+head+'" alt="" onerror="this.style.display=\\'none\\'"/>':'')
-      +'<img class="team-logo" src="'+_esc(logo)+'" alt="" onerror="this.style.display=\\'none\\'"/></span>'
-      +'<span><span class="nfl-coach-name">'+(i+1)+'. '+_esc(p.player)+'</span><span class="nfl-coach-meta">'
-      +(p.position?'<span class="nfl-coach-pos">'+_esc(p.position)+'</span>':'')
-      +(p.isRookie?'<span style="color:#ddd6fe;border:1px solid #7c3aed;border-radius:999px;padding:1px 5px;font-weight:900">ROOKIE</span>':'')
-      +'<span style="color:'+statusColor+';font-weight:800">'+_esc(status)+'</span>'
-      +'<span>'+_esc(p.team)+' vs '+_esc(p.opponent)+'</span>'+(venue?'<span>· '+venue+'</span>':'')+(p.slate_date?'<span>· '+_esc(p.slate_date)+'</span>':'')+'</span></span></span>'
-      +'<span class="nfl-coach-pickmeta">'+_esc(p.market)+(p.isAlternate?' · <b style="color:#fbbf24">ALT LINE</b>':'')+'<br><b style="color:'+(p.side==='OVER'?'#4ade80':'#f87171')+'">'+p.side+' '+p.line+' · '+_nflCoachOdds(p.odds)+'</b><br><small style="color:#94a3b8">'+_esc(p.book||'Book unavailable')+'</small></span></summary>'
-      +'<div class="nfl-coach-copy">'+(mode==='hc'&&p.hcForm?'<b style="color:'+(p.hcForm==='DHOT'?'#ef4444':(p.hcForm==='HOT'?'#fb923c':'#60a5fa'))+'">'+({HOT:'&#128293; HOT',COLD:'&#10052;&#65039; COLD',DOUBLE:'&#129482; DOUBLE COLD',DHOT:'&#128293;&#128293; DOUBLE HOT'}[p.hcForm]||'')+' · '+p.hcHits+'/'+p.hcTotal+' '+(p.side==='OVER'?'Over':'Under')+' last '+p.hcTotal+' · avg '+_esc(String(p.hcAvg))+'</b>'+(p.hcSupport?' <span style="color:#67e8f9">('+_esc(p.hcSupport)+')</span>':'')+'<br>':'')+(mode==='funnel'&&p.funnel?'<b style="color:#f472b6">&#127919; '+(p.funnel.type==='PASS'?'PASS':'RUN')+' FUNNEL · '+_esc(p.funnel.strength||'')+(p.funnelScore!=null?' · Funnel score '+Number(p.funnelScore).toFixed(1):'')+'</b>'+(p.funnelDetail?' <span style="color:#f9a8d4">('+_esc(p.funnelDetail.label)+': '+p.funnelDetail.hits+'/'+p.funnelDetail.games+')</span>':'')+'<br>':'')+(mode==='safe'?'<b style="color:#fbbf24">Safety rank: '+p.implied.toFixed(1)+'% sportsbook-implied.</b> ':'')
-      +'App probability '+p.appProb.toFixed(1)+'% vs '+p.implied.toFixed(1)+'% implied = <b style="color:'+(p.edge>=0?'#4ade80':'#f87171')+'">'+_nflCoachSigned(p.edge)+' Coach Edge points</b>.'
-      +(mode.indexOf('movement_')===0&&p.lineMove!=null?' <span style="color:#fbbf24">Opening '+p.openingLine+' → current '+p.currentLine+' ('+(p.lineMove>=0?'+':'')+Number(p.lineMove).toFixed(2)+')</span>':'')+'</div>'
-     +_nflCoachAccordions(p)+'</details>';
+    var s=p.source||{},isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
+    var bdg=p.isAlternate
+      ?'<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">ALT</span>'
+      :'<span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">STD</span>';
+    var extra='';
+    if(p.position)extra+=' <span style="background:#1e293b;color:#cbd5e1;padding:1px 5px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+_esc(p.position)+'</span>';
+    if(p.isRookie)extra+=' <span style="background:#4c1d95;color:#ddd6fe;padding:1px 5px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">ROOKIE</span>';
+    if(mode==='hc'&&p.hcForm)extra+=' <span style="background:'+(p.hcForm==='HOT'||p.hcForm==='DHOT'?'#7c2d12':'#0c4a6e')+';color:'+(p.hcForm==='HOT'||p.hcForm==='DHOT'?'#fdba74':'#7dd3fc')+';padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+({HOT:'HOT',COLD:'COLD',DOUBLE:'DOUBLE COLD',DHOT:'DOUBLE HOT'}[p.hcForm]||p.hcForm)+' '+p.hcHits+'/'+p.hcTotal+' L'+p.hcTotal+'</span>';
+    if(mode==='funnel'&&p.funnel)extra+=' <span style="background:#831843;color:#fbcfe8;padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+(p.funnel.type==='PASS'?'PASS':'RUN')+' FUNNEL</span>';
+    var stats=[];
+    stats.push('<span>App Prob: <b style="color:'+accent+'">'+Number(p.appProb||0).toFixed(1)+'%</b></span>');
+    stats.push('<span>Implied: <b>'+Number(p.implied||0).toFixed(1)+'%</b></span>');
+    stats.push('<span>Edge: <b style="color:'+(Number(p.edge)>=0?'#4ade80':'#f87171')+'">'+_nflCoachSigned(p.edge)+'%</b></span>');
+    if(s.adjAvg!=null)stats.push('<span>Proj: <b>'+_esc(String(s.adjAvg))+'</b></span>');
+    if(s.l10_avg!=null)stats.push('<span>Avg: <b>'+_esc(String(s.l10_avg))+'</b></span>');
+    if(mode.indexOf('movement_')===0&&p.lineMove!=null)stats.push('<span>Move: <b style="color:#fbbf24">'+_esc(String(p.openingLine))+' &#8594; '+_esc(String(p.currentLine))+' ('+(p.lineMove>=0?'+':'')+Number(p.lineMove).toFixed(2)+')</b></span>');
+    var bookTxt=p.book&&p.book!=='Book unavailable'?_esc(p.book):'';
+    return '<details style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+      +'<summary style="list-style:none;cursor:pointer">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+      +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+')</span>'+bdg+extra+'</div>'
+      +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_nflCoachOdds(p.odds)+(bookTxt?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
+      +'</div>'
+      +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'+stats.join('')+'</div>'
+      +'</summary>'
+      +'<div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b">'+_nflCoachAccordions(p)+'</div>'
+      +'</details>';
   }).join('');
   el.innerHTML='<div class="nfl-coach-question">'+_esc(question)+'</div><div class="nfl-coach-summary">'+summary+'</div>'+cards;
 }
@@ -29683,28 +29694,23 @@ function _nflAoHeadshot(name){
   return '';
 }
 function _nflAoCard(p,i){
-  var bc=_nflAoBadgeColor(p.badge||'');
-  var head=_esc(p.head||_nflAoHeadshot(p.name)||'');
-  var logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(p.team||'')+'.png';
   var stdTxt=(p.std_line!=null)?('Std '+p.std_line+' &#8594; Alt '+p.line):('Alt '+p.line);
-  var oppTxt=(p.opp_n>=2)?('vs '+_esc(p.opponent)+': '+p.opp_hits+'/'+p.opp_n+' ('+Number(p.opp_rate||0).toFixed(0)+'%, avg '+p.opp_avg+', hi '+p.opp_max+')'):'vs '+_esc(p.opponent)+': '+p.opp_n+'g';
-  var l5Txt='L5: '+p.l5_hits+'/'+p.l5_n+' ('+Number(p.l5_rate||0).toFixed(0)+'%, avg '+p.l5_avg+')';
-  var ssnTxt='Season: '+p.ssn_hits+'/'+p.ssn_n+' ('+Number(p.ssn_rate||0).toFixed(0)+'%, hi '+p.ssn_max+')';
-  return '<details class="nfl-coach-play" open><summary><span class="nfl-coach-ident"><span class="nfl-coach-avatar">'+_esc(_initials(p.name||''))
-    +(head?'<img src="'+head+'" alt="" onerror="this.style.display=\\'none\\'"/>':'')
-    +'<img class="team-logo" src="'+_esc(logo)+'" alt="" onerror="this.style.display=\\'none\\'"/></span>'
-    +'<span><span class="nfl-coach-name">'+(i+1)+'. '+_esc(p.name||'')+'</span><span class="nfl-coach-meta">'
-    +(p.position?'<span class="nfl-coach-pos">'+_esc(p.position)+'</span>':'')
-    +'<span style="color:'+bc+';font-weight:900">'+_esc(p.badge||'Boom')+'</span>'
-    +'<span style="color:#fbbf24;font-weight:900">· Boom '+Number(p.boom_score||0).toFixed(1)+'</span>'
-    +'<span>· '+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+'</span></span></span></span>'
-    +'<span class="nfl-coach-pickmeta">'+_esc(p.market_label||p.market||'')+' · <b style="color:#fbbf24">ALT OVER</b><br><b style="color:#4ade80">OVER '+p.line+' · '+_nflCoachOdds(p.odds)+'</b><br><small style="color:#94a3b8">'+_esc(p.book||'Book unavailable')+'</small></span></summary>'
-    +'<div class="nfl-coach-copy">'
-    +'<b style="color:#38bdf8">'+stdTxt+'</b> · '
-    +'Model '+Number(p.app_prob||0).toFixed(1)+'% vs '+Number(p.implied_prob||0).toFixed(1)+'% implied = <b style="color:#4ade80">+'+Number(p.coach_edge||0).toFixed(1)+'% Coach Edge</b>.'
-    +'<div style="margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;color:#cbd5e1">'
-    +'<span>'+oppTxt+'</span><span>'+l5Txt+'</span><span>'+ssnTxt+'</span>'
-    +'</div></div></details>';
+  var oppTxt=(p.opp_n>=2)?('vs '+_esc(p.opponent)+': '+p.opp_hits+'/'+p.opp_n+' ('+Number(p.opp_rate||0).toFixed(0)+'%)'):'vs '+_esc(p.opponent)+': '+p.opp_n+'g';
+  var l5Txt=p.l5_hits+'/'+p.l5_n+' ('+Number(p.l5_rate||0).toFixed(0)+'%, avg '+p.l5_avg+')';
+  var ssnTxt=p.ssn_hits+'/'+p.ssn_n+' ('+Number(p.ssn_rate||0).toFixed(0)+'%)';
+  var bookTxt=p.book&&p.book!=='Book unavailable'?_esc(p.book):'';
+  return '<div style="border-left:3px solid #10b981;padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+    +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.name||'')+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+')</span><span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">ALT</span><span style="background:#78350f;color:#fde68a;padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+_esc(p.badge||'Boom')+'</span></div>'
+    +'<div style="font-weight:800;color:#34d399">OVER '+_esc(String(p.line))+' '+_esc(p.market_label||p.market||'')+' &middot; '+_nflCoachOdds(p.odds)+(bookTxt?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
+    +'</div>'
+    +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+    +'<span>Line: <b style="color:#38bdf8">'+stdTxt+'</b></span>'
+    +'<span>Season: <b style="color:#10b981">'+ssnTxt+'</b></span>'
+    +'<span>L5: <b>'+l5Txt+'</b></span>'
+    +'<span>'+oppTxt+'</span>'
+    +'<span>Edge: <b style="color:#4ade80">+'+Number(p.coach_edge||0).toFixed(1)+'%</b></span>'
+    +'</div></div>';
 }
 function renderNflAltOverCoach(filterTag){
   if(filterTag) _nflAoFilter=filterTag;
@@ -29739,7 +29745,7 @@ var _nflScRowsAll=[],_nflScFilter='ALL';
 function _nflScCard(p,idx){
   var oddsStr=p.odds!=null?(p.odds>0?'+'+p.odds:String(p.odds)):'--';
   var badge=p.isAlt?'<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">ALT</span>':'<span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">STD</span>';
-  return '<div class="nfl-coach-pick" style="border-left:3px solid #10b981;padding:10px 12px;margin:8px 0;background:#0f172a;border-radius:8px">'
+  return '<div class="nfl-coach-pick" style="border-left:3px solid #10b981;padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
     +'<div><b>#'+(idx+1)+' '+_esc(p.name)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team||'--')+' vs '+_esc(p.opp||'--')+')</span>'+badge+'</div>'
     +'<div style="font-weight:800;color:#34d399">OVER '+_esc(String(p.line))+' '+_esc(p.marketLabel||p.market)+' &middot; '+_esc(oddsStr)+' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_esc(p.book||'')+'</span></div>'
