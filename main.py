@@ -8417,6 +8417,281 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
         _ALT_COACH_NEXT_RETRY.pop(retry_key, None)
     return payload
 
+def _nfl_live_norm_sf(x: float) -> float:
+    return 0.5 * math.erfc(x / math.sqrt(2.0))
+
+
+def _nfl_live_poisson_ge(lam: float, k: int) -> float:
+    if k <= 0:
+        return 1.0
+    if lam <= 0:
+        return 0.0
+    term = math.exp(-lam)
+    cdf = term
+    for i in range(1, k):
+        term *= lam / i
+        cdf += term
+    return max(0.0, min(1.0, 1.0 - cdf))
+
+
+def _nfl_live_rem_minutes(period: int, clock_str: str, status_detail: str) -> float:
+    sd = str(status_detail or "").lower()
+    if "halftime" in sd:
+        return 30.0
+    try:
+        p = int(period or 1)
+    except (TypeError, ValueError):
+        p = 1
+    if p > 4:
+        return 4.0
+    rem_q = 15.0
+    try:
+        parts = str(clock_str or "15:00").split(":")
+        if len(parts) == 2:
+            rem_q = int(parts[0]) + float(parts[1]) / 60.0
+    except Exception:
+        pass
+    return max(0.0, (4 - p) * 15.0 + rem_q)
+
+
+@app.get("/api/nfl/live-plays")
+async def api_nfl_live_plays(request: Request, date_str: str = "", system: str = "OLD", token: str = ""):
+    """On-demand Live In-Game NFL Plays: combines ESPN live NFL box scores,
+    pregame app probabilities, and fresh live Odds API prop lines. 100% isolated."""
+    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
+    if not _verify_hub_token(tok):
+        raise HTTPException(status_code=401, detail="Subscription required — please log in via moneypicksarena.com")
+    ds = (date_str or datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d"))[:10]
+    sys_key = "NEW" if str(system or "").upper() == "NEW" else "OLD"
+    api_key = os.environ.get("ODDS_API_KEY", "").strip()
+    if not api_key:
+        return JSONResponse({"plays": [], "liveGames": 0, "message": "Odds API key not configured."})
+
+    live_events_espn = []
+    async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
+        try:
+            sb = await c.get("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard")
+            if sb.status_code == 200:
+                for ev in (sb.json().get("events") or []):
+                    st = ((ev.get("status") or {}).get("type") or {}).get("state") or ""
+                    if str(st).lower() == "in":
+                        live_events_espn.append(ev)
+        except Exception as exc:
+            return JSONResponse({"plays": [], "liveGames": 0, "message": f"Could not reach ESPN live NFL scoreboard: {exc}"})
+
+        if not live_events_espn:
+            return JSONResponse({"plays": [], "liveGames": 0,
+                                 "message": "No NFL games are currently live right now. Press this button during a live game or halftime."})
+
+        # Load today's pregame board (read-only) for pregame prob + proj
+        pregame_map = {}
+        try:
+            cname = f"nfl_new_picks_{ds}.json" if sys_key == "NEW" else f"nfl_picks_{ds}.json"
+            cp = _CACHE_DIR / cname
+            if not cp.exists():
+                cp = _CACHE_DIR / f"nfl_picks_{ds}.json"
+            if cp.exists():
+                bdata = json.loads(cp.read_text(encoding="utf-8"))
+                for row in (bdata.get("all") or bdata.get("picks") or []):
+                    if not isinstance(row, dict) or not row.get("name"):
+                        continue
+                    nm = _norm(str(row.get("name") or ""))
+                    mk = str(row.get("market") or "").strip().lower()
+                    sd = str(row.get("pick") or "").upper()
+                    prob = float(row.get("dispScore") or row.get("score") or 55.0)
+                    proj = row.get("adjAvg") if row.get("adjAvg") is not None else row.get("l10_avg")
+                    try:
+                        proj_f = float(proj) if proj is not None else None
+                    except (TypeError, ValueError):
+                        proj_f = None
+                    if nm and mk:
+                        pregame_map.setdefault((nm, mk, sd), {"prob": max(5.0, min(95.0, prob)), "proj": proj_f})
+        except Exception:
+            pass
+
+        box_resps = await asyncio.gather(*[
+            c.get(f"https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={ev['id']}")
+            for ev in live_events_espn if ev.get("id")
+        ], return_exceptions=True)
+
+        live_stats = {}
+        for ev, br in zip(live_events_espn, box_resps):
+            if isinstance(br, Exception) or br.status_code != 200:
+                continue
+            bx = br.json() or {}
+            st_obj = ev.get("status") or {}
+            period = st_obj.get("period") or 1
+            disp_clk = st_obj.get("displayClock") or "15:00"
+            short_det = ((st_obj.get("type") or {}).get("shortDetail") or f"Q{period} {disp_clk}")
+            rem_min = _nfl_live_rem_minutes(period, disp_clk, short_det)
+            if rem_min < 3.0:
+                continue
+            comp = (ev.get("competitions") or [{}])[0]
+            ht = at = ""
+            hs = as_ = "0"
+            for cm in (comp.get("competitors") or []):
+                ab = str((cm.get("team") or {}).get("abbreviation") or "").upper()
+                if cm.get("homeAway") == "home":
+                    ht, hs = ab, str(cm.get("score") or "0")
+                else:
+                    at, as_ = ab, str(cm.get("score") or "0")
+            score_lbl = f"{at} {as_}-{hs} {ht}"
+            for tm_blk in ((bx.get("boxscore") or {}).get("players") or []):
+                tm_ab = str((tm_blk.get("team") or {}).get("abbreviation") or "").upper()
+                opp_ab = at if tm_ab == ht else ht
+                for grp in (tm_blk.get("statistics") or []):
+                    gname = str(grp.get("name") or "").lower()
+                    keys = [str(k).upper() for k in (grp.get("keys") or grp.get("labels") or [])]
+                    for ath in (grp.get("athletes") or []):
+                        nm_raw = ((ath.get("athlete") or {}).get("displayName") or "")
+                        vals = ath.get("stats") or []
+                        if not nm_raw or not vals:
+                            continue
+                        nm = _norm(nm_raw)
+                        rec = live_stats.setdefault(nm, {
+                            "name": nm_raw, "team": tm_ab, "opp": opp_ab,
+                            "clock": short_det, "score": score_lbl, "rem_min": rem_min,
+                        })
+                        def _num(x):
+                            try:
+                                return float(str(x).replace(",", ""))
+                            except ValueError:
+                                return 0.0
+                        kv = {keys[i]: vals[i] for i in range(min(len(keys), len(vals)))}
+                        if gname == "passing":
+                            ca = str(kv.get("C/ATT") or kv.get("COMPLETIONS/PASSINGATTEMPTS") or "0/0").split("/")
+                            if len(ca) == 2:
+                                rec["player_pass_completions"] = _num(ca[0])
+                                rec["player_pass_attempts"] = _num(ca[1])
+                            rec["player_pass_yds"] = _num(kv.get("YDS") or kv.get("PASSINGYARDS") or 0)
+                            rec["player_pass_tds"] = _num(kv.get("TD") or kv.get("PASSINGTOUCHDOWNS") or 0)
+                        elif gname == "rushing":
+                            rec["player_rush_attempts"] = _num(kv.get("CAR") or kv.get("RUSHINGATTEMPTS") or 0)
+                            rec["player_rush_yds"] = _num(kv.get("YDS") or kv.get("RUSHINGYARDS") or 0)
+                        elif gname == "receiving":
+                            rec["player_receptions"] = _num(kv.get("REC") or kv.get("RECEPTIONS") or 0)
+                            rec["player_reception_yds"] = _num(kv.get("YDS") or kv.get("RECEIVINGYARDS") or 0)
+            for rec in live_stats.values():
+                if "player_rush_yds" in rec or "player_reception_yds" in rec:
+                    rec["player_rush_reception_yds"] = float(rec.get("player_rush_yds", 0)) + float(rec.get("player_reception_yds", 0))
+                if "player_pass_yds" in rec or "player_rush_yds" in rec:
+                    rec["player_pass_rush_yds"] = float(rec.get("player_pass_yds", 0)) + float(rec.get("player_rush_yds", 0))
+
+        if not live_stats:
+            return JSONResponse({"plays": [], "liveGames": len(live_events_espn),
+                                 "message": "Live NFL game(s) are under 3 minutes remaining or box scores are not populated yet."})
+
+        ev_r = await c.get("https://api.the-odds-api.com/v4/sports/americanfootball_nfl/events",
+                           params={"apiKey": api_key, "dateFormat": "iso"})
+        live_odds_evs = []
+        if ev_r.status_code == 200:
+            now_utc = datetime.now(timezone.utc)
+            for ev in (ev_r.json() or []):
+                try:
+                    dt = datetime.fromisoformat(str(ev.get("commence_time") or "").replace("Z", "+00:00"))
+                except Exception:
+                    continue
+                if dt <= now_utc and (now_utc - dt).total_seconds() < 5 * 3600:
+                    live_odds_evs.append(ev)
+
+        odds_resps = await asyncio.gather(*[
+            c.get(f"https://api.the-odds-api.com/v4/sports/americanfootball_nfl/events/{ev['id']}/odds",
+                  params={"apiKey": api_key, "regions": "us,us2,ca",
+                          "markets": "player_pass_yds,player_pass_tds,player_pass_completions,player_pass_attempts,player_rush_yds,player_rush_attempts,player_receptions,player_reception_yds,player_rush_reception_yds,player_pass_rush_yds",
+                          "oddsFormat": "american"})
+            for ev in live_odds_evs
+        ], return_exceptions=True)
+
+    _mkt_map = {
+        "player_pass_yds": ("Pass Yds", False),
+        "player_pass_tds": ("Pass TDs", True),
+        "player_pass_completions": ("Completions", True),
+        "player_pass_attempts": ("Pass Att", True),
+        "player_rush_yds": ("Rush Yds", False),
+        "player_rush_attempts": ("Rush Att", True),
+        "player_receptions": ("Receptions", True),
+        "player_reception_yds": ("Rec Yds", False),
+        "player_rush_reception_yds": ("RB Total Yds", False),
+        "player_pass_rush_yds": ("Pass+Rush Yds", False),
+    }
+    best_per_player = {}
+    for orsp in odds_resps:
+        if isinstance(orsp, Exception) or orsp.status_code != 200:
+            continue
+        ev_data = orsp.json() or {}
+        for bm in (ev_data.get("bookmakers") or []):
+            btitle = bm.get("title") or bm.get("key") or ""
+            for mkt in (bm.get("markets") or []):
+                mkey = mkt.get("key") or ""
+                if mkey not in _mkt_map:
+                    continue
+                mlbl, is_disc = _mkt_map[mkey]
+                for oc in (mkt.get("outcomes") or []):
+                    sd = str(oc.get("name") or "").upper()
+                    if sd not in ("OVER", "UNDER"):
+                        continue
+                    pname = oc.get("description") or ""
+                    try:
+                        ln = float(oc.get("point"))
+                        odds_i = int(round(float(oc.get("price"))))
+                    except (TypeError, ValueError):
+                        continue
+                    if odds_i < -350 or odds_i > 400:
+                        continue
+                    nm = _norm(pname)
+                    ls = live_stats.get(nm)
+                    if not ls or mkey not in ls:
+                        continue
+                    cur = float(ls[mkey])
+                    if cur > ln:
+                        continue
+                    pg = pregame_map.get((nm, mkey, sd)) or pregame_map.get((nm, mkey, "OVER" if sd == "UNDER" else "UNDER"))
+                    rem_frac = max(0.05, min(0.95, ls["rem_min"] / 60.0))
+                    elapsed_frac = max(0.05, 1.0 - rem_frac)
+                    mu = float(pg["proj"]) if (pg and pg.get("proj") and pg["proj"] > 0) else max(1.0, ln * 0.96)
+                    exp_rem = max(0.1, mu * rem_frac)
+                    if is_disc:
+                        need = int(math.floor(ln)) + 1 - int(round(cur))
+                        p_over = _nfl_live_poisson_ge(exp_rem, need)
+                    else:
+                        need_f = (ln + 0.5) - cur
+                        sigma = max(4.5, math.sqrt(exp_rem * 4.0))
+                        p_over = _nfl_live_norm_sf((need_f - exp_rem) / sigma)
+                    raw_live_p = (p_over if sd == "OVER" else (1.0 - p_over)) * 100.0
+                    pg_prob = float(pg["prob"]) if pg else 55.0
+                    live_prob = round(max(5.0, min(95.0, 0.75 * raw_live_p + 0.25 * pg_prob)), 1)
+                    imp = round(((-odds_i / (-odds_i + 100.0)) if odds_i < 0 else (100.0 / (odds_i + 100.0))) * 100.0, 1)
+                    edge = round(live_prob - imp, 1)
+                    if edge <= 0:
+                        continue
+                    if sd == "OVER" and pg_prob >= 70.0 and cur <= ln * 0.45 and odds_i >= -150:
+                        spot = "Buy the Dip"
+                    elif sd == "OVER" and cur >= ln * 0.5 and rem_frac >= 0.25:
+                        spot = "Almost There"
+                    elif sd == "UNDER" and cur <= ln * 0.45 * elapsed_frac:
+                        spot = "Pace Fade"
+                    else:
+                        spot = "Live Edge"
+                    row = {
+                        "player": pname, "team": ls["team"], "opponent": ls["opp"],
+                        "clock": ls["clock"], "score": ls["score"],
+                        "market": mlbl, "side": sd, "line": ln, "odds": odds_i, "book": btitle,
+                        "current": int(cur) if cur.is_integer() else round(cur, 1),
+                        "pregameProb": round(pg_prob, 1), "liveProb": live_prob,
+                        "implied": imp, "liveEdge": edge, "spotTag": spot,
+                    }
+                    prev = best_per_player.get(nm)
+                    if prev is None or (row["liveEdge"], row["liveProb"]) > (prev["liveEdge"], prev["liveProb"]):
+                        best_per_player[nm] = row
+
+    ranked = sorted(best_per_player.values(), key=lambda x: (x["liveEdge"], x["liveProb"]), reverse=True)
+    return JSONResponse({
+        "plays": ranked[:20],
+        "liveGames": len(live_events_espn),
+        "message": "" if ranked else f"Checked {len(live_events_espn)} live NFL game(s) — no positive live-edge props posted right now.",
+    })
+
+
 @app.get("/api/nfl/coach-alternates")
 async def api_nfl_coach_alternates(request: Request, date_str: str = "",
                                    token: str = "", system: str = "OLD"):
@@ -15037,6 +15312,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <button class="btn" id="getBtn" onclick="getPicks()">🎯 Get Picks</button>
     <button class="btn" id="lastSeasonBtn" onclick="openNflLastSeason()" style="margin-left:10px;background:#6d28d9;color:#fff">📚 View Last Season</button>
     <button class="btn admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button>
+    <button class="btn" id="nflLivePlaysBtn" onclick="askNflLivePlays()" style="margin-left:10px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-weight:800" title="Scan currently live NFL games for the strongest live Over/Under edges">&#9889; Gather Best Live Plays Now</button>
     <button class="btn admin-only" id="runBothBtn" onclick="runBothSystems()" style="margin-left:10px;background:#0d9488;color:#fff">⚡ Run OLD + NEW</button>
     <div class="status-msg" id="statusMsg"></div>
     <div id="nflSystemBadge" style="display:inline-block;margin-top:5px;color:#fbbf24;font-size:.72rem;font-weight:900;letter-spacing:.08em">SYSTEM: OLD</div>
@@ -15122,6 +15398,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <div class="ncx-prow" style="--c:#f87171"><div class="ncx-prow-info"><b>Best Unders · Top 10</b><small>Strongest Under sides on the board</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="askNflCoachPreset(&#39;Show the best under plays&#39;,&#39;best_unders&#39;)">Unders</button></div></div>
       </div>
       <div class="ncx-grid ncx-rows" data-ncx-panel="specials" hidden>
+        <div class="ncx-prow" style="--c:#06b6d4"><div class="ncx-prow-info"><b>&#9889; Gather Best Live Plays Now</b><small>Live NFL box scores + fresh in-game odds · 100% isolated</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="askNflLivePlays()">Live Now</button></div></div>
         <div class="ncx-prow" style="--c:#10b981"><div class="ncx-prow-info"><b>&#127919; Season Consistency 70%+ · Top 10</b><small>70%+ full-season Overs · -200 max · 1 per player</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflSeasonConsistencyCoach()">Top 10</button></div></div>
         <div class="ncx-prow" style="--c:#ec4899"><div class="ncx-prow-info"><b>&#127919; Matchup Funnels · Top 10</b><small>Pass and run funnel defenses</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="askNflFunnelCoach()">All</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflFunnelCoach(&#39;OVER&#39;)">Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="askNflFunnelCoach(&#39;UNDER&#39;)">Unders</button></div></div>
         <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>&#128200; Line Movement · Top 10</b><small>Biggest jumps &amp; drops since open</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflMovementCoach(&#39;OVER&#39;)">Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="askNflMovementCoach(&#39;UNDER&#39;)">Unders</button></div></div>
@@ -29740,6 +30017,65 @@ function renderNflAltOverCoach(filterTag){
     return;
   }
   el.innerHTML=html+list.map(function(p,i){return _nflAoCard(p,i);}).join('');
+}
+var _nflLiveRowsAll=[],_nflLiveSide='ALL',_nflLiveMeta={};
+function renderNflLivePlays(side){
+  _nflLiveSide=side||'ALL';
+  var el=document.getElementById('nflCoachAnswer');if(!el)return;
+  el.style.display='block';
+  var list=_nflLiveSide==='ALL'?_nflLiveRowsAll.slice(0,10):_nflLiveRowsAll.filter(function(p){return p.side===_nflLiveSide;}).slice(0,10);
+  var tabs=[['ALL','All Top 10'],['OVER','Overs'],['UNDER','Unders']];
+  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+tabs.map(function(it){
+    var on=_nflLiveSide===it[0];
+    return '<button type="button" onclick="renderNflLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#cbd5e1')+'">'+it[1]+'</button>';
+  }).join('')+'<button type="button" onclick="askNflLivePlays()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
+  var gCount=Number(_nflLiveMeta.liveGames||0);
+  var html='<div class="nfl-coach-question">&#9889; Best Live NFL Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
+    +'<div class="nfl-coach-summary">Combines live NFL box scores (current stat, quarter/clock), your app&#39;s pregame probabilities, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
+  if(!list.length){
+    html+='<div class="nfl-coach-summary">'+_esc(_nflLiveMeta.message||'No qualifying live NFL plays right now (check during a live game or halftime).')+'</div>';
+  }else{
+    html+=list.map(function(p,i){
+      var isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
+      var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
+      var tagBg=p.spotTag==='Buy the Dip'?'#7c2d12':(p.spotTag==='Almost There'?'#064e3b':(p.spotTag==='Pace Fade'?'#1e3a8a':'#312e81'));
+      var tagFg=p.spotTag==='Buy the Dip'?'#fdba74':(p.spotTag==='Almost There'?'#6ee7b7':(p.spotTag==='Pace Fade'?'#93c5fd':'#c7d2fe'));
+      return '<div style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+' &middot; '+_esc(p.clock||'')+' &middot; '+_esc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_esc(p.spotTag||'Live Edge')+'</span></div>'
+        +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_esc(oddsStr)+(p.book?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_esc(p.book)+'</span>':'')+'</div>'
+        +'</div>'
+        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+        +'<span>Now: <b style="color:#38bdf8">'+_esc(String(p.current))+' / '+_esc(String(p.line))+'</b></span>'
+        +'<span>Pregame Prob: <b>'+_esc(String(p.pregameProb))+'%</b></span>'
+        +'<span>Live Prob: <b style="color:'+accent+'">'+_esc(String(p.liveProb))+'%</b></span>'
+        +'<span>Live Implied: <b>'+_esc(String(p.implied))+'%</b></span>'
+        +'<span>Live Edge: <b style="color:#4ade80">+'+_esc(String(p.liveEdge))+'%</b></span>'
+        +'</div></div>';
+    }).join('');
+  }
+  el.innerHTML=html;
+  try{el.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}
+}
+async function askNflLivePlays(){
+  var btn=document.getElementById('nflLivePlaysBtn'),el=document.getElementById('nflCoachAnswer');
+  if(btn){btn.disabled=true;btn.textContent='⚡ Scanning Live NFL…';}
+  if(el){el.style.display='block';el.innerHTML='<div class="nfl-coach-summary">&#9889; Fetching live NFL box scores &amp; fresh in-game prop odds&#8230;</div>';try{el.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}}
+  try{
+    var token=localStorage.getItem('__mpa_token')||'',dateEl=document.getElementById('datePicker');
+    var ds=(dateEl&&dateEl.value)||window.__NFL_DATE__||'';
+    var sys=typeof _nflSystem==='function'?_nflSystem():'OLD';
+    var res=await fetch('/api/nfl/live-plays?date_str='+encodeURIComponent(ds)+'&system='+encodeURIComponent(sys)+'&token='+encodeURIComponent(token),{cache:'no-store'});
+    var data=await res.json();
+    if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
+    _nflLiveRowsAll=Array.isArray(data.plays)?data.plays:[];
+    _nflLiveMeta={liveGames:data.liveGames||0,message:data.message||''};
+    renderNflLivePlays('ALL');
+  }catch(e){
+    if(el){el.innerHTML='<div class="nfl-coach-summary" style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';el.style.display='block';}
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='⚡ Gather Best Live Plays Now';}
+  }
 }
 var _nflScRowsAll=[],_nflScFilter='ALL';
 function _nflScCard(p,idx){
