@@ -15572,11 +15572,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
       </select>
     </div>
     <div id="runScopeHint" style="color:#6b7280;font-size:.72rem;margin:-5px 0 14px">Runs only the selected calendar date.</div>
-    <button class="btn" id="getBtn" onclick="getPicks()">🎯 Get Picks</button>
-    <button class="btn" id="lastSeasonBtn" onclick="openNflLastSeason()" style="margin-left:10px;background:#6d28d9;color:#fff">📚 View Last Season</button>
-    <button class="btn admin-only" id="runBtn" onclick="runPicks()" style="margin-left:10px">Run Picks</button>
-    <button class="btn" id="nflLivePlaysBtn" onclick="askNflLivePlays()" style="margin-left:10px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-weight:800" title="Scan currently live NFL games for the strongest live Over/Under edges">&#9889; Gather Best Live Plays Now</button>
-    <button class="btn admin-only" id="runBothBtn" onclick="runBothSystems()" style="margin-left:10px;background:#0d9488;color:#fff">⚡ Run OLD + NEW</button>
+    <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="getBtn" onclick="getPicks()">🎯 Get Picks</button>
+      <button class="btn admin-only" id="runBtn" onclick="runPicks()">Run Picks</button>
+      <button class="btn" id="nflLivePlaysBtn" onclick="askNflLivePlays()" style="background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-weight:800" title="Gather Best Live Plays Now">&#9889; Live Plays</button>
+      <button class="btn admin-only" id="runBothBtn" onclick="runBothSystems()" style="background:#0d9488;color:#fff">⚡ Run OLD + NEW</button>
+    </div>
     <div class="status-msg" id="statusMsg"></div>
     <div id="nflSystemBadge" style="display:inline-block;margin-top:5px;color:#fbbf24;font-size:.72rem;font-weight:900;letter-spacing:.08em">SYSTEM: OLD</div>
   </div>
@@ -30370,7 +30371,7 @@ async function openNflLivePlaysRecord(){
 }
 async function askNflLivePlays(){
   var btn=document.getElementById('nflLivePlaysBtn'),el=document.getElementById('nflCoachAnswer');
-  if(btn){btn.disabled=true;btn.textContent='⚡ Scanning Live NFL…';}
+  if(btn){btn.disabled=true;btn.textContent='⚡ Scanning…';}
   if(el){el.style.display='block';el.innerHTML='<div class="nfl-coach-summary">&#9889; Fetching live NFL box scores &amp; fresh in-game prop odds&#8230;</div>';try{el.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}}
   try{
     var token=localStorage.getItem('__mpa_token')||'',dateEl=document.getElementById('datePicker');
@@ -30386,7 +30387,7 @@ async function askNflLivePlays(){
   }catch(e){
     if(el){el.innerHTML='<div class="nfl-coach-summary" style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';el.style.display='block';}
   }finally{
-    if(btn){btn.disabled=false;btn.textContent='⚡ Gather Best Live Plays Now';}
+    if(btn){btn.disabled=false;btn.textContent='⚡ Live Plays';}
   }
 }
 var _nflScRowsAll=[],_nflScFilter='ALL';
