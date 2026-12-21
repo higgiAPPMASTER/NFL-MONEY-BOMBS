@@ -8357,6 +8357,12 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
     except Exception as exc:
         print(f"[nfl_alt_over] build failed: {exc}")
         alt_over_top, alt_over_all = [], []
+    try:
+        sc_top, sc_all = await asyncio.to_thread(
+            _nfl_build_season_consistency, lines, df, date_str, system)
+    except Exception as exc:
+        print(f"[nfl_season_consistency] build failed: {exc}")
+        sc_top, sc_all = [], []
     partial = bool(failed_events) or (
         time.monotonic() - started > _NFL_ALT_OVERALL_TIMEOUT)
     unique_failures = list(dict.fromkeys(failed_events))
@@ -8369,6 +8375,8 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
         "priced_lines": len(priced_lines),
         "alt_over": alt_over_top if not partial else [],
         "alt_over_all": alt_over_all if not partial else [],
+        "season_consistency": sc_top if not partial else [],
+        "season_consistency_all": sc_all if not partial else [],
         "partial": partial, "authoritative": not partial,
         "capture_allowed": not partial,
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -8390,6 +8398,11 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
                 _nfl_auto_capture_alt_over, date_str, payload)
         except Exception as exc:
             print(f"[nfl_alt_over] auto-capture failed: {exc}")
+        try:
+            payload["season_consistency_tracking_status"] = await asyncio.to_thread(
+                _nfl_auto_capture_season_consistency, date_str, payload, system)
+        except Exception as exc:
+            print(f"[nfl_season_consistency] auto-capture failed: {exc}")
             payload["alt_over_tracking_status"] = "error"
         await asyncio.to_thread(_alt_coach_cache_set, date_str, payload, system)
     if partial:
@@ -10213,7 +10226,7 @@ _NFL_OU_SPLIT_LABELS = {
     "game_team_best_under": "Best Under Each Game & Team",
 }
 _NFL_NEW_ONLY_COACH_CATS = ("next_man_up", "bad_weather_unders", "te_rb_rec_funnel")
-_NFL_COACH_CATS = ("app_hit_rate_100", "safest_bets", "coach_edge", "alt_line_edge",
+_NFL_COACH_CATS = ("app_hit_rate_100", "safest_bets", "coach_edge", "alt_line_edge", "season_consistency",
                    "coach_over_movement", "coach_under_movement", "passing",
                    "rushing", "receiving", "defense", "kicking",
                    "td_scorers", "best_unders", "rookie_plays", "matchup_funnels",
@@ -10735,7 +10748,7 @@ async def _nfl_build_historical_coach(
             list(picks or []) + list(hot_cold or []))
         return {
             category: _nfl_coach_hist_select(standard, category)
-            for category in _NFL_COACH_CATS if category != "alt_line_edge" and (system == "NEW" or category not in _NFL_NEW_ONLY_COACH_CATS)
+            for category in _NFL_COACH_CATS if category not in ("alt_line_edge", "season_consistency") and (system == "NEW" or category not in _NFL_NEW_ONLY_COACH_CATS)
         }
     output = await asyncio.to_thread(_build_standard)
     sem = asyncio.Semaphore(_NFL_PROP_FETCH_CONCURRENCY)
@@ -11024,7 +11037,7 @@ def _nfl_coach_save_all(date_str, category, rows, system="OLD", captured_at=None
 def _nfl_auto_capture_coach_categories(
         date_str: str, result: dict, system: str = "OLD") -> dict:
     """Bank every existing standard preset independently of main-slate capture."""
-    categories = [c for c in _NFL_COACH_CATS if c != "alt_line_edge" and (str(system).upper() == "NEW" or c not in _NFL_NEW_ONLY_COACH_CATS)]
+    categories = [c for c in _NFL_COACH_CATS if c not in ("alt_line_edge", "season_consistency") and (str(system).upper() == "NEW" or c not in _NFL_NEW_ONLY_COACH_CATS)]
     try:
         slate_date = datetime.strptime(date_str, "%Y-%m-%d").date()
     except (TypeError, ValueError):
@@ -15109,6 +15122,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <div class="ncx-prow" style="--c:#f87171"><div class="ncx-prow-info"><b>Best Unders · Top 10</b><small>Strongest Under sides on the board</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="askNflCoachPreset(&#39;Show the best under plays&#39;,&#39;best_unders&#39;)">Unders</button></div></div>
       </div>
       <div class="ncx-grid ncx-rows" data-ncx-panel="specials" hidden>
+        <div class="ncx-prow" style="--c:#10b981"><div class="ncx-prow-info"><b>&#127919; Season Consistency 70%+ · Top 10</b><small>70%+ full-season Overs · -200 max · 1 per player</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflSeasonConsistencyCoach()">Top 10</button></div></div>
         <div class="ncx-prow" style="--c:#ec4899"><div class="ncx-prow-info"><b>&#127919; Matchup Funnels · Top 10</b><small>Pass and run funnel defenses</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="askNflFunnelCoach()">All</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflFunnelCoach(&#39;OVER&#39;)">Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="askNflFunnelCoach(&#39;UNDER&#39;)">Unders</button></div></div>
         <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>&#128200; Line Movement · Top 10</b><small>Biggest jumps &amp; drops since open</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflMovementCoach(&#39;OVER&#39;)">Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="askNflMovementCoach(&#39;UNDER&#39;)">Unders</button></div></div>
         <div class="ncx-prow" style="--c:#dc2626"><div class="ncx-prow-info"><b>&#127777;&#65039; TD Heat Check · Top 10</b><small>This season&#39;s hottest TD scorers</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="askNflTdHeatCoach()">Top 10</button></div></div>
@@ -19240,7 +19254,7 @@ function askNflCoach(options){
 var _nflCoachTrackData=null,_nflCoachTrackTabMode='cat';
 var _NFL_COACH_TRACK_LABELS={
   app_hit_rate_100:'100% App Hit Rate',safest_bets:'Safest Bets',coach_edge:'Coach Edge',
-  alt_line_edge:'Best Alt-Line Edge Plays',passing:'Passing',
+  alt_line_edge:'Best Alt-Line Edge Plays',season_consistency:'Season Consistency 70%+',passing:'Passing',
   rushing:'Rushing',receiving:'Receiving',defense:'Best Defense Plays',
    kicking:'Best Kicker Plays',td_scorers:'TD Scorers',best_unders:'Best Unders',
    rookie_plays:'Rookie Plays',matchup_funnels:'Matchup Funnels',
@@ -29067,6 +29081,233 @@ function renderNflTdHeatTrack(){
 HTML = HTML.replace("</body>", _NFL_TDHEAT_UI + "</body>", 1)
 
 
+# ─── Season Consistency 70%+ (Full-Season Consistent Overs, -200 max) ──────
+_NFL_SC_MARKETS = {
+    "player_rush_attempts": ("Rush Att", "carries", "RUSH"),
+    "player_rush_yds": ("Rush Yds", "rushing_yards", "RUSH"),
+    "player_receptions": ("Receptions", "receptions", "REC"),
+    "player_reception_yds": ("Rec Yds", "receiving_yards", "REC"),
+    "player_rush_reception_yds": ("RB Total Yds", "rush_rec_yards", "RUSH"),
+    "player_pass_attempts": ("Pass Att", "attempts", "PASS"),
+    "player_pass_completions": ("Completions", "completions", "PASS"),
+    "player_pass_yds": ("Pass Yds", "passing_yards", "PASS"),
+    "player_pass_tds": ("Pass TDs", "passing_tds", "PASS"),
+    "player_pass_rush_yds": ("Pass+Rush Yds", "pass_rush_yards", "PASS"),
+    "player_pass_longest_completion": ("Longest Pass", "pass_longest", "LONG"),
+    "player_reception_longest": ("Longest Rec", "rec_longest", "LONG"),
+    "player_rush_longest": ("Longest Rush", "rush_longest", "LONG"),
+    "player_field_goals": ("Field Goals", "fg_made", "KICK"),
+    "player_kicking_points": ("Kicking Pts", "kicking_points", "KICK"),
+}
+
+
+def _nfl_build_season_consistency(alt_lines, df, date_str: str, system: str = "OLD",
+                                  min_games: int = 6, min_rate: float = 0.70, odds_min: int = -200):
+    """Find players clearing a single OVER line (standard or genuine alternate,
+    priced -200 or better) in 70%+ of their regular-season games this season
+    (min 6 games). Excludes demoted backups (roleRiskBlockPremium/AVOID).
+    One single strongest category/line per player."""
+    if df is None or getattr(df, "empty", True):
+        return [], []
+    reg = df
+    if "season_type" in reg.columns:
+        reg = reg[reg["season_type"].astype(str).str.upper() == "REG"]
+    if reg.empty:
+        return [], []
+    latest_season = int(reg["season"].max()) if "season" in reg.columns else 0
+    if latest_season and "season" in reg.columns:
+        reg = reg[reg["season"] == latest_season]
+    if reg.empty:
+        return [], []
+    order_cols = [c for c in ("season", "week") if c in reg.columns]
+    if order_cols:
+        reg = reg.sort_values(order_cols)
+
+    by_player = {}
+    name_col = "player_display_name" if "player_display_name" in reg.columns else "player_name"
+    for nm, grp in reg.groupby(reg[name_col].fillna("").astype(str).map(_norm)):
+        if nm:
+            by_player[nm] = grp
+
+    # Load cached standard picks board to gather standard lines + demoted-backup / injury blocks
+    std_rows = []
+    blocked_players = set()
+    try:
+        cache_name = f"nfl_new_picks_{date_str}.json" if str(system).upper() == "NEW" else f"nfl_picks_{date_str}.json"
+        p_cache = _CACHE_DIR / cache_name
+        if not p_cache.exists():
+            p_cache = _CACHE_DIR / f"nfl_picks_{date_str}.json"
+        if p_cache.exists():
+            data = json.loads(p_cache.read_text(encoding="utf-8"))
+            for row in (data.get("all") or data.get("picks") or []):
+                if not isinstance(row, dict):
+                    continue
+                nm = _norm(str(row.get("name") or ""))
+                if not nm:
+                    continue
+                if row.get("roleRiskBlockPremium") is True or str(row.get("roleRiskStatus") or "").upper() == "AVOID":
+                    blocked_players.add(nm)
+                std_rows.append(row)
+    except Exception:
+        pass
+
+    # Combine standard lines + genuine alternate lines
+    cands = []
+    for row in std_rows:
+        mk = str(row.get("market") or "").strip().lower()
+        if mk not in _NFL_SC_MARKETS:
+            continue
+        odds = _nfl_td_heat_num(row.get("overOdds") if row.get("overOdds") is not None else row.get("odds"))
+        ln = _nfl_td_heat_num(row.get("line"))
+        if odds is None or ln is None:
+            continue
+        cands.append({
+            "name": str(row.get("name") or "").strip(),
+            "team": str(row.get("team") or ""),
+            "opp": str(row.get("opp") or ""),
+            "game": str(row.get("game") or ""),
+            "game_start": row.get("game_start") or "",
+            "position": str(row.get("position") or ""),
+            "market": mk,
+            "line": ln,
+            "odds": int(round(odds)),
+            "book": str(row.get("overBook") or row.get("book") or ""),
+            "is_alt": False,
+        })
+    for row in (alt_lines or []):
+        mk = str(row.get("market") or "").strip().lower()
+        if mk not in _NFL_SC_MARKETS:
+            continue
+        odds = _nfl_td_heat_num(row.get("over_odds"))
+        ln = _nfl_td_heat_num(row.get("line"))
+        if odds is None or ln is None:
+            continue
+        cands.append({
+            "name": str(row.get("name") or "").strip(),
+            "team": str(row.get("team") or ""),
+            "opp": str(row.get("opp") or ""),
+            "game": str(row.get("game") or ""),
+            "game_start": row.get("game_start") or "",
+            "position": str(row.get("position") or ""),
+            "market": mk,
+            "line": ln,
+            "odds": int(round(odds)),
+            "book": str(row.get("over_book") or row.get("book") or ""),
+            "is_alt": True,
+        })
+
+    best_per_player = {}
+    for c in cands:
+        if c["odds"] < odds_min:
+            continue
+        nm = _norm(c["name"])
+        if not nm or nm in blocked_players:
+            continue
+        grp = by_player.get(nm)
+        if grp is None or grp.empty:
+            continue
+        mlbl, scol, grp_tag = _NFL_SC_MARKETS[c["market"]]
+        if scol == "rush_rec_yards":
+            if "rushing_yards" not in grp.columns or "receiving_yards" not in grp.columns:
+                continue
+            vals = (grp["rushing_yards"].fillna(0) + grp["receiving_yards"].fillna(0)).tolist()
+        elif scol == "pass_rush_yards":
+            if "passing_yards" not in grp.columns or "rushing_yards" not in grp.columns:
+                continue
+            vals = (grp["passing_yards"].fillna(0) + grp["rushing_yards"].fillna(0)).tolist()
+        else:
+            if scol not in grp.columns:
+                continue
+            vals = [float(v) for v in grp[scol].dropna().tolist()]
+        sn = len(vals)
+        if sn < min_games:
+            continue
+        ln = float(c["line"])
+        sh = sum(1 for v in vals if float(v) > ln)
+        s_rate = sh / sn
+        if s_rate < min_rate:
+            continue
+        l5 = vals[-5:]
+        l5_n = len(l5)
+        l5_h = sum(1 for v in l5 if float(v) > ln)
+        s_avg = round(sum(vals) / sn, 1)
+        implied = _nfl_implied_prob(c["odds"]) or 0.0
+        edge = round(s_rate * 100.0 - implied, 1)
+        sort_key = (round(s_rate, 4), c["odds"], sn, edge)
+        entry = {
+            "name": c["name"], "team": c["team"], "opp": c["opp"],
+            "game": c["game"], "game_start": c["game_start"], "position": c["position"],
+            "market": c["market"], "marketLabel": mlbl, "group": grp_tag,
+            "pick": "OVER", "side": "OVER", "line": ln, "odds": c["odds"],
+            "book": c["book"], "isAlt": bool(c["is_alt"]),
+            "seasonHits": sh, "seasonGames": sn, "seasonRate": round(s_rate * 100.0, 1),
+            "l5Hits": l5_h, "l5Games": l5_n, "seasonAvg": s_avg,
+            "implied": round(implied, 1), "edge": edge,
+            "score": round(s_rate * 100.0, 1), "dispScore": round(s_rate * 100.0, 1),
+            "system": str(system).upper(),
+            "reason": (
+                f"Cleared {ln:g} {mlbl} in {sh}/{sn} ({s_rate*100:.0f}%) games this season · "
+                f"L5 {l5_h}/{l5_n} · Avg {s_avg:g} ({'ALT' if c['is_alt'] else 'STD'} {c['odds']:+d} {c['book']})"
+            ),
+            "_sort": sort_key,
+        }
+        prev = best_per_player.get(nm)
+        if prev is None or sort_key > prev["_sort"]:
+            best_per_player[nm] = entry
+
+    ranked = sorted(best_per_player.values(), key=lambda x: x["_sort"], reverse=True)
+    for r in ranked:
+        r.pop("_sort", None)
+    return ranked[:10], ranked
+
+
+def _nfl_auto_capture_season_consistency(date_str: str, cached: dict, system: str = "OLD") -> str:
+    """Save pregame Top 10 Season Consistency 70%+ plays into NFL Edge Coach Record."""
+    if not isinstance(cached, dict) or cached.get("partial") or not cached.get("authoritative", True):
+        return "invalid"
+    rows = cached.get("season_consistency") or []
+    if not rows:
+        return "empty"
+    generated_raw = str(cached.get("generated_at") or "")
+    try:
+        generated_at = datetime.fromisoformat(generated_raw.replace("Z", "+00:00"))
+        if generated_at.tzinfo is None:
+            generated_at = generated_at.replace(tzinfo=timezone.utc)
+        generated_at = generated_at.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return "missing_timestamp"
+    frozen, kickoffs = [], []
+    for raw in rows[:10]:
+        kickoff = _nfl_coach_kickoff(raw.get("game_start"))
+        kickoff_date = (
+            kickoff.astimezone(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+            if kickoff else "")
+        if (not kickoff or kickoff_date != date_str
+                or generated_at + timedelta(seconds=_NFL_COACH_CAPTURE_GUARD_SECONDS) >= kickoff):
+            continue
+        kickoffs.append(kickoff)
+        frozen.append({
+            **dict(raw),
+            "captured_at": generated_at.isoformat(),
+            "result": "PENDING",
+            "actual": None,
+            "units": None,
+        })
+    if not frozen:
+        return "not_pregame"
+    deadline = min(kickoffs).isoformat()
+    for r in frozen:
+        r["snapshot_deadline"] = deadline
+    cfg = _nfl_store_config(system)
+    return _nfl_sb_save_latest_unlocked(
+        "mpa_track_ledger", {
+            "app": cfg["coach"], "date": date_str,
+            "category": "season_consistency", "side": "ALL",
+            "wins": 0, "losses": 0, "locked": False,
+            "locked_at": deadline, "detail": frozen,
+        }, generated_at.isoformat())
+
+
 # ─── Best Alt Over (High-Upside Over-the-Line Edge Coach + Own Record) ──────
 _NFL_ALT_OVER_APP = "nfl_alt_over_track"
 _NFL_ALT_OVER_CAT = "best_alt_over"
@@ -29493,6 +29734,76 @@ function renderNflAltOverCoach(filterTag){
     return;
   }
   el.innerHTML=html+list.map(function(p,i){return _nflAoCard(p,i);}).join('');
+}
+var _nflScRowsAll=[],_nflScFilter='ALL';
+function _nflScCard(p,idx){
+  var oddsStr=p.odds!=null?(p.odds>0?'+'+p.odds:String(p.odds)):'--';
+  var badge=p.isAlt?'<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">ALT</span>':'<span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">STD</span>';
+  return '<div class="nfl-coach-pick" style="border-left:3px solid #10b981;padding:10px 12px;margin:8px 0;background:#0f172a;border-radius:8px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+    +'<div><b>#'+(idx+1)+' '+_esc(p.name)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team||'--')+' vs '+_esc(p.opp||'--')+')</span>'+badge+'</div>'
+    +'<div style="font-weight:800;color:#34d399">OVER '+_esc(String(p.line))+' '+_esc(p.marketLabel||p.market)+' &middot; '+_esc(oddsStr)+' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_esc(p.book||'')+'</span></div>'
+    +'</div>'
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+    +'<span>Season: <b style="color:#10b981">'+_esc(String(p.seasonHits))+'/'+_esc(String(p.seasonGames))+' ('+_esc(String(p.seasonRate))+'%)</b></span>'
+    +'<span>L5: <b>'+_esc(String(p.l5Hits))+'/'+_esc(String(p.l5Games))+'</b></span>'
+    +'<span>Season Avg: <b>'+_esc(String(p.seasonAvg))+'</b></span>'
+    +'<span>Edge vs Price: <b style="color:'+(Number(p.edge)>=0?'#4ade80':'#fbbf24')+'">'+(Number(p.edge)>=0?'+':'')+_esc(String(p.edge))+'%</b></span>'
+    +'</div></div>';
+}
+function renderNflSeasonConsistencyCoach(flt){
+  var el=document.getElementById('nflCoachAnswer');if(!el)return;
+  _nflScFilter=flt||'ALL';
+  var list=_nflScFilter==='ALL'?_nflScRowsAll.slice(0,10):_nflScRowsAll.filter(function(p){return p.group===_nflScFilter;}).slice(0,10);
+  var tabs=[['ALL','All Top 10'],['RUSH','Rushing / RB'],['REC','Receiving'],['PASS','Passing'],['LONG','Longest'],['KICK','Kicking']];
+  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px">'+tabs.map(function(it){
+    var on=_nflScFilter===it[0];
+    return '<button type="button" onclick="renderNflSeasonConsistencyCoach(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#10b981':'#334155')+';background:'+(on?'#10b981':'#0f172a')+';color:'+(on?'#04130d':'#cbd5e1')+'">'+it[1]+'</button>';
+  }).join('')+'</div>';
+  var q='Season Consistency 70%+: Most consistent single-category Overs all season (-200 max)';
+  var intro='Scans every standard and genuine alternate OVER line priced -200 or better against each player&#39;s full current-season game log (min 6 games, 70%+ hit rate, demoted backups excluded). Keeps one strongest category per player; Top 10 overall is saved automatically before kickoff in Edge Coach Record.';
+  var html='<div class="nfl-coach-question">'+_esc(q)+'</div><div class="nfl-coach-summary">'+intro+'</div>'+bar;
+  if(!list.length){
+    el.innerHTML=html+'<div class="nfl-coach-summary">No qualifying 70%+ Season Consistency Over plays priced -200 or better found for this filter on the loaded slate.</div>';
+    return;
+  }
+  el.innerHTML=html+list.map(function(p,i){return _nflScCard(p,i);}).join('');
+}
+async function askNflSeasonConsistencyCoach(){
+  var el=document.getElementById('nflCoachAnswer');if(!el)return;
+  el.style.display='block';
+  var mySeq=(window.__NFL_COACH_VIEW_SEQ__||0)+1;
+  window.__NFL_COACH_VIEW_SEQ__=mySeq;
+  var dateEl=document.getElementById('datePicker');
+  var date=(dateEl&&dateEl.value)||window.__NFL_DATE__||'';
+  var sys=typeof _nflSystem==='function'?_nflSystem():'OLD';
+  var deadline=Date.now()+15*60*1000;
+  el.innerHTML='<div class="nfl-coach-summary">Loading Season Consistency 70%+ plays for '+_esc(date)+'&#8230;</div>';
+  try{
+    var token=localStorage.getItem('__mpa_token')||'';
+    var res,data;
+    while(true){
+      if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
+      if(Date.now()>deadline)throw new Error('Alternate-line scan timed out. Please try again.');
+      res=await fetch('/api/nfl/coach-alternates?date_str='+encodeURIComponent(date)+'&system='+encodeURIComponent(sys)+'&token='+encodeURIComponent(token),{cache:'no-store'});
+      data=await res.json();
+      if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
+      if(res.status===202&&data&&data.pending){
+        el.innerHTML='<div class="nfl-coach-summary" style="color:#fbbf24"><span class="spinner"></span>Scanning standard &amp; alternate lines for '+_esc(date)+'&#8230;</div>';
+        await new Promise(function(resolve){setTimeout(resolve,2500);});
+        continue;
+      }
+      break;
+    }
+    if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
+    if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
+    _nflScRowsAll=Array.isArray(data.season_consistency_all)&&data.season_consistency_all.length?data.season_consistency_all:(Array.isArray(data.season_consistency)?data.season_consistency:[]);
+    _nflScFilter='ALL';
+    renderNflSeasonConsistencyCoach('ALL');
+  }catch(e){
+    if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
+    el.innerHTML='<div class="nfl-coach-summary" style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';
+  }
 }
 async function askNflAltOverCoach(){
   var el=document.getElementById('nflCoachAnswer');if(!el)return;
