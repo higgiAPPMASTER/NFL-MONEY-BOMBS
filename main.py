@@ -15170,6 +15170,7 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#ea580c" onclick="_nflNavGo(openNflHcTrack)">&#128293; Hot / &#10052;&#65039; Cold Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0d9488" onclick="_nflNavGo(openNflPfTrack)">&#128208; Position Funnel Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#e11d48" onclick="_nflNavGo(openNflStTrack)">&#128293; Streaks Record</button>
+          <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#06b6d4" onclick="_nflNavGo(openNflLivePlaysRecord)">&#9889; Live Plays Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#dc2626" onclick="_nflNavGo(openNflTdHeatTrack)">&#127777;&#65039; TD Heat Check Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#f97316" onclick="_nflNavGo(openNflAltOverTrack)">&#128293; Best Alt Over Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#1d4ed8" onclick="_nflNavGo(_nflNavHistorical)">&#128218; Historical Analysis</button>
@@ -30290,7 +30291,7 @@ function renderNflLivePlays(side){
   var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+tabs.map(function(it){
     var on=_nflLiveSide===it[0];
     return '<button type="button" onclick="renderNflLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#cbd5e1')+'">'+it[1]+'</button>';
-  }).join('')+'<button type="button" onclick="openNflLivePlaysRecord()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #f59e0b;background:#451a03;color:#fde68a">&#128202; Live Plays Record</button><button type="button" onclick="askNflLivePlays()" style="padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
+  }).join('')+'<button type="button" onclick="askNflLivePlays()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
   var gCount=Number(_nflLiveMeta.liveGames||0);
   var html='<div class="nfl-coach-question">&#9889; Best Live NFL Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
     +'<div class="nfl-coach-summary">Combines live NFL box scores (current stat, quarter/clock), your app&#39;s pregame probabilities, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
@@ -30321,19 +30322,26 @@ function renderNflLivePlays(side){
 }
 
 async function openNflLivePlaysRecord(){
-  var box=document.getElementById('nflCoachAnswer');if(!box)return;
-  box.style.display='block';
-  box.innerHTML='<div style="padding:12px;color:#cbd5e1;font-size:.84rem">&#128202; Loading &amp; grading NFL Live Plays Record&#8230;</div>';
+  var ov=document.getElementById('liveRecModal_nfl');
+  if(!ov){
+    ov=document.createElement('div');ov.id='liveRecModal_nfl';
+    ov.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.82);display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow-y:auto';
+    ov.onclick=function(ev){if(ev.target===ov)ov.remove();};
+    ov.innerHTML='<div style="width:100%;max-width:860px;background:#0b1220;border:1px solid #1e293b;border-radius:14px;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.6)">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">'
+      +'<b style="color:#f8fafc;font-size:1.05rem">&#9889; NFL Live Plays Record</b>'
+      +'<button type="button" onclick="document.getElementById(&#39;liveRecModal_nfl&#39;).remove()" style="padding:5px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer">&#10005; Close</button></div>'
+      +'<div id="liveRecBody_nfl" style="color:#cbd5e1;font-size:.84rem">Loading &amp; grading NFL Live Plays Record&#8230;</div></div>';
+    document.body.appendChild(ov);
+  }
+  var body=document.getElementById('liveRecBody_nfl');if(!body)return;
   try{
     var res=await fetch('/api/nfl/live-plays-record?token='+encodeURIComponent(localStorage.getItem('__mpa_token')||'')+'&admin='+encodeURIComponent(new URLSearchParams(location.search).get('admin')||''),{cache:'no-store'});
     var txt=await res.text(),data={};try{data=JSON.parse(txt);}catch(_e){throw new Error(txt.slice(0,160)||('HTTP '+res.status));}
     if(!res.ok)throw new Error((data&&data.detail)||('HTTP '+res.status));
     var sm=data.summary||{},days=data.days||[];
     var pClr=(sm.profit||0)>=0?'#4ade80':'#f87171';
-    var html='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">'
-      +'<b style="color:#f8fafc;font-size:1rem">&#128202; NFL Live Plays Record (Auto-Tracked)</b>'
-      +'<button type="button" onclick="askNflLivePlays()" style="padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #06b6d4;background:#083344;color:#67e8f9">&#8592; Back to Live Plays</button></div>'
-      +'<div style="display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;margin-bottom:12px;font-size:.82rem;color:#cbd5e1">'
+    var html='<div style="display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;margin-bottom:12px;font-size:.82rem;color:#cbd5e1">'
       +'<span>Record: <b style="color:#f8fafc">'+(sm.wins||0)+'-'+(sm.losses||0)+((sm.pushes||0)?'-'+sm.pushes:'')+'</b> ('+(sm.winPct||0)+'%)</span>'
       +'<span>Pending: <b style="color:#fbbf24">'+(sm.pending||0)+'</b></span>'
       +'<span>Profit ($100): <b style="color:'+pClr+'">'+((sm.profit||0)>=0?'+':'')+'$'+Number(sm.profit||0).toFixed(0)+'</b></span>'
@@ -30344,7 +30352,7 @@ async function openNflLivePlaysRecord(){
       html+='<div style="color:#94a3b8;font-size:.82rem">No live plays saved yet. Plays auto-save every 10 minutes during live games (and whenever you press Gather Best Live Plays Now).</div>';
     }else{
       html+=days.map(function(d){
-        return '<div style="margin:10px 0 6px;font-weight:800;color:#38bdf8;font-size:.82rem">'+_esc(d.date)+'</div>'+(d.picks||[]).map(function(p){
+        return '<div style="margin:12px 0 6px;font-weight:800;color:#38bdf8;font-size:.84rem">'+_esc(d.date)+'</div>'+(d.picks||[]).map(function(p){
           var rs=String(p.result||'PENDING').toUpperCase();
           var rc=rs==='WIN'?'#4ade80':(rs==='LOSS'?'#f87171':(rs==='PUSH'?'#94a3b8':'#fbbf24'));
           var accent=p.side==='UNDER'?'#f87171':'#10b981';
@@ -30355,12 +30363,11 @@ async function openNflLivePlaysRecord(){
         }).join('');
       }).join('');
     }
-    box.innerHTML=html;
+    body.innerHTML=html;
   }catch(e){
-    box.innerHTML='<div style="padding:12px;color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';
+    body.innerHTML='<div style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';
   }
 }
-
 async function askNflLivePlays(){
   var btn=document.getElementById('nflLivePlaysBtn'),el=document.getElementById('nflCoachAnswer');
   if(btn){btn.disabled=true;btn.textContent='⚡ Scanning Live NFL…';}
