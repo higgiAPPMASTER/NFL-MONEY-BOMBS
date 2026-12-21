@@ -8455,11 +8455,12 @@ def _nfl_live_rem_minutes(period: int, clock_str: str, status_detail: str) -> fl
 
 
 @app.get("/api/nfl/live-plays")
-async def api_nfl_live_plays(request: Request, date_str: str = "", system: str = "OLD", token: str = ""):
+async def api_nfl_live_plays(request: Request, date_str: str = "", system: str = "OLD", token: str = "", admin: str = ""):
     """On-demand Live In-Game NFL Plays: combines ESPN live NFL box scores,
     pregame app probabilities, and fresh live Odds API prop lines. 100% isolated."""
     tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-    if not _verify_hub_token(tok):
+    direct_admin = bool(admin) and admin == os.environ.get("INTERNAL_API_TOKEN", "__none__")
+    if not (_verify_hub_token(tok) or direct_admin):
         raise HTTPException(status_code=401, detail="Subscription required — please log in via moneypicksarena.com")
     ds = (date_str or datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d"))[:10]
     sys_key = "NEW" if str(system or "").upper() == "NEW" else "OLD"
@@ -30065,8 +30066,9 @@ async function askNflLivePlays(){
     var token=localStorage.getItem('__mpa_token')||'',dateEl=document.getElementById('datePicker');
     var ds=(dateEl&&dateEl.value)||window.__NFL_DATE__||'';
     var sys=typeof _nflSystem==='function'?_nflSystem():'OLD';
-    var res=await fetch('/api/nfl/live-plays?date_str='+encodeURIComponent(ds)+'&system='+encodeURIComponent(sys)+'&token='+encodeURIComponent(token),{cache:'no-store'});
-    var data=await res.json();
+    var admin=new URLSearchParams(location.search).get('admin')||'';
+    var res=await fetch('/api/nfl/live-plays?date_str='+encodeURIComponent(ds)+'&system='+encodeURIComponent(sys)+'&token='+encodeURIComponent(token)+'&admin='+encodeURIComponent(admin),{cache:'no-store'});
+    var txt=await res.text(),data={};try{data=JSON.parse(txt);}catch(_pe){throw new Error(txt.slice(0,180)||('HTTP '+res.status));}
     if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
     _nflLiveRowsAll=Array.isArray(data.plays)?data.plays:[];
     _nflLiveMeta={liveGames:data.liveGames||0,message:data.message||''};
