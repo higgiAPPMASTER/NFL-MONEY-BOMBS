@@ -3693,15 +3693,30 @@ def _nfl_role_risk_context(pl: dict, role: dict) -> dict:
             and float(snap_recent) < 55.0 and float(snap_delta) <= -20.0)
     except (TypeError, ValueError):
         usage_drop = False
+    try:
+        _depth_rank = int(pl.get("depth_rank")) if pl.get("depth_rank") is not None else None
+    except (TypeError, ValueError):
+        _depth_rank = None
+    demoted_backup = bool(
+        usage_drop and _depth_rank is not None and _depth_rank >= 2
+        and snap_prior is not None and float(snap_prior) >= 45.0
+    )
+    snap_scale = 1.0
     if usage_drop:
         if status == "CLEAR":
             status = "WATCH"
         reasons.append(
             f"Recent offense snaps fell to {float(snap_recent):.0f}% "
             f"from {float(snap_prior):.0f}%")
+    if demoted_backup:
+        status = "AVOID"
+        snap_scale = round(max(0.45, min(1.0, float(snap_recent) / float(snap_prior))), 3)
+        reasons.append(
+            f"Demoted backup (depth {_depth_rank}, starter returned) — projection scaled {snap_scale:.2f}x and OVERs blocked")
     confidence_factor = 0.76 if status == "AVOID" else (0.88 if status == "WATCH" else 1.0)
     return {
         "status": status, "reasons": reasons, "blockPremium": block_premium,
+        "demotedBackup": demoted_backup, "snapScale": snap_scale,
         "source": pl.get("role_risk_source") or "ESPN roster",
         "updatedAt": pl.get("depth_updated_at") or pl.get("injury_updated_at"),
         "confidenceFactor": confidence_factor,
@@ -4159,7 +4174,8 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
     def_rank_factor = 1.0 + max(-0.05, min(0.05, (def_factor - 1) * 0.5))
     base_proj_avg = ref_avg
     injury_factor = float(pl.get("injury_opportunity_factor") or 1.0)
-    adj_avg = (round(ref_avg * combined_factor * injury_factor, 1)
+    _snap_scale = float(role_risk.get("snapScale") or 1.0)
+    adj_avg = (round(ref_avg * combined_factor * injury_factor * _snap_scale, 1)
                if ref_avg is not None else None)
     weather_snapshot = pl.get("weather") if isinstance(pl.get("weather"), dict) else {}
     weather_factor = _nfl_weather_factors(
@@ -4266,7 +4282,11 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
                 value_reason = "No positive model edge over break-even"
             else:
                 value_reason = "Model does not project an OVER"
-    if role_risk["blockPremium"]:
+    _demoted_over_block = bool(role_risk.get("demotedBackup") and pick == "OVER")
+    if _demoted_over_block:
+        pick = None
+    _block_prem_eff = bool(role_risk["blockPremium"] or _demoted_over_block)
+    if _block_prem_eff:
         bet_qualified = False
         value_reason = (
             "Role Risk: " + "; ".join(role_risk["reasons"])
@@ -4352,7 +4372,7 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
         "roleRiskReasons": role_risk["reasons"],
         "roleRiskSource": role_risk["source"],
         "roleRiskUpdatedAt": role_risk["updatedAt"],
-        "roleRiskBlockPremium": role_risk["blockPremium"],
+        "roleRiskBlockPremium": _block_prem_eff,
         "defAllowed": posdef.get("allowed"), "defSample": posdef.get("sample", 0),
         "defenseVenue": posdef.get("defenseVenue"),
         "defHomeAllowed": posdef.get("defHomeAllowed"),
@@ -4686,7 +4706,8 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
         projection = line * (1.0 - evidence_weight) + defensive * evidence_weight
     else:
         evidence, projection, evidence_weight = None, line, 0.0
-    projection = round(float(projection), 1)
+    _snap_scale = float(role_risk.get("snapScale") or 1.0)
+    projection = round(float(projection) * _snap_scale, 1)
     weather_snapshot = pl.get("weather") if isinstance(pl.get("weather"), dict) else {}
     weather_factor = _nfl_weather_factors(weather_snapshot, market, position)
     weather_base_projection = projection
@@ -4839,6 +4860,10 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
     opp_hits, opp_total, opp_rate = display_sample(opp_values)
     ha_hits, ha_total, ha_rate = display_sample(ha_values)
     recent_hits, recent_total, recent_rate = display_sample(recent)
+    _demoted_over_block = bool(role_risk.get("demotedBackup") and pick == "OVER")
+    if _demoted_over_block:
+        pick = None
+    _block_prem_eff = bool(role_risk["blockPremium"] or _demoted_over_block)
     return {
         "name": name, "pid": pid, "position": position, "roster_position": position,
         "team": team, "opponent": opp, "homeRoad": home_road, "side": side,
@@ -4873,7 +4898,7 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
         "roleRiskReasons": role_risk["reasons"],
         "roleRiskSource": role_risk["source"],
         "roleRiskUpdatedAt": role_risk["updatedAt"],
-        "roleRiskBlockPremium": role_risk["blockPremium"],
+        "roleRiskBlockPremium": _block_prem_eff,
         "defAllowed": posdef.get("allowed"), "defSample": posdef.get("sample",0),
         "defenseVenue": posdef.get("defenseVenue"),
         "defHomeAllowed": posdef.get("defHomeAllowed"),
@@ -4924,7 +4949,7 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
         "availabilityVerified": bool(pl.get("availability_verified")),
         "coachEligible": bool(pl.get("coach_eligible", True)), "score": score, "dispScore": score,
         "gap": gap, "pick": pick, "tag": "SUGGESTED" if pick else "",
-        "betQualified": bool(pick) and not role_risk["blockPremium"],
+        "betQualified": bool(pick) and not _block_prem_eff,
         "valueEdge": value_edge,
         "valueReason": "" if pick else ("Sparse history / no meaningful projection gap"
                                         if sparse else "No meaningful model gap"),
