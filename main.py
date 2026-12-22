@@ -171,9 +171,9 @@ def _match(t1, t2):
     return bool(na) and na == nb
 
 # ── Best-of-books odds selection ───────────────────────────────────────────────
-_PRIORITY_BOOKS = ("draftkings", "fanduel", "betmgm", "williamhill_us", "caesars",
-                   "betrivers", "ballybet", "bet365", "espnbet",
-                   "bet99", "thescore", "fliff", "mybookieag", "betonlineag", "bovada")
+_PRIORITY_BOOKS = ("bet99", "thescore", "bet365", "draftkings", "fanduel", "betmgm",
+                   "williamhill_us", "caesars", "betrivers", "ballybet",
+                   "sportsinteraction", "northstarbets", "pointsbet", "pointsbetca", "betway")
 _BOOK_PRIORITY = {b: i for i, b in enumerate(_PRIORITY_BOOKS)}
 # Keep every prop market, but do not pull the same lines from every regional
 # bookmaker. These books cover the user's main US/Canadian options while
@@ -8597,7 +8597,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
 
         odds_resps = await asyncio.gather(*[
             c.get(f"https://api.the-odds-api.com/v4/sports/americanfootball_nfl/events/{ev['id']}/odds",
-                  params={"apiKey": api_key, "regions": "us,us2,ca",
+                  params={"apiKey": api_key, "regions": "ca,us,us2", "bookmakers": "bet99,thescore,bet365,draftkings,fanduel,betmgm,williamhill_us,caesars,betrivers,ballybet,sportsinteraction,northstarbets,pointsbet,pointsbetca,betway",
                           "markets": "player_pass_yds,player_pass_tds,player_pass_completions,player_pass_attempts,player_rush_yds,player_rush_attempts,player_receptions,player_reception_yds,player_rush_reception_yds,player_pass_rush_yds",
                           "oddsFormat": "american"})
             for ev in live_odds_evs
@@ -8620,7 +8620,10 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
         if isinstance(orsp, Exception) or orsp.status_code != 200:
             continue
         ev_data = orsp.json() or {}
+        _ca_live_books = {"bet99", "thescore", "bet365", "draftkings", "fanduel", "betmgm", "williamhill_us", "caesars", "betrivers", "ballybet", "sportsinteraction", "northstarbets", "pointsbet", "pointsbetca", "betway"}
         for bm in (ev_data.get("bookmakers") or []):
+            if str(bm.get("key") or "").lower() not in _ca_live_books:
+                continue
             btitle = bm.get("title") or bm.get("key") or ""
             for mkt in (bm.get("markets") or []):
                 mkey = mkt.get("key") or ""
