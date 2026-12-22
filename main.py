@@ -8484,29 +8484,61 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
             return JSONResponse({"plays": [], "liveGames": 0,
                                  "message": "No NFL games are currently live right now. Press this button during a live game or halftime."})
 
-        # Load today's pregame board (read-only) for pregame prob + proj
+        # Load today's pregame board (disk cache -> Supabase durable board fallback)
         pregame_map = {}
+        _lbl_to_mkey = {
+            "pass yds": "player_pass_yds", "passing yards": "player_pass_yds", "player_pass_yds": "player_pass_yds",
+            "pass tds": "player_pass_tds", "passing tds": "player_pass_tds", "player_pass_tds": "player_pass_tds",
+            "completions": "player_pass_completions", "pass completions": "player_pass_completions", "player_pass_completions": "player_pass_completions",
+            "pass att": "player_pass_attempts", "pass attempts": "player_pass_attempts", "player_pass_attempts": "player_pass_attempts",
+            "rush yds": "player_rush_yds", "rushing yards": "player_rush_yds", "player_rush_yds": "player_rush_yds",
+            "rush att": "player_rush_attempts", "rush attempts": "player_rush_attempts", "carries": "player_rush_attempts", "player_rush_attempts": "player_rush_attempts",
+            "receptions": "player_receptions", "catches": "player_receptions", "player_receptions": "player_receptions",
+            "rec yds": "player_reception_yds", "receiving yards": "player_reception_yds", "player_reception_yds": "player_reception_yds",
+            "rb total yds": "player_rush_reception_yds", "rush+rec yds": "player_rush_reception_yds", "player_rush_reception_yds": "player_rush_reception_yds",
+            "pass+rush yds": "player_pass_rush_yds", "player_pass_rush_yds": "player_pass_rush_yds",
+        }
         try:
-            cname = f"nfl_new_picks_{ds}.json" if sys_key == "NEW" else f"nfl_picks_{ds}.json"
-            cp = _CACHE_DIR / cname
-            if not cp.exists():
-                cp = _CACHE_DIR / f"nfl_picks_{ds}.json"
-            if cp.exists():
-                bdata = json.loads(cp.read_text(encoding="utf-8"))
-                for row in (bdata.get("all") or bdata.get("picks") or []):
-                    if not isinstance(row, dict) or not row.get("name"):
+            bdata = (_new_cache_get(ds, allow_stale=True) if sys_key == "NEW" else _cache_get(ds, allow_stale=True))
+            if not isinstance(bdata, dict):
+                bdata = await asyncio.to_thread(_nfl_read_saved_board, ds, sys_key)
+            if not isinstance(bdata, dict) and sys_key == "NEW":
+                bdata = _cache_get(ds, allow_stale=True) or await asyncio.to_thread(_nfl_read_saved_board, ds, "OLD")
+            if isinstance(bdata, dict):
+                _rows = []
+                for _bk in ("all", "picks", "overs", "unders"):
+                    if isinstance(bdata.get(_bk), list):
+                        _rows.extend(bdata[_bk])
+                for _cat_val in (bdata.get("boards") or bdata.get("categories") or {}).values():
+                    if isinstance(_cat_val, list):
+                        _rows.extend(_cat_val)
+                    elif isinstance(_cat_val, dict):
+                        for _sv in _cat_val.values():
+                            if isinstance(_sv, list):
+                                _rows.extend(_sv)
+                for row in _rows:
+                    if not isinstance(row, dict) or not (row.get("name") or row.get("player")):
                         continue
-                    nm = _norm(str(row.get("name") or ""))
-                    mk = str(row.get("market") or "").strip().lower()
-                    sd = str(row.get("pick") or "").upper()
+                    nm = _norm(str(row.get("name") or row.get("player") or ""))
+                    raw_mk = str(row.get("market") or row.get("market_key") or "").strip().lower()
+                    mk = _lbl_to_mkey.get(raw_mk, raw_mk)
+                    sd = str(row.get("pick") or row.get("side") or "OVER").upper()
+                    if sd not in ("OVER", "UNDER"):
+                        sd = "OVER"
                     prob = float(row.get("dispScore") or row.get("score") or 55.0)
-                    proj = row.get("adjAvg") if row.get("adjAvg") is not None else row.get("l10_avg")
+                    proj = (row.get("adjAvg") if row.get("adjAvg") is not None
+                            else (row.get("proj") if row.get("proj") is not None
+                                  else (row.get("l10_avg") if row.get("l10_avg") is not None
+                                        else row.get("line"))))
                     try:
                         proj_f = float(proj) if proj is not None else None
                     except (TypeError, ValueError):
                         proj_f = None
-                    if nm and mk:
-                        pregame_map.setdefault((nm, mk, sd), {"prob": max(5.0, min(95.0, prob)), "proj": proj_f})
+                    tm_u = str(row.get("team") or "").upper()
+                    if nm and mk and proj_f and proj_f > 0:
+                        pregame_map.setdefault((nm, mk, sd), {
+                            "prob": max(5.0, min(95.0, prob)), "proj": proj_f, "team": tm_u,
+                        })
         except Exception:
             pass
 
@@ -8516,6 +8548,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
         ], return_exceptions=True)
 
         live_stats = {}
+        live_game_by_team = {}
         for ev, br in zip(live_events_espn, box_resps):
             if isinstance(br, Exception) or br.status_code != 200:
                 continue
@@ -8537,6 +8570,10 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                 else:
                     at, as_ = ab, str(cm.get("score") or "0")
             score_lbl = f"{at} {as_}-{hs} {ht}"
+            if ht:
+                live_game_by_team[ht] = {"team": ht, "opp": at, "clock": short_det, "score": score_lbl, "rem_min": rem_min}
+            if at:
+                live_game_by_team[at] = {"team": at, "opp": ht, "clock": short_det, "score": score_lbl, "rem_min": rem_min}
             for tm_blk in ((bx.get("boxscore") or {}).get("players") or []):
                 tm_ab = str((tm_blk.get("team") or {}).get("abbreviation") or "").upper()
                 opp_ab = at if tm_ab == ht else ht
@@ -8643,15 +8680,19 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                     if odds_i < -350 or odds_i > 200:
                         continue
                     nm = _norm(pname)
-                    ls = live_stats.get(nm)
-                    if not ls or mkey not in ls:
-                        continue
-                    cur = float(ls[mkey])
-                    if cur > ln:
-                        continue
                     pg = pregame_map.get((nm, mkey, sd)) or pregame_map.get((nm, mkey, "OVER" if sd == "UNDER" else "UNDER"))
                     # Mean-reversion: require genuine pregame baseline (never invent avg from an inflated live/alt line)
                     if not pg or not pg.get("proj") or float(pg["proj"]) <= 0:
+                        continue
+                    ls = live_stats.get(nm)
+                    if not ls:
+                        # Player is in a live game with 0 recorded stats yet — use team's live clock/score with cur = 0
+                        _gt = live_game_by_team.get(pg.get("team") or "")
+                        if not _gt:
+                            continue
+                        ls = _gt
+                    cur = float(ls.get(mkey, 0.0))
+                    if cur > ln:
                         continue
                     mu = float(pg["proj"])
                     rem_frac = max(0.05, min(0.95, ls["rem_min"] / 60.0))
