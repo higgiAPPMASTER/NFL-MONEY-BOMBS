@@ -22318,7 +22318,10 @@ def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str 
             return ent
         if key == "hist" and not force and ent is None:
             saved = _t3_hist_saved_get(today)
-            if saved is not None:
+            if (saved is not None
+                    and saved.get("as_of") == today
+                    and bool(saved.get("results"))
+                    and (_t3_time.time() - float(saved.get("ts") or 0)) < 1800):
                 saved["_loaded"] = _t3_time.time()
                 _T3_CACHE[key] = saved
                 return saved
