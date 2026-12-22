@@ -24224,6 +24224,48 @@ def _ea_build_stacks(capture: bool = True, system: str = "") -> dict:
     return {"date": today, "kind": "stacks", "title": "Correlated Stacks (2-Leg Same-Team)",
             "desc": "Same-team 2-leg positive-correlation parlays pairing a QB Passing Over with his WR/TE Receiving Over in the same game. Pregame-locked with own 2-leg parlay record.", "stake": _T3_STAKE, "tickets": tickets, "locked_n": len(locked_tks)}
 
+def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
+    """Direct ESPN final box-score fallback for NFL Edge Angles / Strategy legs
+    whose player or market was not present in the cached Top-3 summary map."""
+    if not date_str or not isinstance(leg, dict):
+        return None
+    if date_str not in cache:
+        try:
+            raw = _nfl_box_lookup(date_str) or {}
+            norm_map = {}
+            for _k, _v in raw.items():
+                if isinstance(_v, dict):
+                    norm_map[_k] = _v
+                    norm_map[_t3_name(_k)] = _v
+                    norm_map[_norm(_k)] = _v
+            cache[date_str] = norm_map
+        except Exception:
+            cache[date_str] = {}
+    box = cache.get(date_str) or {}
+    if not box:
+        return None
+    pname = leg.get("name") or leg.get("player") or ""
+    st = box.get(_norm(pname)) or box.get(_t3_name(pname)) or box.get(str(pname).lower().strip())
+    if not isinstance(st, dict) or not st.get("final"):
+        return None
+    mkey = str(leg.get("market") or "").strip().lower()
+    if mkey not in st:
+        return None
+    try:
+        actual = float(st[mkey])
+        line = float(leg.get("line"))
+    except (TypeError, ValueError):
+        return None
+    side = str(leg.get("side") or leg.get("_side") or "").upper()
+    if actual == line:
+        res = "PUSH"
+    elif (side == "UNDER" and actual < line) or (side == "OVER" and actual > line):
+        res = "WIN"
+    else:
+        res = "LOSS"
+    return (res, int(actual) if actual.is_integer() else round(actual, 2))
+
+
 def _ea_record(kind: str, system: str = "") -> dict:
     base = _EA_FADE_CAT if kind == "fade" else (_EA_STACK_CAT if kind == "stacks" else _EA_REST_CAT)
     cat = _ea_cat_name(base, system)
