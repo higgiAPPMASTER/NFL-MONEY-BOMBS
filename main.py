@@ -22747,6 +22747,7 @@ def _t3_record(full: bool = False, month: str = "", win: bool = False, dow: str 
     groups = {g: {"label": g, "sizes": {n: {"legs": n, "parlays": 0, "wins": 0, "losses": 0, "pushes": 0,
                                              "pending": 0, "net": 0.0} for n in sizes_all}, "days": []}
               for g in _T3_GROUPS}
+    _box_fb = {}
     for s in snaps:
         d = s.get("date")
         sizes = (s.get("detail") or {}).get("sizes") or {}
@@ -24240,23 +24241,30 @@ def _ea_build_stacks(capture: bool = True, system: str = "") -> dict:
     return {"date": today, "kind": "stacks", "title": "Correlated Stacks (2-Leg Same-Team)",
             "desc": "Same-team 2-leg positive-correlation parlays pairing a QB Passing Over with his WR/TE Receiving Over in the same game. Pregame-locked with own 2-leg parlay record.", "stake": _T3_STAKE, "tickets": tickets, "locked_n": len(locked_tks)}
 
+_NFL_T3_BOX_CACHE = {}
+
 def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
     """Direct ESPN final box-score fallback for NFL Edge Angles / Strategy legs
     whose player or market was not present in the cached Top-3 summary map."""
     if not date_str or not isinstance(leg, dict):
         return None
     if date_str not in cache:
-        try:
-            raw = _nfl_box_lookup(date_str) or {}
-            norm_map = {}
-            for _k, _v in raw.items():
-                if isinstance(_v, dict):
-                    norm_map[_k] = _v
-                    norm_map[_t3_name(_k)] = _v
-                    norm_map[_norm(_k)] = _v
-            cache[date_str] = norm_map
-        except Exception:
-            cache[date_str] = {}
+        if date_str < _t3_today() and date_str in _NFL_T3_BOX_CACHE:
+            cache[date_str] = _NFL_T3_BOX_CACHE[date_str]
+        else:
+            try:
+                raw = _nfl_box_lookup(date_str) or {}
+                norm_map = {}
+                for _k, _v in raw.items():
+                    if isinstance(_v, dict):
+                        norm_map[_k] = _v
+                        norm_map[_t3_name(_k)] = _v
+                        norm_map[_norm(_k)] = _v
+                cache[date_str] = norm_map
+                if date_str < _t3_today():
+                    _NFL_T3_BOX_CACHE[date_str] = norm_map
+            except Exception:
+                cache[date_str] = {}
     box = cache.get(date_str) or {}
     if not box:
         return None
