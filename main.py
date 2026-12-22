@@ -32762,7 +32762,22 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
         "app": f"eq.{_T3_APP}", "category": f"eq.{snap_cat}", "side": "eq.ALL",
         "select": "date,detail,locked", "order": "date.desc", "limit": "120",
     }) or []
-    hist_res = (_t3_history() or {}).get("results") or {}
+    if settle:
+        try:
+            _nfl_update_track_ledger(system="OLD")
+        except Exception:
+            pass
+        try:
+            _nfl_grade_coach_ledger("OLD")
+        except Exception:
+            pass
+        try:
+            _nfl_grade_coach_ledger("NEW")
+        except Exception:
+            pass
+    hist_obj = _t3_history(force=bool(settle)) or {}
+    hist_res = hist_obj.get("results") or {}
+    _slg_lookup_fn = globals().get("_t3_lookup_result")
     days_out = []
     totals = {"wins": 0, "losses": 0, "pushes": 0, "pending": 0, "net": 0.0}
     by_size = {sz: {"size": sz, "wins": 0, "losses": 0, "pushes": 0, "pending": 0, "net": 0.0} for sz in (1, 2, 3, 4, 5)}
@@ -32793,6 +32808,23 @@ def _slg_record(scope: str = "dow", sort_by: str = "roi", settle: bool = False) 
                             if isinstance(_v, dict) and _pl and _pl in str(_k).lower() and (not _sd or _sd in str(_k).upper()):
                                 hit = _v
                                 break
+                    if not hit and _slg_lookup_fn and gk:
+                        try:
+                            _lk = _slg_lookup_fn(hist_res, t.get("key") or "", d, gk)
+                            if isinstance(_lk, dict):
+                                hit = _lk
+                            elif isinstance(_lk, str) and _lk.upper() in ("WIN", "LOSS", "PUSH"):
+                                hit = {"result": _lk.upper()}
+                        except Exception:
+                            pass
+                    if not hit and gk:
+                        # Cross-category fallback on the same date if exact key wasn't populated
+                        for _ck, _cd in hist_res.items():
+                            if isinstance(_cd, dict):
+                                _dm = _cd.get(d)
+                                if isinstance(_dm, dict) and gk in _dm:
+                                    hit = _dm[gk]
+                                    break
                     if isinstance(hit, dict):
                         act = hit.get("actual")
                         if act is not None and lg.get("line") is not None:
