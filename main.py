@@ -171,14 +171,14 @@ def _match(t1, t2):
     return bool(na) and na == nb
 
 # ── Best-of-books odds selection ───────────────────────────────────────────────
-_PRIORITY_BOOKS = ("bet99", "thescore", "bet365", "draftkings", "fanduel", "betmgm",
+_PRIORITY_BOOKS = ("bet99", "bet99_ca_on", "thescore", "bet365", "draftkings", "fanduel", "betmgm",
                    "williamhill_us", "caesars", "betrivers", "ballybet",
-                   "sportsinteraction", "northstarbets", "pointsbet", "pointsbetca", "betway")
+                   "sportsinteraction", "sportsinteraction_ca_on", "northstarbets", "pointsbet", "pointsbetca", "betway")
 _BOOK_PRIORITY = {b: i for i, b in enumerate(_PRIORITY_BOOKS)}
 # Keep every prop market, but do not pull the same lines from every regional
 # bookmaker. These books cover the user's main US/Canadian options while
 # reducing the response size and Odds API point usage substantially.
-ODDS_BOOKMAKERS = "draftkings,fanduel,betmgm,caesars,bet365,bet99,thescore"
+ODDS_BOOKMAKERS = "bet99,bet99_ca_on,thescore,bet365,draftkings,fanduel,betmgm,williamhill_us,caesars,betrivers,ballybet,sportsinteraction_ca_on,pointsbetca"
 _NFL_PROP_FETCH_CONCURRENCY = 10
 _NFL_PROP_GAME_TIMEOUT = 28
 # Independent per-game deadlines are not enough when later games are still
@@ -8597,7 +8597,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
 
         odds_resps = await asyncio.gather(*[
             c.get(f"https://api.the-odds-api.com/v4/sports/americanfootball_nfl/events/{ev['id']}/odds",
-                  params={"apiKey": api_key, "regions": "ca,us,us2", "bookmakers": "bet99,thescore,bet365,draftkings,fanduel,betmgm,williamhill_us,caesars,betrivers,ballybet,sportsinteraction,northstarbets,pointsbet,pointsbetca,betway",
+                  params={"apiKey": api_key, "regions": "ca,us,us2", "bookmakers": "bet99,bet99_ca_on,thescore,thescore_ca_on,bet365,bet365_ca_on,draftkings,draftkings_ca_on,fanduel,fanduel_ca_on,betmgm,betmgm_ca_on,williamhill_us,caesars,betrivers,betrivers_ca_on,ballybet,sportsinteraction,sportsinteraction_ca_on,northstarbets,pointsbet,pointsbetca,betway",
                           "markets": "player_pass_yds,player_pass_tds,player_pass_completions,player_pass_attempts,player_rush_yds,player_rush_attempts,player_receptions,player_reception_yds,player_rush_reception_yds,player_pass_rush_yds",
                           "oddsFormat": "american"})
             for ev in live_odds_evs
@@ -8620,7 +8620,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
         if isinstance(orsp, Exception) or orsp.status_code != 200:
             continue
         ev_data = orsp.json() or {}
-        _ca_live_books = {"bet99", "thescore", "bet365", "draftkings", "fanduel", "betmgm", "williamhill_us", "caesars", "betrivers", "ballybet", "sportsinteraction", "northstarbets", "pointsbet", "pointsbetca", "betway"}
+        _ca_live_books = {"bet99", "bet99_ca_on", "thescore", "thescore_ca_on", "bet365", "bet365_ca_on", "draftkings", "draftkings_ca_on", "fanduel", "fanduel_ca_on", "betmgm", "betmgm_ca_on", "williamhill_us", "caesars", "caesars_ca_on", "betrivers", "betrivers_ca_on", "ballybet", "sportsinteraction", "sportsinteraction_ca_on", "northstarbets", "pointsbet", "pointsbetca", "betway"}
         for bm in (ev_data.get("bookmakers") or []):
             if str(bm.get("key") or "").lower() not in _ca_live_books:
                 continue
@@ -32146,7 +32146,7 @@ _SLG_BQ_LOCK = __import__("threading").Lock()
 _SLG_BQ_MEM = {}
 
 _SLG_CA_SLUGS = (
-    "bet99", "thescore", "bet365", "draftkings", "fanduel",
+    "bet99", "bet99_ca_on", "thescore", "bet365", "draftkings", "fanduel",
     "betmgm", "caesars", "betrivers", "ballybet",
 )
 _SLG_CA_LABELS = {
