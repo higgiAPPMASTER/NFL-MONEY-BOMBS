@@ -8637,7 +8637,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                         odds_i = int(round(float(oc.get("price"))))
                     except (TypeError, ValueError):
                         continue
-                    if odds_i < -350 or odds_i > 400:
+                    if odds_i < -350 or odds_i > 200:
                         continue
                     nm = _norm(pname)
                     ls = live_stats.get(nm)
@@ -8647,10 +8647,16 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                     if cur > ln:
                         continue
                     pg = pregame_map.get((nm, mkey, sd)) or pregame_map.get((nm, mkey, "OVER" if sd == "UNDER" else "UNDER"))
+                    # Mean-reversion: require genuine pregame baseline (never invent avg from an inflated live/alt line)
+                    if not pg or not pg.get("proj") or float(pg["proj"]) <= 0:
+                        continue
+                    mu = float(pg["proj"])
                     rem_frac = max(0.05, min(0.95, ls["rem_min"] / 60.0))
                     elapsed_frac = max(0.05, 1.0 - rem_frac)
-                    mu = float(pg["proj"]) if (pg and pg.get("proj") and pg["proj"] > 0) else max(1.0, ln * 0.96)
-                    exp_rem = max(0.1, mu * rem_frac)
+                    _sc_nums = re.findall(r"\d+", str(ls.get("score") or ""))
+                    _diff = abs(int(_sc_nums[0]) - int(_sc_nums[1])) if len(_sc_nums) >= 2 else 0
+                    blowout_mult = 0.80 if (_diff >= 24 and rem_frac <= 0.50) else (0.88 if (_diff >= 17 and rem_frac <= 0.45) else 1.0)
+                    exp_rem = max(0.1, mu * rem_frac * blowout_mult)
                     if is_disc:
                         need = int(math.floor(ln)) + 1 - int(round(cur))
                         p_over = _nfl_live_poisson_ge(exp_rem, need)
@@ -8659,18 +8665,23 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                         sigma = max(4.5, math.sqrt(exp_rem * 4.0))
                         p_over = _nfl_live_norm_sf((need_f - exp_rem) / sigma)
                     raw_live_p = (p_over if sd == "OVER" else (1.0 - p_over)) * 100.0
-                    pg_prob = float(pg["prob"]) if pg else 55.0
-                    live_prob = round(max(5.0, min(95.0, 0.75 * raw_live_p + 0.25 * pg_prob)), 1)
+                    pg_prob = float(pg["prob"]) if pg else 52.0
+                    live_prob = round(max(5.0, min(95.0, 0.80 * raw_live_p + 0.20 * pg_prob)), 1)
                     imp = round(((-odds_i / (-odds_i + 100.0)) if odds_i < 0 else (100.0 / (odds_i + 100.0))) * 100.0, 1)
                     edge = round(live_prob - imp, 1)
                     if edge <= 0:
                         continue
-                    if sd == "OVER" and pg_prob >= 70.0 and cur <= ln * 0.45 and odds_i >= -150:
-                        spot = "Buy the Dip"
-                    elif sd == "OVER" and cur >= ln * 0.5 and rem_frac >= 0.25:
-                        spot = "Almost There"
-                    elif sd == "UNDER" and cur <= ln * 0.45 * elapsed_frac:
+                    hot_inflated = (ln >= mu * 1.15 and cur >= mu * elapsed_frac * 1.25)
+                    if sd == "UNDER" and hot_inflated:
+                        spot = "Inflated Line Fade"
+                    elif sd == "UNDER" and blowout_mult < 1.0:
+                        spot = "Blowout Fade"
+                    elif sd == "UNDER" and cur <= mu * 0.55 * elapsed_frac:
                         spot = "Pace Fade"
+                    elif sd == "OVER" and pg_prob >= 70.0 and cur <= mu * 0.45 and odds_i >= -150 and blowout_mult == 1.0:
+                        spot = "Buy the Dip"
+                    elif sd == "OVER" and cur >= ln * 0.65 and rem_frac >= 0.25 and blowout_mult == 1.0:
+                        spot = "Almost There"
                     else:
                         spot = "Live Edge"
                     row = {
@@ -8678,6 +8689,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                         "clock": ls["clock"], "score": ls["score"],
                         "market": mlbl, "side": sd, "line": ln, "odds": odds_i, "book": btitle,
                         "current": int(cur) if cur.is_integer() else round(cur, 1),
+                        "avg": round(mu, 1),
                         "pregameProb": round(pg_prob, 1), "liveProb": live_prob,
                         "implied": imp, "liveEdge": edge, "spotTag": spot,
                     }
