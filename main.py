@@ -14630,25 +14630,25 @@ body{background:#0f0f0f;color:#fff;font-family:'Source Sans Pro',sans-serif;min-
 .nfl-menu-item{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;border-left:4px solid var(--c);border-radius:6px;color:#f1f5f9;font-size:.86rem;font-weight:800;text-align:left;padding:10px 12px;margin:2px 0;cursor:pointer}
 .nfl-menu-item:hover,.nfl-menu-item:focus{background:#1e293b;outline:none}
 nav{position:fixed;top:0;width:100%;background:rgba(10,10,10,.95);backdrop-filter:blur(12px);border-bottom:1px solid #1c1c1c;z-index:100;padding:0 32px;height:80px;display:flex;align-items:center}
-.logo{font-family:'Playfair Display',serif;font-size:36px;font-weight:900;color:#f59e0b;letter-spacing:.02em;line-height:1}
-.logo span{color:#fff}
+.logo{font-family:'Playfair Display',serif;font-size:40px;font-weight:900;color:#fff;letter-spacing:.02em;line-height:1}
+.logo span{color:#f59e0b}
 main{max-width:980px;margin:0 auto;padding:100px 20px 60px}
 .hero{text-align:center;margin-bottom:32px}
-.hero h1{font-family:'Playfair Display',serif;font-size:clamp(2rem,5vw,3rem);font-weight:900;margin-bottom:8px}
+.hero h1{font-family:'Playfair Display',serif;font-size:32px;font-weight:900;margin-bottom:6px}
 .hero h1 span{color:#f59e0b}
-.hero p{color:#6b7280;font-size:14px;letter-spacing:.15em;text-transform:uppercase}
+.hero p{color:#fff;font-size:.85rem;letter-spacing:.15em;text-transform:uppercase}
 .card{background:#161616;border:1px solid #262626;border-radius:20px;padding:28px;margin-bottom:20px}
 .run-card{text-align:center}
-.run-card h2{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:24px}
+.run-card h2{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:6px}
 .date-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:20px}
-.date-row label{color:#9ca3af;font-weight:600;font-size:.85rem;letter-spacing:.15em;text-transform:uppercase}
+.date-row label{color:#fff;font-weight:600;font-size:.85rem;letter-spacing:.15em;text-transform:uppercase}
 .date-input{background:#0a0a0a;border:1px solid #2a2a2a;border-radius:10px;padding:11px 16px;color:#fff;font-size:14px;font-family:'Source Sans Pro',sans-serif;outline:none;transition:border .2s}
 .date-input:focus{border-color:#f59e0b}
 input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7;cursor:pointer}
 .btn{background:#f59e0b;color:#000;font-weight:700;padding:12px 36px;border:none;border-radius:8px;font-size:15px;cursor:pointer;font-family:'Source Sans Pro',sans-serif;transition:all .2s}
 .btn:hover{background:#fbbf24;transform:translateY(-1px);box-shadow:0 4px 20px rgba(245,158,11,.4)}
 .btn:disabled{background:#2a2a2a;color:#4b5563;cursor:not-allowed;transform:none;box-shadow:none}
-.status-msg{margin-top:14px;color:#6b7280;font-size:13px;min-height:20px}
+.status-msg{margin-top:14px;color:#fff;font-size:13px;min-height:20px}
 .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(245,158,11,.3);border-top-color:#f59e0b;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
 footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border-top:1px solid #1c1c1c;margin-top:24px;font-family:'Source Sans Pro',sans-serif}
@@ -14924,7 +14924,7 @@ tr:last-child td{border-bottom:none}
 .ncx-badge{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;background:radial-gradient(circle at 30% 25%,rgba(56,189,248,.35),rgba(124,58,237,.25));border:1px solid rgba(125,211,252,.4);box-shadow:0 0 22px rgba(56,189,248,.18)}
 .ncx-kicker{color:#38bdf8;font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
 .ncx-title{font-family:'Playfair Display',serif;color:#fff;font-size:1.5rem;margin:2px 0 0;line-height:1.15}
-.ncx-sub{color:#94a3b8;font-size:.74rem;margin-top:3px}
+.ncx-sub{color:#fff;font-size:.74rem;margin-top:3px}
 .ncx-parlay{background:linear-gradient(135deg,#0369a1,#7c3aed);color:#fff;border:1px solid rgba(125,211,252,.5);border-radius:10px;padding:10px 14px;font-size:.74rem;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(124,58,237,.25)}
 .ncx-parlay:hover{filter:brightness(1.12)}
 .ncx-tabs{display:flex;gap:4px;margin:18px 0 0;padding:4px;background:#0a101c;border:1px solid #1e293b;border-radius:12px}
@@ -15624,10 +15624,11 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
 <main>
   <div class="hero">
     <h1>NFL <span>Money Bombs</span></h1>
-    <p>NFL Daily &amp; Weekly Picks</p>
+    <p>Coach Edge &nbsp;·&nbsp; All Player Props &nbsp;·&nbsp; Top 30 ROI &nbsp;·&nbsp; Game Predictor &nbsp;·&nbsp; 10K Sim &nbsp;·&nbsp; Parlay Builder &nbsp;·&nbsp; Track Record</p>
   </div>
   <div class="card run-card">
-    <h2>Run NFL Picks</h2>
+    <h2>Get NFL <span style="color:#f59e0b">Picks</span></h2>
+    <p style="color:#fff;font-size:.88rem;margin-bottom:22px">Click Get Picks to load today&#39;s NFL player props, Coach Edge plays, and live sportsbook odds.</p>
     <div class="date-row">
       <label>Date</label>
       <input type="date" id="datePicker" class="date-input" value="__TODAY__" onchange="if(typeof _nflPerfectParlayInvalidate==='function')_nflPerfectParlayInvalidate('date')">
@@ -15641,7 +15642,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="week">Full week · Tue–Mon</option>
       </select>
     </div>
-    <div id="runScopeHint" style="color:#6b7280;font-size:.72rem;margin:-5px 0 14px">Runs only the selected calendar date.</div>
+    <div id="runScopeHint" style="color:#fff;font-size:.72rem;margin:-5px 0 14px">Runs only the selected calendar date.</div>
     <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap">
       <button class="btn" id="getBtn" onclick="getPicks()">🎯 Get Picks</button>
       <button class="btn admin-only" id="runBtn" onclick="runPicks()">Run Picks</button>
