@@ -33866,3 +33866,317 @@ window.showNflPerfectParlayBuilder=function(){window.MPAPbOpen();};
 </script>
 """
 HTML = (lambda h, i: h[:i] + _MPA_PBX_UI + h[i:])(HTML, HTML.rindex("</body>"))
+
+
+# MPA_NBACARD: NFL player cards in the NBA card design
+_MPA_NBACARD_UI = r"""<style>
+.picks-grid:has(.nbc-card){grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
+.nbc-card{padding:0;border-radius:18px;background:linear-gradient(160deg,#1a1a1a,#111);border:1px solid #2a2a2a;border-top:3px solid var(--acc);display:flex;flex-direction:column}
+.nbc-card:hover{border-color:var(--acc);box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.nbc-body{padding:16px 15px 13px;flex:1}
+.nbc-rank{position:absolute;top:8px;right:13px;font-family:'Playfair Display',serif;font-weight:900;font-size:1.7rem;color:rgba(245,158,11,.35);line-height:1}
+.nbc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-right:30px}
+.nbc-hs{position:relative;width:62px;height:62px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.nbc-hs-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:2}
+.nbc-ini{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:#9ca3af;z-index:1}
+.nbc-logo{position:absolute;right:-5px;bottom:-4px;width:25px;height:25px;z-index:3;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:50%;padding:2px;object-fit:contain}
+.nbc-id{flex:1;min-width:0}
+.nbc-name{font-weight:900;color:#fff;font-size:1.05rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbc-meta{font-size:.76rem;color:#9ca3af;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.nbc-meta b{color:#e5e7eb}
+.nbc-meta2{font-size:.68rem;color:#6b7280;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbc-loc{font-size:.6rem;font-weight:900;letter-spacing:.06em;padding:2px 6px;border-radius:5px}
+.nbc-loc.home{background:rgba(74,222,128,.12);color:#4ade80;border:1px solid rgba(74,222,128,.3)}
+.nbc-loc.away{background:rgba(96,165,250,.12);color:#60a5fa;border:1px solid rgba(96,165,250,.3)}
+.nbc-pos{font-size:.6rem;font-weight:900;padding:2px 6px;border-radius:5px;background:#1f2937;color:#e5e7eb;border:1px solid #374151}
+.nbc-tagrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.nbc-mkt{font-size:.74rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);padding:3px 9px;border-radius:6px;border:1px solid var(--acc);background:rgba(255,255,255,.03)}
+.nbc-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.nbc-hero-l{min-width:0}
+.nbc-verdict{font-weight:900;font-size:1.25rem;letter-spacing:.01em;line-height:1.1}
+.nbc-hero-sub{font-size:.7rem;color:#9ca3af;margin-top:3px}
+.nbc-hero-r{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:0 0 auto}
+.nbc-px{display:flex;align-items:center;gap:6px;font-size:.78rem}
+.nbc-px span{color:#6b7280;font-weight:800;font-size:.66rem}
+.nbc-px b{font-family:monospace;color:#fbbf24;font-weight:900;font-size:.88rem}
+.nbc-px-none{color:#6b7280;font-size:.7rem;font-weight:700}
+.nbc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.nbc-tile{background:#141414;border:1px solid #232323;border-radius:9px;padding:7px 8px;text-align:center;min-width:0}
+.nbc-tile .k{font-size:.56rem;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;font-weight:800;line-height:1.25}
+.nbc-tile .v{font-weight:900;font-size:.92rem;margin-top:3px;color:#f3f4f6}
+.nbc-tile .v small{font-size:.66rem;color:#9ca3af;font-weight:700}
+.nbc-dim{color:#4b5563}
+.nbc-form{margin-bottom:10px}
+.nbc-form-k{font-size:.62rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;font-weight:800;margin-bottom:5px}
+.nbc-form-k b{color:#e2e8f0}
+.nbc-chips{display:flex;flex-wrap:wrap;gap:4px}
+.nbc-chips span{min-width:26px;text-align:center;font-size:.74rem;font-weight:900;padding:3px 6px;border-radius:6px;border:1px solid}
+.nbc-why{background:#15130b;border:1px solid rgba(253,184,39,.22);border-radius:8px;padding:7px 9px;margin-bottom:10px;font-size:.72rem;line-height:1.4;color:#cbd5e1}
+.nbc-why b{color:#fff}
+.nbc-why-k{color:#FDB827;font-weight:900;text-transform:uppercase;letter-spacing:.06em;margin-right:6px;font-size:.62rem}
+.nbc-sigs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.nbc-sig{font-size:.66rem;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.nbc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #222;padding-top:10px}
+.nbc-score{font-family:'Playfair Display',serif;font-weight:900;font-size:1.3rem;line-height:1;display:flex;align-items:baseline;gap:6px}
+.nbc-score small{font-family:'Source Sans Pro',sans-serif;font-size:.6rem;color:#6b7280;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.nbc-tap{background:none;border:1px solid #333;color:#9ca3af;border-radius:8px;padding:6px 11px;font-size:.72rem;font-weight:800;cursor:pointer;transition:all .2s}
+.nbc-tap:hover{border-color:var(--acc);color:var(--acc)}
+#nflLadOv.pm-ov{position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:10030;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(4px)}
+.nba-pc{background:linear-gradient(170deg,#111827,#0a0f1c);border:1px solid #334155;border-top:3px solid;border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7);color:#e2e8f0;text-align:left}
+.nba-pc-hd{display:flex;align-items:center;gap:14px;padding:18px 18px 14px;background:radial-gradient(ellipse at top left,rgba(99,102,241,.18),transparent 65%)}
+.nba-pc-hs{position:relative;width:68px;height:68px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;color:#94a3b8}
+.nba-pc-hs .face{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.nba-pc-hs .team{position:absolute;right:-5px;bottom:-4px;width:27px;height:27px;background:#0b1220;border:1px solid #334155;border-radius:50%;padding:2px;object-fit:contain}
+.nba-pc-name{color:#fff;font-size:1.22rem;font-weight:900;line-height:1.15}
+.nba-pc-meta{color:#cbd5e1;font-size:.8rem;font-weight:700;margin-top:4px}
+.nba-pc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.nba-pc-badge{font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;border:1px solid rgba(165,180,252,.45);background:rgba(99,102,241,.12);padding:3px 8px;border-radius:6px}
+.nba-pc-x{align-self:flex-start;background:#1e293b;border:0;color:#cbd5e1;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0}
+.nba-pc-bd{padding:4px 18px 18px}
+.nba-pc-k{color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.nba-pc-dim{color:#94a3b8;font-size:.7rem}
+.nba-pc-sub{color:#cbd5e1;font-size:.8rem;margin-top:2px}.nba-pc-sub b{color:#fbbf24;font-family:monospace;font-size:.92rem}
+.nba-pc-play{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid;border-radius:14px;padding:13px 15px}
+.nba-pc-edge{text-align:center;border:1px solid;border-radius:12px;padding:8px 12px}.nba-pc-edge b{display:block;font-size:1.35rem;line-height:1}.nba-pc-edge span{font-size:.62rem;font-weight:900}
+.nba-pc-edge.up{color:#4ade80;border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.1)}.nba-pc-edge.down{color:#f87171;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.1)}
+.nba-pc-sec,.nba-sl{margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px}
+.nba-pc-bar{position:relative;height:12px;background:#1e293b;border-radius:999px}
+.nba-pc-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#4338ca,#818cf8);border-radius:999px}
+.nba-pc-bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:#f8fafc;border-radius:2px}
+.nba-pc-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.nba-pc-tile{background:#0f172a;border:1px solid #1e293b;border-radius:11px;padding:10px;text-align:center}.nba-pc-tile .v{font-weight:900;font-size:1.05rem}
+.nba-pc-chips{display:flex;flex-wrap:wrap;gap:5px}
+.nba-pc-chip{min-width:30px;text-align:center;font-size:.8rem;font-weight:900;padding:4px 7px;border-radius:7px;border:1px solid}
+.nba-pc-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.nba-pc-tabs button{background:#1e293b;color:#fff;border:0;border-radius:8px;padding:7px 11px;font-weight:800;font-size:.8rem;cursor:pointer}.nba-pc-tabs button.on{background:#2563eb}
+.nba-pc-bet{width:100%;margin-top:14px;padding:12px 14px;background:linear-gradient(90deg,#4338ca,#6366f1);color:#fff;border:0;border-radius:11px;font-weight:900;cursor:pointer}
+.nba-sl-line{display:flex;align-items:center;justify-content:center;gap:18px}
+.nba-sl-line button{width:40px;height:40px;border-radius:50%;background:#2563eb;color:#fff;border:0;font-size:1.4rem;font-weight:900;cursor:pointer}
+.nba-sl-val{min-width:110px;text-align:center;font-size:1.9rem;font-weight:900;color:#fff;line-height:1.1}
+.nba-sl-val small{display:block;font-size:.62rem;color:#fbbf24;letter-spacing:.08em}.nba-sl-val small.alt{color:#94a3b8}
+.nba-sl input[type=range]{width:100%;margin:10px 0;accent-color:#3b82f6;height:28px;cursor:pointer}
+.nba-sl-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:7px 0;border-top:1px solid #1e293b;font-weight:900;font-size:.95rem;text-align:center}
+.nba-sl-row>span:first-child{text-align:left;color:#cbd5e1;font-size:.82rem}
+.nba-sl-row.head{font-size:.78rem;border-top:0}.nba-sl-row small{font-size:.72rem;opacity:.85}.nba-sl-none{color:#64748b}
+.nbc-full{flex:1;background:#2563eb;border:0;color:#fff;border-radius:9px;padding:10px 12px;font-size:.84rem;font-weight:800;cursor:pointer;font-family:inherit}
+.nbc-full:hover{background:#1d4ed8}
+.nbc-tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nba-hc-card .nbc-full{width:100%;margin-top:8px;flex:none}
+.nbc-card .nfl-wx-pill,.nba-pc .nfl-wx-pill{margin:0}
+.nba-pc .pm-body{padding:12px 14px;max-height:none;overflow:visible}
+</style>
+<script>
+// NFL player cards: same board card and full player card as the NBA app.
+(function(){
+var E=function(s){return _esc(String(s==null?'':s));};
+var S={},sn=0,bets=0;
+function clr(v){return v>=80?'#4ade80':v>=65?'#fbbf24':'#f87171';}
+function dclr(d){return d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';}
+function num(v){return v==null||v===''||!isFinite(Number(v))?null:Number(v);}
+function sideOf(p){var s=String(p.pick||'').toUpperCase();return s==='OVER'||s==='UNDER'?s:'';}
+function lineOf(p){return num(p.realLine!=null?p.realLine:p.dispLine);}
+function am(o){var n=num(o);if(n==null)return '';return n>0?'+'+n:String(n);}
+function vals(list){return (list||[]).map(function(g){return num(g&&g.v);}).filter(function(v){return v!=null;});}
+function r1(v){return Math.round(v*10)/10;}
+function mean(a){return a.length?r1(a.reduce(function(x,v){return x+v;},0)/a.length):null;}
+function ini(p){return String(p.name||'').split(/ +/).map(function(w){return w.charAt(0);}).join('').slice(0,2).toUpperCase();}
+function logo(p){return 'https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(p.team)+'.png';}
+function loc(p){return p.homeRoad==='H'?'home':(p.homeRoad==='R'?'away':'');}
+function tipTxt(p){if(!p.game_start)return '';var d=new Date(p.game_start);return isNaN(d)?'':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'});}
+function pos(p){return String(p.position||p.roster_position||'').toUpperCase().trim();}
+function acc(m){
+  return {'Pass Yds':'#60a5fa','Pass TDs':'#fbbf24','Completions':'#60a5fa','Pass Att':'#60a5fa','INT Thrown':'#f87171','Pass+Rush Yds':'#2dd4bf','Longest Pass':'#60a5fa',
+   'Rush Yds':'#34d399','RB Total Yds':'#34d399','Rush Att':'#34d399','Longest Rush':'#34d399','Rec Yds':'#a78bfa','Receptions':'#c084fc','Longest Rec':'#a78bfa','Anytime TD':'#f472b6'}[m]||'#fbbf24';
+}
+function prob(p){var v=num(p.dispScore);return v==null?null:Math.max(0,Math.min(100,v));}
+function counts(a,line){return {over:a.filter(function(v){return v>line;}).length,under:a.filter(function(v){return v<line;}).length,n:a.length};}
+function risk(p){var r=String(p.roleRiskStatus||'').toUpperCase();return r==='WATCH'||r==='AVOID'?r:'';}
+function extraBadges(p,cls){
+  var out='',r=risk(p);
+  var b=function(c,t,tip){return '<span class="'+cls+'"'+(tip?' title="'+E(tip)+'"':'')+' style="color:'+c+';border-color:'+c+'66;background:'+c+'1a">'+t+'</span>';};
+  if(r)out+=b(r==='AVOID'?'#fca5a5':'#fde68a','ROLE '+r,(p.roleRiskReasons||[])[0]);
+  if(p.system==='NEW')out+=b('#67e8f9','NEW');
+  if(p.sparseStatus)out+=b('#fbbf24',E(p.sparseStatus));
+  return out+_nflWeatherPill(p,true);
+}
+function tag(k,v){return '<div class="nbc-tile"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
+function sgn(g){return g>0?'#4ade80':g<0?'#f87171':'#94a3b8';}
+function rate(h,t,r){if(!Number(t))return '—';var x=num(r);if(x==null)x=r1(Number(h)/Number(t)*100);return '<span style="color:'+clr(x)+'">'+Math.round(Number(h))+'/'+t+'</span> <small>'+r1(x)+'%</small>';}
+function boardTiles(p){
+  var side=sideOf(p),line=lineOf(p),a=vals(p.glog),out=[],pr=prob(p),m=mean(a);
+  if(pr!=null)out.push(tag('App Hit Rate '+side,'<span style="color:'+clr(pr)+'">'+r1(pr)+'%</span>'));
+  if(a.length&&line!=null){var c=counts(a,line);out.push(tag('vs line L'+a.length,'<span style="color:#4ade80">'+c.over+'O</span> <span class="nbc-dim">·</span> <span style="color:#f87171">'+c.under+'U</span>'));}
+  if(m!=null){var g=line!=null?r1(m-line):null;out.push(tag('L'+a.length+' avg',m+(g==null?'':' <small style="color:'+sgn(g)+'">'+(g>0?'+':'')+g+'</small>')));}
+  return out;
+}
+window.nflCard=function(p,i){
+  var key=_ladKey(p);window.__NFLLAD__[key]=p;
+  var side=sideOf(p),line=p.dispLine,color=side?dclr(side):'#9ca3af',pr=prob(p),tiles=boardTiles(p),l=loc(p);
+  var ov=am(p.realOdds),un=am(p.realUnderOdds),real=p.realLine!=null;
+  var px=real&&(ov||un)?(ov?'<div class="nbc-px" title="'+E(_nflSideBook(p,'OVER'))+'"><span>O</span><b>'+ov+'</b></div>':'')+(un?'<div class="nbc-px" title="'+E(_nflSideBook(p,'UNDER'))+'"><span>U</span><b>'+un+'</b></div>':'')
+    :'<div class="nbc-px nbc-px-none">'+(real?'Odds n/a':'No book line')+'</div>';
+  var tip=tipTxt(p),meta2=[tip?'⏱ '+tip:'',p.slate_date?E(p.slate_date):'',p.game?E(p.game):''].filter(Boolean).join(' · ');
+  var why=(window.__NFL_FUNNEL_WHY__&&p.funnelMatch&&p.funnel)?_nflFunnelWhy(p,risk(p)):'';
+  var bet=_nflBetBtn(p).replace(/style="[^"]*"/,'style="width:100%;background:#1a1740;color:#a5b4fc;border:none;border-top:1px solid #26263a;padding:8px;font-size:.76rem;font-weight:800;cursor:pointer;border-radius:0 0 14px 14px;letter-spacing:.04em"');
+  var open=' onclick="openNflLadder(&#39;'+key+'&#39;)"';
+  return '<div class="pick-card nbc-card" style="--acc:'+acc(p.mkt)+'"><div class="nbc-rank">'+i+'</div><div class="nbc-body">'+
+    '<div class="nbc-top"><div class="nbc-hs"'+open+' title="Open player card"><span class="nbc-ini">'+E(ini(p))+'</span>'+
+      (p.head?'<img class="nbc-hs-img" src="'+E(p.head)+'" alt="" onerror="this.style.display=&#39;none&#39;">':'')+
+      '<img class="nbc-logo" src="'+logo(p)+'" alt="" onerror="this.style.display=&#39;none&#39;"></div>'+
+    '<div class="nbc-id"><div class="nbc-name" style="cursor:pointer" title="Open player card"'+open+'>'+E(p.name)+'</div>'+
+      '<div class="nbc-meta"><b>'+E(p.team)+'</b> vs <b>'+E(p.opponent)+'</b>'+(l?'<span class="nbc-loc '+l+'">'+l.toUpperCase()+'</span>':'')+(pos(p)?'<span class="nbc-pos">'+E(pos(p))+'</span>':'')+'</div>'+
+      '<div class="nbc-meta2">'+meta2+'</div></div></div>'+
+    '<div class="nbc-tagrow"><span class="nbc-mkt">'+_mIcon(p.mkt)+' '+E(p.mkt)+'</span>'+fmtTag(p.tag)+extraBadges(p,'nbc-sig')+'</div>'+
+    why+
+    '<div class="nbc-hero" style="border-color:'+color+'55;background:linear-gradient(135deg,'+color+'1a,rgba(255,255,255,.015))"><div class="nbc-hero-l">'+
+      '<div class="nbc-verdict" style="color:'+color+'">'+(side?side+' '+(real?E(line):'~'+E(line)):'NO CONSENSUS')+'</div>'+
+      '<div class="nbc-hero-sub">'+(real?'Book line '+E(line)+' · ':'')+E(p.mkt)+'</div></div><div class="nbc-hero-r">'+px+'</div></div>'+
+    (tiles.length?'<div class="nbc-tiles three">'+tiles.join('')+'</div>':'')+
+    '<div class="nbc-foot"><div class="nbc-score" style="color:'+(pr==null?'#64748b':clr(pr))+'">'+(pr==null?'—':r1(pr)+'%')+'<small>hit rate</small></div>'+
+      '<button type="button" class="nbc-full"'+open+'>Full Player Card</button></div></div>'+bet+'</div>';
+};
+// ── Alt line slider: move the line, see the hit rate ──
+function sliderRows(id,n){
+  var d=S[id],line=r1(d.mid+n);
+  var cell=function(h,t){if(!t)return '<span class="nba-sl-none">&mdash;</span>';var x=Math.round(h/t*100);return '<span style="color:'+clr(x)+'">'+h+'/'+t+' <small>'+x+'%</small></span>';};
+  return '<div class="nba-sl-row head"><span></span><span style="color:#4ade80">OVER '+line+'</span><span style="color:#f87171">UNDER '+line+'</span></div>'+
+    d.sets.map(function(s){var c=counts(s.vals,line);return '<div class="nba-sl-row"><span>'+s.label+'</span>'+cell(c.over,c.n)+cell(c.under,c.n)+'</div>';}).join('');
+}
+window._nflSliderDraw=function(id){
+  var el=document.getElementById(id);if(!el)return;
+  var n=Number(el.querySelector('input').value),d=S[id];
+  el.querySelector('.nba-sl-out').innerHTML=sliderRows(id,n);
+  el.querySelector('.nba-sl-val').innerHTML=r1(d.mid+n)+(d.book!=null&&n===0?'<small>BOOK LINE</small>':(d.book!=null?'<small class="alt">book '+d.book+'</small>':''));
+};
+window._nflSliderStep=function(id,by){var el=document.getElementById(id);if(!el)return;var i=el.querySelector('input');i.value=Number(i.value)+by;_nflSliderDraw(id);};
+function slider(book,sets){
+  var all=[].concat.apply([],sets.map(function(s){return s.vals;}));
+  if(!all.length)return '';
+  var mid=book!=null?book:Math.floor(mean(all))+0.5;
+  var lo=Math.min(Math.floor(Math.min.apply(null,all)-mid)-1,-3),hi=Math.max(Math.ceil(Math.max.apply(null,all)-mid)+1,3);
+  while(mid+lo<0.5)lo++;
+  var id='nflSl'+(++sn);S[id]={sets:sets,book:book,mid:mid};
+  return '<div class="nba-sl" id="'+id+'"><div class="nba-pc-k">Alt line hit rates &middot; slide to change the line</div>'+
+    '<div class="nba-sl-line"><button type="button" aria-label="Lower line" onclick="_nflSliderStep(&#39;'+id+'&#39;,-1)">&#8722;</button><div class="nba-sl-val"></div><button type="button" aria-label="Higher line" onclick="_nflSliderStep(&#39;'+id+'&#39;,1)">+</button></div>'+
+    '<input type="range" aria-label="Line" min="'+lo+'" max="'+hi+'" step="1" value="0" oninput="_nflSliderDraw(&#39;'+id+'&#39;)">'+
+    '<div class="nba-sl-out">'+sliderRows(id,0)+'</div></div>';
+}
+window.closeNflLadder=function(){var o=document.getElementById('nflLadOv');if(o){o.remove();document.body.style.overflow=S.prev||'';}};
+window._nflCardBet=function(key){closeNflLadder();_nflBetForm(key);};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('nflLadOv'))closeNflLadder();});
+window.openNflLadder=function(key){
+  var p=window.__NFLLAD__[key];if(!p)return;
+  var side=sideOf(p),line=lineOf(p),color=side?dclr(side):'#9ca3af',l=loc(p),real=p.realLine!=null;
+  var recent=vals(p.glog),opp=vals(p.vsOppLog);
+  var hit=function(v){if(!side||line==null||v==null)return null;return side==='UNDER'?v<line:v>line;};
+  var chips=function(list){return list.length?list.map(function(g){var h=hit(num(g.v)),c=h==null?'#cbd5e1':(h?'#4ade80':'#f87171');
+    return '<span class="nba-pc-chip" title="'+E(g.d)+(g.ha?' '+E(g.ha):'')+(g.o?' '+E(g.o):'')+'" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+E(g.v)+'</span>';}).join(''):'<span class="nba-pc-dim">No qualifying games</span>';};
+  var cnt=function(a){return a.length&&side&&line!=null?a.filter(hit).length+'/'+a.length:'—';};
+  var odds=side?_nflSideOdds(p,side):null,pr=prob(p),implied=null,o=num(odds);
+  if(real&&o!=null&&Math.abs(o)>=100)implied=(o<0?-o/(-o+100):100/(o+100))*100;
+  var edge=pr!=null&&implied!=null?pr-implied:null;
+  var prices=(am(p.realOdds)?'O <b>'+am(p.realOdds)+'</b> ':'')+(am(p.realUnderOdds)?'U <b>'+am(p.realUnderOdds)+'</b>':'');
+  var playSub=real&&side&&am(odds)?'<b>'+am(odds)+'</b> · '+E(_nflSideBook(p,side)):(real&&prices?prices:(real?'Book line '+E(line):'No book line'));
+  var body='<div class="nba-pc-play" style="border-color:'+color+'55;background:linear-gradient(135deg,'+color+'1c,rgba(255,255,255,.02))"><div><div class="nba-pc-k">The play</div>'+
+    '<div style="color:'+color+';font-size:1.45rem;font-weight:900;line-height:1.15">'+(side?side+' '+E(p.dispLine):'NO CONSENSUS')+'</div><div class="nba-pc-sub">'+playSub+'</div></div>'+
+    (edge==null?'':'<div class="nba-pc-edge '+(edge>=0?'up':'down')+'"><b>'+(edge>=0?'+':'')+edge.toFixed(1)+'%</b><span>EDGE</span></div>')+'</div>';
+  if(pr!=null){
+    body+='<div class="nba-pc-sec"><div style="display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">APP HIT RATE '+side+' '+pr.toFixed(1)+'%</span><span style="color:#cbd5e1">'+(implied==null?'':'BOOK IMPLIED '+implied.toFixed(1)+'%')+'</span></div>'+
+      '<div class="nba-pc-bar"><i style="width:'+pr.toFixed(1)+'%"></i>'+(implied==null?'':'<em style="left:calc('+implied.toFixed(1)+'% - 1px)"></em>')+'</div>'+
+      (implied==null?'':'<div class="nba-pc-dim" style="margin-top:7px">White marker = sportsbook break-even. Bar past the marker = edge.</div>')+'</div>';
+  }
+  var t3=function(k,v){return '<div class="nba-pc-tile"><div class="nba-pc-k">'+k+'</div><div class="v">'+v+'</div></div>';};
+  var avg=mean(recent);
+  body+='<div class="nba-pc-three">'+t3('L'+(recent.length||10)+' avg',avg==null?'—':avg)+t3('L'+(recent.length||10)+' vs line',cnt(recent))+t3('Vs opponent',cnt(opp))+'</div>';
+  body+=slider(real?line:null,[{label:'Last '+(recent.length||10),vals:recent},{label:'Vs '+E(p.opponent||'opponent'),vals:opp}]);
+  body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games (newest first)</div><div class="nba-pc-chips">'+chips(p.glog||[])+'</div>'+
+    '<div class="nba-pc-k" style="margin-top:12px">Opponent history · vs '+E(p.opponent)+' (all meetings, newest first)</div><div class="nba-pc-chips">'+chips(p.vsOppLog||[])+'</div>'+
+    (side?'<div class="nba-pc-dim" style="margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div>':'')+'</div>';
+  // More stats
+  var venue=l?l+' games':'games',V=l?l.toUpperCase():'H/A',t=[];
+  t.push(tag(side+' vs '+E(p.opponent)+' · all meetings',rate(p.hitsA,p.totA,p.rateA)));
+  t.push(tag(side+' · L10 '+V,rate(p.hitsB,p.totB,p.rateB)));
+  if(real&&Number(p.vsLineTotal))t.push(tag(side+' '+E(p.realLine)+' · last 10 all venues',rate(p.vsLineHits,p.vsLineTotal,p.vsLineRate)));
+  if(Number(p.underTotal))t.push(tag('Under '+E(line)+' · recent '+venue,rate(p.underHits,p.underTotal,p.underRate)));
+  if(p.avg!=null)t.push(tag('Average · recent '+venue,E(p.avg)));
+  if(p.seasonAvg!=null&&Number(p.seasonGames)>0)t.push(tag('Season avg ('+Number(p.seasonGames)+'g)',Number(p.seasonAvg).toFixed(1)));
+  if(p.defRank!=null&&p.defAdj!=null)t.push(tag('Defense #'+E(p.defRank)+' '+E(p.defLbl||'D'),'<span style="color:'+sgn(p.defAdj)+'">'+(p.defAdj>0?'+':'')+E(p.defAdj)+'%</span> <small>projection</small>'));
+  if(p.role)t.push(tag('Role / opportunity',E(p.role)+' <small>'+(p.teamOptionRank!=null?'option #'+E(p.teamOptionRank)+' · ':'')+(p.depthRank!=null?'ESPN '+E(p.depthPosition||p.position)+' '+E(p.depthRank)+' · ':'')+Math.round(Number(p.roleConfidence||0)*100)+'% conf</small>'));
+  if(p.baseProbability!=null||p.adjustedProbability!=null)t.push(tag('Base → adjusted',(p.baseProbability!=null?Number(p.baseProbability).toFixed(1):'—')+'% → '+(p.adjustedProbability!=null?Number(p.adjustedProbability).toFixed(1):'—')+'%'));
+  if(p.lineMovementAvailable&&p.openingLine!=null)t.push(tag('Opening → current',E(p.openingLine)+' → '+E(p.currentLine)+' <small>'+(Number(p.lineMove)>=0?'+':'')+Number(p.lineMove).toFixed(2)+'</small>'));
+  if(pr!=null)t.push(tag('Final model score',E(p.dispScore)));
+  body+='<div class="nba-pc-sec"><div class="nba-pc-k">More stats</div><div class="nbc-tiles" style="margin:0">'+t.join('')+'</div></div>';
+  // NFL-only details, unchanged content in the same boxes
+  var sec=function(h){return h?'<div class="nba-pc-sec pm-body">'+h+'</div>':'';};
+  var rs=String(p.roleRiskStatus||'').toUpperCase();
+  body+=sec(_nflPlayerWeatherHtml(p));
+  if(rs&&rs!=='CLEAR'&&rs!=='UNVERIFIED')body+=sec('<div class="nba-pc-k">Role risk · '+E(rs)+'</div><div class="nba-pc-sub">'+E((p.roleRiskReasons||[]).join(' · ')||'Reduced-role evidence requires review')+(p.recentSnapPct!=null?'<br>Recent offense snaps: '+Number(p.recentSnapPct).toFixed(0)+'%'+(p.priorSnapPct!=null?' vs prior '+Number(p.priorSnapPct).toFixed(0)+'%':''):'')+'</div><div class="nba-pc-dim">Source: '+E(p.roleRiskSource||'ESPN roster')+'</div>');
+  if(p.parlayWhy)body+=sec('<div class="nba-pc-k">Why this parlay leg</div><div class="nba-pc-sub">'+E(p.parlayWhy)+'</div>');
+  if(p.historyLockReason)body+=sec('<div class="nba-pc-k">Pick-side rule</div><div class="nba-pc-sub">'+E(p.historyLockReason)+'. The small defense adjustment cannot reverse this side.</div>');
+  if(p.funnelMatch&&p.funnel)body+=sec(_nflFunnelWhy(p,risk(p)));
+  if(real||p.dispLine!=null)body+=sec(_nflDefenseSplitHtml(p));
+  body+=sec(_nflOffenseContextHtml(p));
+  var bm=_nflBetBtn(p).match(/data-betkey="([^"]+)"/);
+  if(window.IS_ADMIN&&bm)body+='<button type="button" class="nba-pc-bet admin-only" onclick="_nflCardBet(&#39;'+bm[1]+'&#39;)">Open exact bet form</button>';
+  var badge='<span class="nba-pc-badge">'+E(p.mkt)+'</span>'+fmtTag(p.tag)+extraBadges(p,'nba-pc-badge');
+  var meta=E(p.team||'NFL')+(p.opponent?' vs '+E(p.opponent):'')+(l?' · '+l.toUpperCase():'')+(pos(p)?' · '+E(pos(p)):'')+(tipTxt(p)?' · '+E(tipTxt(p)):'');
+  var was=document.getElementById('nflLadOv');if(was)closeNflLadder();
+  var ov=document.createElement('div');ov.id='nflLadOv';ov.className='pm-ov';
+  ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label',p.name);
+  ov.onclick=function(e){if(e.target===ov)closeNflLadder();};
+  ov.innerHTML='<div class="nba-pc" style="border-top-color:'+color+'"><div class="nba-pc-hd"><div class="nba-pc-hs" style="border-color:'+color+'"><span>'+E(ini(p))+'</span>'+
+    (p.head?'<img class="face" src="'+E(p.head)+'" alt="" onerror="this.style.display=&#39;none&#39;">':'')+
+    '<img class="team" src="'+logo(p)+'" alt="" onerror="this.style.display=&#39;none&#39;"></div>'+
+    '<div style="flex:1;min-width:0"><div class="nba-pc-name">'+E(p.name)+'</div><div class="nba-pc-meta">'+meta+'</div><div class="nba-pc-badges">'+badge+'</div></div>'+
+    '<button type="button" class="nba-pc-x" aria-label="Close player card" onclick="closeNflLadder()">&#215;</button></div><div class="nba-pc-bd">'+body+'</div></div>';
+  S.prev=document.body.style.overflow;document.body.appendChild(ov);document.body.style.overflow='hidden';
+  ov.querySelectorAll('.nba-sl').forEach(function(el){_nflSliderDraw(el.id);});
+};
+})();
+</script>
+<style>[data-wt],[data-wt]::placeholder{color:#fff!important}</style>
+<script>
+// Grey lettering on cards and pop-ups is shown in white.
+(function(){
+var BOX='.nbc-card,#nflLadOv';
+function grey(c){
+  var m=/rgba?\(([\d.]+), ?([\d.]+), ?([\d.]+)(?:, ?([\d.]+))?/.exec(c);if(!m)return false;
+  if(m[4]!=null&&Number(m[4])===0)return false;
+  var r=+m[1],g=+m[2],b=+m[3],hi=Math.max(r,g,b),lo=Math.min(r,g,b),lum=.299*r+.587*g+.114*b;
+  return hi-lo<=62&&lum>55&&lum<240;
+}
+function paint(el){
+  if(el.nodeType!==1||/^(SCRIPT|STYLE|SVG|PATH|IMG|BR)$/i.test(el.tagName))return;
+  if(!el.hasAttribute('data-wt')&&grey(getComputedStyle(el).color))el.setAttribute('data-wt','');
+}
+function sweep(root){
+  if(!root||root.nodeType!==1||!root.isConnected)return;
+  var all=root.querySelectorAll('*');
+  if(root.closest(BOX)){paint(root);for(var i=0;i<all.length;i++)paint(all[i]);return;}
+  var boxes=root.querySelectorAll(BOX);
+  for(var j=0;j<boxes.length;j++){paint(boxes[j]);var k=boxes[j].querySelectorAll('*');for(var n=0;n<k.length;n++)paint(k[n]);}
+}
+var added=[],changed=[],queued=false;
+function run(){
+  queued=false;var a=added,c=changed;added=[];changed=[];
+  c.forEach(function(el){el.removeAttribute('data-wt');el.querySelectorAll('[data-wt]').forEach(function(x){x.removeAttribute('data-wt');});});
+  a.concat(c).forEach(sweep);
+}
+function queue(){if(!queued){queued=true;setTimeout(run,0);}}
+new MutationObserver(function(ms){
+  ms.forEach(function(m){
+    if(m.type==='attributes'){if(m.target!==document.body&&m.target!==document.documentElement&&(m.target.closest(BOX)))changed.push(m.target);}
+    else for(var i=0;i<m.addedNodes.length;i++)if(m.addedNodes[i].nodeType===1)added.push(m.addedNodes[i]);
+  });
+  if(added.length||changed.length)queue();
+}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','open']});
+// buttons and tabs change colour after a short fade: check again once it is done
+document.addEventListener('click',function(e){
+  var box=e.target.closest&&e.target.closest(BOX);
+  if(box)setTimeout(function(){if(box.isConnected){changed.push(box);queue();}},300);
+},true);
+sweep(document.body);
+})();
+</script>
+"""
+HTML = (lambda h, i: h[:i] + _MPA_NBACARD_UI + h[i:])(HTML, HTML.rindex("</body>"))
