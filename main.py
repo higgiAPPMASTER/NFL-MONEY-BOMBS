@@ -16324,7 +16324,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div class="ncx-ask">
       <span class="ncx-ask-ico">&#128172;</span>
       <input id="nflCoachInput" class="nfl-coach-input" placeholder="Ask the Coach, e.g. Safest rushing unders from -300 to -150" onkeydown="if(event.key==='Enter')askNflCoach()"/>
-      <button class="nfl-coach-send" onclick="askNflCoach()">Analyze</button>
+      <button class="nfl-coach-send" onclick="askNflCoach()">Ask Coach</button>
     </div>
     <details class="ncx-how">
       <summary>&#9432; How it works</summary>
