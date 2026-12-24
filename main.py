@@ -15251,7 +15251,7 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-gtile .wxtap{position:absolute;left:0;right:0;bottom:0;background:#b91c1c;color:#ffffff;border-radius:0 0 11px 11px;font-size:.54rem;line-height:12px;font-weight:900;text-align:center;white-space:nowrap;overflow:hidden}
 .nfl-gtile.bad{padding-top:3px;padding-bottom:13px}
 .nfl-wxn{background:#b91c1c;color:#ffffff;border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:900;font-style:normal;letter-spacing:0;text-transform:none}
-#nflSearch{flex:1 1 320px!important;max-width:520px!important;width:100%!important;box-sizing:border-box;height:52px;padding:0 18px!important;font-size:1.05rem!important;font-weight:800;color:#ffffff!important;background:#1c1c1c!important;border:2px solid #f59e0b!important;border-radius:14px!important;box-shadow:0 0 14px rgba(245,158,11,.3)}
+#nflSearch{flex:0 0 220px!important;max-width:220px!important;width:220px!important;margin-left:auto;box-sizing:border-box;height:38px;padding:0 12px!important;font-size:.88rem!important;font-weight:800;color:#ffffff!important;background:#1c1c1c!important;border:2px solid #f59e0b!important;border-radius:10px!important}
 #nflSearch:focus{outline:none;box-shadow:0 0 0 3px rgba(245,158,11,.55)}
 #nflSearch::placeholder{color:#ffffff!important;opacity:1!important}
 @media(max-width:640px){#nflSearch{flex:1 1 100%!important;max-width:none!important}}
