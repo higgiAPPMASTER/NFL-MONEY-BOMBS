@@ -2311,6 +2311,7 @@ def _nfl_depth_chart_map(payload: dict) -> dict:
 
 def _apply_nfl_injury_context(lines: list, roster_map: dict) -> None:
     """Stamp availability and conservative same-position opportunity changes."""
+    _nfl_remember_roster(roster_map)
     by_group = {}
     for info in (roster_map or {}).values():
         key = (info.get("team", ""), _nfl_position_group(info.get("position")))
@@ -4041,6 +4042,155 @@ def _nfl_clear_slate_caches():
         _TD_CAL_CACHE.update({"df_ref": None, "bins": None, "report": None})
     gc.collect()
 
+# ── Starter out: next man up gets the workload. Rain/wind: flip the side. ──
+_NFL_TEAM_ROSTER: dict = {}
+_NFL_WEATHER_AIR = {"player_pass_yds", "player_pass_tds", "player_pass_completions",
+                    "player_pass_attempts", "player_pass_longest_completion",
+                    "player_pass_rush_yds", "player_reception_yds",
+                    "player_receptions", "player_reception_longest"}
+_NFL_WEATHER_GROUND = {"player_rush_yds", "player_rush_attempts", "player_rush_longest"}
+
+def _nfl_remember_roster(roster_map):
+    teams = {}
+    for info in (roster_map or {}).values():
+        team = str(info.get("team") or "")
+        if not team:
+            continue
+        out = (not info.get("eligible", True)
+               or info.get("injury_status") in ("OUT", "DOUBTFUL"))
+        teams.setdefault(team, {})[_nfl_player_identity_key(info.get("name", ""))] = (
+            not out, info.get("depth_rank"))
+    _NFL_TEAM_ROSTER.update(teams)
+
+def _nfl_weather_flip(snapshot, market, side, projection, line, recent, factor):
+    """In real rain/snow/wind: air Overs may flip to Under, ground Unders to Over.
+
+    Returns (new_side, rate). The rate is the share of his recent games that land
+    on the new side once each one is adjusted for this weather."""
+    if not snapshot or snapshot.get("status") != "OK" or snapshot.get("protected"):
+        return None, None
+    tags = set(snapshot.get("alert_tags") or [])
+    bad = "HIGH WIND" in tags or (
+        snapshot.get("alert_level") == "high" and tags & {"RAIN", "SNOW"})
+    if not bad or projection is None:
+        return None, None
+    if market in _NFL_WEATHER_AIR and side == "OVER" and projection < line:
+        new = "UNDER"
+    elif market in _NFL_WEATHER_GROUND and side == "UNDER" and projection > line:
+        new = "OVER"
+    else:
+        return None, None
+    values = []
+    for value in list(recent or [])[:10]:
+        try:
+            value = float(value) * float(factor)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(value):
+            values.append(value)
+    if not values:
+        return None, None
+    hits = sum(1 for v in values if (v > line if new == "OVER" else v < line))
+    rate = round(hits / len(values) * 100, 1)
+    return (new, rate) if rate >= 50 else (None, None)
+
+def _nfl_starter_out(pl, df, team, position, name, market):
+    """Workload projection when this player is next man up for an out starter."""
+    try:
+        roster = _NFL_TEAM_ROSTER.get(str(team))
+        if (not roster or not pl.get("availability_verified")
+                or _nfl_inj_started(pl.get("game_start"))):
+            return None
+        position = "RB" if position in ("FB", "HB") else position
+        volume = {"QB": "attempts", "RB": "carries", "WR": "targets", "TE": "targets"}.get(position)
+        if not volume or volume not in df.columns:
+            return None
+        season = df.attrs.get("nfl_target_season") or df["season"].max()
+        rows = df[(df["recent_team"].astype(str).str.upper() == str(team).upper())
+                  & (df["season"] == season)]
+        if rows.empty:
+            return None
+        last_week = rows["week"].max()
+        group = rows[rows["position"].astype(str).str.upper().isin(
+            ["RB", "FB"] if position == "RB" else [position])]
+        players = {}
+        for player, games in group.groupby("player_display_name", observed=True):
+            games = games.sort_values("week", ascending=False)
+            players[_nfl_player_identity_key(player)] = (str(player), games)
+        if not players:
+            return None
+        avg = lambda games, col, n=8: (float(games[col].head(n).fillna(0).mean())
+                                       if col in games.columns and len(games) else 0.0)
+        regular = {k: v for k, v in players.items() if len(v[1]) >= 2} or players
+        starter_key = max(regular, key=lambda k: avg(regular[k][1], volume))
+        starter_name, starter = players[starter_key]
+        listed = roster.get(starter_key)
+        if listed is not None:
+            if listed[0]:
+                return None
+        elif starter["week"].max() == last_week:
+            return None  # played last game: a name mismatch, not an absence
+        me = _nfl_player_identity_key(name)
+        healthy = [k for k in players if k != starter_key and roster.get(k, (False, None))[0]]
+        if me not in healthy:
+            return None
+        if position == "RB":
+            nxt = min(healthy, key=lambda k: (roster[k][1] or 99, -avg(players[k][1], volume)))
+        else:
+            nxt = max(healthy, key=lambda k: avg(players[k][1], volume))
+        if me != nxt:
+            return None
+        mine = players[me][1]
+        without = mine[~mine["week"].isin(set(starter["week"]))]
+
+        def expected(col):
+            base = avg(without, col, 3) if len(without) else avg(starter, col)
+            return max(base, avg(mine, col, 3))
+
+        history = _nfl_player_history(df, name).sort_values(["season", "week"], ascending=False).head(16)
+
+        def per(num, den, minimum, low, high):
+            for frame in (history, starter):
+                if num in frame.columns and den in frame.columns:
+                    total = float(frame[den].fillna(0).sum())
+                    if total >= minimum:
+                        return max(low, min(high, float(frame[num].fillna(0).sum()) / total))
+            return (low + high) / 2.0
+
+        if position == "QB":
+            if not market.startswith("player_pass"):
+                return None
+            att = expected("attempts")
+            yards = lambda: att * per("passing_yards", "attempts", 40, 5.5, 8.5)
+            table = {
+                "player_pass_attempts": lambda: att,
+                "player_pass_completions": lambda: att * per("completions", "attempts", 40, .55, .72),
+                "player_pass_yds": yards,
+                "player_pass_tds": lambda: att * per("passing_tds", "attempts", 40, .025, .065),
+                "player_pass_interceptions": lambda: att * per("interceptions", "attempts", 40, .01, .045),
+                "player_pass_rush_yds": lambda: yards() + avg(mine, "rushing_yards"),
+            }
+        else:
+            ground = lambda: expected("carries") * per("rushing_yards", "carries", 20, 3.2, 5.4)
+            catches = lambda: expected("targets") * per("receptions", "targets", 10, .5, .8)
+            air = lambda: expected("targets") * per(
+                "receiving_yards", "targets", 10, 4.5 if position == "RB" else 6.0,
+                8.0 if position == "RB" else 10.5)
+            table = {"player_receptions": catches, "player_reception_yds": air,
+                     "player_rush_reception_yds": lambda: ground() + air()}
+            if position == "RB":
+                table.update({"player_rush_attempts": lambda: expected("carries"),
+                              "player_rush_yds": ground})
+        if market not in table:
+            return None
+        projection = table[market]()
+        if not math.isfinite(projection) or projection <= 0:
+            return None
+        return {"starter": starter_name, "projection": round(projection, 1)}
+    except Exception as exc:
+        print(f"[NFL starter-out] {name}: {exc}")
+        return None
+
 def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
                    opponent_df=None) -> Optional[Dict]:
     """Emit the shared NORMALIZED pick-field contract (same keys as the NHL app)
@@ -4180,9 +4330,24 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
     weather_snapshot = pl.get("weather") if isinstance(pl.get("weather"), dict) else {}
     weather_factor = _nfl_weather_factors(
         weather_snapshot, market, effective_position)
+    starter_out = (_nfl_starter_out(pl, df, game_team, effective_position, name, market)
+                   if market != "player_anytime_td" else None)
+    if starter_out:
+        adj_avg = starter_out["projection"]
+        # Old history that goes against the new workload is not a play.
+        if history_lock and history_lock != ("OVER" if adj_avg > line else "UNDER"):
+            return None
     weather_base_projection = adj_avg
     if adj_avg is not None and weather_snapshot.get("status") == "OK":
         adj_avg = round(adj_avg * weather_factor, 1)
+    weather_flip = weather_flip_rate = None
+    if market != "player_anytime_td" and adj_avg is not None:
+        weather_flip, weather_flip_rate = _nfl_weather_flip(
+            weather_snapshot, market,
+            history_lock or ("OVER" if adj_avg > line else "UNDER"), adj_avg, line,
+            la_vals, weather_factor)
+        if weather_flip:
+            history_lock, history_lock_reason = weather_flip, ""
     injury_adj = (round(adj_avg - ref_avg, 1)
                   if ref_avg is not None and adj_avg is not None else 0.0)
     def_adj = round((def_factor - 1) * 100)
@@ -4217,9 +4382,11 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
 
     rates = [r for r in [rate_a, rate_b] if r is not None]
     base_score = round(sum(rates)/len(rates), 1) if rates else 0
-    if history_lock and side_rule.get("primaryRate") is not None:
+    if history_lock and not weather_flip and side_rule.get("primaryRate") is not None:
         primary = side_rule["primaryRate"]
         base_score = round(primary * .70 + rate_b * .30, 1) if rate_b is not None else primary
+    if weather_flip:
+        base_score = weather_flip_rate
     signed_factor = combined_factor if pick == "OVER" else (2.0 - combined_factor if pick == "UNDER" else 1.0)
     score = round(max(0.0, min(100.0, base_score + (signed_factor - 1.0) * 35)), 1)
     player_injury_status = str(pl.get("injury_status") or "UNVERIFIED")
@@ -4237,7 +4404,7 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
         # a small nudge only, avoiding a second volume count.
         score = round(max(0.0, min(100.0, score + (role_factor - 1.0) * 20.0)), 1)
     weather_base_probability = score
-    if weather_snapshot.get("status") == "OK" and weather_factor != 1.0:
+    if weather_snapshot.get("status") == "OK" and weather_factor != 1.0 and not weather_flip:
         probability_factor = (
             2.0 - weather_factor if pick == "UNDER" else weather_factor)
         score = round(max(0.0, min(100.0,
@@ -4417,6 +4584,9 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
         "rookieVerified": bool(pl.get("rookie_verified")),
         "rosterExperienceYears": pl.get("roster_experience_years"),
         "injuryOpportunityFactor": injury_factor,
+        "starterOut": (starter_out or {}).get("starter"),
+        "starterOutProjection": (starter_out or {}).get("projection"),
+        "weatherFlip": weather_flip,
         "injuryOpportunityReasons": pl.get("injury_opportunity_reasons") or [],
         "injuryStatus": player_injury_status,
         "injuryNote": pl.get("injury_note", ""),
@@ -4710,10 +4880,25 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
     projection = round(float(projection) * _snap_scale, 1)
     weather_snapshot = pl.get("weather") if isinstance(pl.get("weather"), dict) else {}
     weather_factor = _nfl_weather_factors(weather_snapshot, market, position)
+    starter_out = (_nfl_starter_out(pl, df, team, position, name, market)
+                   if market != "player_anytime_td" else None)
+    if starter_out:
+        projection = starter_out["projection"]
+        # Old history that goes against the new workload is not a play.
+        if history_lock and history_lock != ("OVER" if projection > line else "UNDER"):
+            return None
     weather_base_projection = projection
     if weather_snapshot.get("status") == "OK":
         projection = round(projection * weather_factor, 1)
     gap = round(projection - line, 1)
+    weather_flip = weather_flip_rate = None
+    if market != "player_anytime_td":
+        weather_flip, weather_flip_rate = _nfl_weather_flip(
+            weather_snapshot, market,
+            history_lock or ("OVER" if weather_base_projection > line else "UNDER"),
+            projection, line, recent, weather_factor)
+        if weather_flip:
+            history_lock, history_lock_reason = None, ""
 
     # Side-aware, recency-weighted hit rate.  Missing history is not a hit or
     # miss and therefore never manufactures an Under.
@@ -4763,6 +4948,9 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
             side_rate = (round(primary_rate * .70 + recent_side_rate * .30, 1)
                          if recent_side_rate is not None else primary_rate)
             side_rate = _nfl_new_history_confidence(side_rate, pick, side_rule)
+        if weather_flip:
+            pick = weather_flip
+            side_rate = weather_flip_rate
     # A confirmed absence is not an Under signal. Suppress the card rather than
     # letting zero participation or a stale historical rate create certainty.
     if injury_status in {"OUT", "DOUBTFUL"} and participation_probability <= 0.25:
@@ -4926,6 +5114,9 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
         "seasonGames": side_rule["seasonGames"],
         "projAvg": projection, "baseProjAvg": evidence, "injuryAdj": injury_adj,
         "injuryOpportunityFactor": injury_opportunity_factor,
+        "starterOut": (starter_out or {}).get("starter"),
+        "starterOutProjection": (starter_out or {}).get("projection"),
+        "weatherFlip": weather_flip,
         "injuryOpportunityReasons": pl.get("injury_opportunity_reasons") or [],
         "weatherApplied": bool(weather_snapshot.get("status") == "OK"
                                and weather_factor != 1.0),
@@ -33993,6 +34184,8 @@ function extraBadges(p,cls){
   var out='',r=risk(p);
   var b=function(c,t,tip){return '<span class="'+cls+'"'+(tip?' title="'+E(tip)+'"':'')+' style="color:'+c+';border-color:'+c+'66;background:'+c+'1a">'+t+'</span>';};
   if(r)out+=b(r==='AVOID'?'#fca5a5':'#fde68a','ROLE '+r,(p.roleRiskReasons||[])[0]);
+  if(p.starterOut)out+=b('#4ade80','STARTER OUT',String(p.starterOut)+' is out · new workload projects '+p.starterOutProjection);
+  if(p.weatherFlip)out+=b('#7dd3fc','WEATHER FLIP',p.weatherFlip+' because of the weather');
   if(p.system==='NEW')out+=b('#67e8f9','NEW');
   if(p.sparseStatus)out+=b('#fbbf24',E(p.sparseStatus));
   return out+_nflWeatherPill(p,true);
