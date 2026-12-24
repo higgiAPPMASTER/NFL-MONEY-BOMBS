@@ -16618,6 +16618,8 @@ if(window.NFL_BASE_PATH){
 }
 
 var _nflKey='__mpa_token';
+// Open fresh: coming back to the page reloads it instead of showing old choices
+window.addEventListener('pageshow',function(e){if(e.persisted)window.location.reload();});
 var _nflParams=new URLSearchParams(window.location.search);
 var _nflUrlTok=_nflParams.get('token');
 if(_nflUrlTok){localStorage.setItem(_nflKey,_nflUrlTok);window.history.replaceState({},'',window.location.pathname);}
@@ -16697,10 +16699,7 @@ function _nflGameFilterSummary(scope){
 }
 var _NFL_COACH_FILTER_STORAGE='nfl_coach_ui_filters_v3';
 function _nflCoachReadFilterPrefs(){
-  try{
-    var raw=localStorage.getItem(_NFL_COACH_FILTER_STORAGE),saved=raw?JSON.parse(raw):null;
-    if(saved&&Array.isArray(saved.sides)&&Array.isArray(saved.markets))return saved;
-  }catch(e){}
+  try{localStorage.removeItem(_NFL_COACH_FILTER_STORAGE);}catch(e){}
   return {sides:['OVER','UNDER'],markets:null,rookieOnly:false};
 }
 window.__NFL_COACH_FILTER_PREFS__=_nflCoachReadFilterPrefs();
@@ -16710,7 +16709,6 @@ function _nflCoachSaveFilterPrefs(){
   marketNodes.forEach(function(cb){if(cb.checked)markets.push(decodeURIComponent(cb.getAttribute('data-market')||''));});
   var rookie=document.getElementById('nflCoachRookieOnly');
   window.__NFL_COACH_FILTER_PREFS__={sides:sides,markets:markets,rookieOnly:!!(rookie&&rookie.checked)};
-  try{localStorage.setItem(_NFL_COACH_FILTER_STORAGE,JSON.stringify(window.__NFL_COACH_FILTER_PREFS__));}catch(e){}
 }
 function _nflCoachSelectionChanged(){_nflCoachSaveFilterPrefs();_ncxPaintCounts();}
 function _ncxBtnText(btn,text){(btn.querySelector('.ncx-t')||btn).textContent=text;}
@@ -18035,7 +18033,8 @@ function _nflCmdGroupOf(cat){
 }
 function _nflCmdSlateKey(){var d=(window._nflState||{}).d||{};return String(d.anchor_date||d.date||'');}
 function _nflCmdSave(){
-  try{var cs=window.__NFL_CAT__;localStorage.setItem(_NFL_CMD_KEY,JSON.stringify({cat:cs.cat,side:cs.side,games:cs.games,pos:cs.pos||{},grpLast:cs.grpLast||{},slate:_nflCmdSlateKey()}));}catch(e){}
+  // View choices are not remembered between visits.
+  try{localStorage.removeItem(_NFL_CMD_KEY);}catch(e){}
 }
 function _nflCmdRestore(){
   var cs=window.__NFL_CAT__,slate=_nflCmdSlateKey();
@@ -18043,7 +18042,7 @@ function _nflCmdRestore(){
   var first=(cs.loadedFor==null);
   cs.loadedFor=slate;cs.restored=false;
   var saved=null;
-  try{saved=JSON.parse(localStorage.getItem(_NFL_CMD_KEY)||'null');}catch(e){saved=null;}
+  try{localStorage.removeItem(_NFL_CMD_KEY);}catch(e){}
   if(first&&saved){
     if(saved.cat)cs.cat=String(saved.cat);
     if(saved.side==='ALL'||saved.side==='OVER'||saved.side==='UNDER')cs.side=saved.side;
