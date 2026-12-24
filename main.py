@@ -35025,7 +35025,7 @@ COACH_BIGGER = """<style>
 #nflNavMenuBtn#nflNavMenuBtn:hover,#nfl-btn-top#nfl-btn-top:hover,#nfl-btn-bot#nfl-btn-bot:hover{background:#3d3426!important}
 /* same width as Edge Coach below it, same background on the Get Picks box */
 .gp{background:#201c16!important;border:2px solid #d99a2b!important}
-@media(min-width:700px){.brnw{width:min(1080px,calc(100vw - 32px))!important;max-width:none!important;margin-left:calc(50% - min(540px,50vw - 16px))!important;margin-right:0!important;box-sizing:border-box!important}
+@media(min-width:700px){.brnw,.gp{width:min(1080px,calc(100vw - 32px))!important;max-width:none!important;margin-left:calc(50% - min(540px,50vw - 16px))!important;margin-right:0!important;box-sizing:border-box!important}
 .brnw[id$="-section"]:not(.card){padding-left:0!important;padding-right:0!important}}
 .brn span.n{color:#ffffff!important}
 #coachBig .nfl-parlay-filter-actions button{background:#2c261d!important;border-color:rgba(245,158,11,.45)!important}
