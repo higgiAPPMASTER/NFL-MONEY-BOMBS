@@ -15482,6 +15482,8 @@ tr:last-child td{border-bottom:none}
 .ncx-pop-v{color:#ffffff;font-size:.7rem;font-weight:800;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .ncx-pop-v.warn{color:#fca5a5}
 .ncx-wxwrap:empty{display:none}
+#nflCoachCard .nfl-game-filter-list label.nfl-game-bad{background:#8f2a2a!important;border:1px solid #f87171!important;color:#ffffff!important}
+#nflCoachCard .nfl-game-bad span{color:#ffffff!important}
 .ncx-wx{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 14px;border:1px solid rgba(56,189,248,.45);border-left:5px solid #38bdf8;border-radius:12px;background:linear-gradient(90deg,#123a5c,#10243a)}
 .ncx-wx .ncx-wx-t{color:#ffffff;font-size:.9rem;font-weight:900}
 .ncx-wx .ncx-wx-t small{display:block;font-size:.74rem;font-weight:700;margin-top:2px}
@@ -16690,6 +16692,7 @@ function _nflGameSync(scope){
   _nflGameFilterSummary(scope);
 }
 function _nflGameSetAll(scope,on){
+  if(scope==='coach')window.__NFL_COACH_PICKED__=null;
   document.querySelectorAll('.nfl-game-choice[data-scope="'+scope+'"]').forEach(function(cb){cb.checked=!!on;});
   _nflGameSync(scope);
 }
@@ -16822,9 +16825,11 @@ function _nflCoachFilterPayload(){
 function _nflGameFilterHtml(scope){
   var games=_nflLoadedGames(),group=(window.__NFL_GAME_FILTERS__||{})[scope]||{};
   if(!games.length)return '<div class="nfl-parlay-cat-empty">Run today&#39;s picks to load games.</div>';
+  var bad=scope==='coach'?_nflCoachWxFlags():{};
   return games.map(function(g){
-    return '<label class="nfl-parlay-cat"><input class="nfl-game-choice" type="checkbox" data-scope="'+scope+'" data-key="'+encodeURIComponent(g.key)+'"'
-      +(group[g.key]!==false?' checked':'')+' onchange="_nflGameSync(\\''+scope+'\\')"> <span>'+_esc(g.label)+'</span></label>';
+    var wx=bad[g.key]?_nflTileWx(g.key).icon:'';
+    return '<label class="nfl-parlay-cat'+(bad[g.key]?' nfl-game-bad':'')+'"><input class="nfl-game-choice" type="checkbox" data-scope="'+scope+'" data-key="'+encodeURIComponent(g.key)+'"'
+      +(group[g.key]!==false?' checked':'')+' onchange="'+(scope==='coach'?'_nflCoachGamePick(this)':'_nflGameSync(\\'parlay\\')')+'"> <span>'+_esc(g.label)+(wx?' '+wx:'')+'</span></label>';
   }).join('');
 }
 function _renderNflGameFilters(){
@@ -18121,7 +18126,7 @@ function _nflCmdReset(){
   var cs=window.__NFL_CAT__;cs.games={};cs.side='ALL';cs.pos={};cs.restored=false;_nflCmdSave();
   var el=document.getElementById('nflSearch');
   var wx=window.__NFL_WX_VIEW__||{},was=Object.keys(wx).some(function(k){return wx[k];});
-  window.__NFL_WX_VIEW__={};window.__NFL_COACH_WX__={};
+  window.__NFL_WX_VIEW__={};window.__NFL_COACH_WX__={};window.__NFL_COACH_PICKED__=null;
   if(el&&el.value){el.value='';_nflPaint('');}else if(was)_nflPaint('');else _nflCatRefresh();
 }
 function _nflCatRefresh(){var el=document.getElementById('nflCatWrap');if(el)el.innerHTML=_nflCatHtml();}
@@ -19471,13 +19476,35 @@ function _nflCoachWxView(rows){
   });
   return out;
 }
+function _nflCoachWxFlags(){
+  var d=(window._nflState||{}).d||{},flag={};
+  [d.coach_candidates,d.all].forEach(function(list){(list||[]).forEach(function(p){if(p.wxAlt)flag[_nflWxKey(p)]=1;});});
+  return flag;
+}
+// Clicking a game while all are ticked picks just that game; clicking it again goes back to all.
+function _nflCoachGamePick(cb){
+  var boxes=[].slice.call(document.querySelectorAll('.nfl-game-choice[data-scope="coach"]'));
+  var key=decodeURIComponent(cb.getAttribute('data-key')||'');
+  var others=boxes.filter(function(b){return b!==cb;});
+  if(window.__NFL_COACH_PICKED__===key&&!cb.checked){
+    boxes.forEach(function(b){b.checked=true;});window.__NFL_COACH_PICKED__=null;
+  }else if(!cb.checked&&others.every(function(b){return b.checked;})){
+    cb.checked=true;others.forEach(function(b){b.checked=false;});window.__NFL_COACH_PICKED__=key;
+  }else{
+    var on=boxes.filter(function(b){return b.checked;});
+    window.__NFL_COACH_PICKED__=on.length===1?decodeURIComponent(on[0].getAttribute('data-key')||''):null;
+  }
+  _nflGameSync('coach');
+}
 function _nflCoachWxPaint(){
   var box=document.getElementById('nflCoachWx');if(!box)return;
-  var d=(window._nflState||{}).d||{},W=window.__NFL_COACH_WX__||(window.__NFL_COACH_WX__={}),flag={},h='';
-  [d.coach_candidates,d.all].forEach(function(list){(list||[]).forEach(function(p){if(p.wxAlt)flag[_nflWxKey(p)]=1;});});
+  var W=window.__NFL_COACH_WX__||(window.__NFL_COACH_WX__={}),flag=_nflCoachWxFlags(),h='';
+  // weather choice appears only for the one game the user picked
+  var on1=_nflLoadedGames().filter(function(g){return _nflGameFilterOn('coach',g.key.split('|')[0],g.key.split('|')[1]);});
+  var picked=on1.length===1&&window.__NFL_COACH_PICKED__===on1[0].key?on1[0].key:null;
   _nflLoadedGames().forEach(function(g){
     var sides=g.key.split('|');
-    if(!flag[g.key]||!_nflGameFilterOn('coach',sides[0],sides[1])){delete W[g.key];return;}
+    if(!flag[g.key]||g.key!==picked){delete W[g.key];return;}
     var on=!!W[g.key];
     var btn=function(v,label){return '<button type="button" class="'+(on===v?'on':'')+'" data-key="'+_esc(g.key)+'" onclick="_nflCoachWxSet(this.getAttribute(&#39;data-key&#39;),'+(v?1:0)+')" aria-pressed="'+(on===v)+'">'+label+'</button>';};
     h+='<div class="ncx-wx"><div class="ncx-wx-t">'+_nflTileWx(g.key).icon+' '+_esc(g.label)+' has bad weather<small>'+(on?'Edge Coach is showing weather picks for this game':'Edge Coach is showing normal picks for this game')+'</small></div><div class="ncx-wx-seg">'+btn(false,'Normal Picks')+btn(true,'Weather Picks')+'</div></div>';
@@ -20748,7 +20775,7 @@ function renderResults(d){
     return;
   }
   window._nflState={d:d, all:(d.all||[])};
-  window.__NFL_WX_VIEW__={};window.__NFL_COACH_WX__={};
+  window.__NFL_WX_VIEW__={};window.__NFL_COACH_WX__={};window.__NFL_COACH_PICKED__=null;
   var systemBadge=document.getElementById('nflSystemBadge');
   if(systemBadge){systemBadge.textContent='SYSTEM: '+(d.system||_nflSystem());systemBadge.style.color=(d.system||_nflSystem())==='NEW'?'#67e8f9':'#fbbf24';}
   window.__NFL_PLAYS__=d.all||[];
