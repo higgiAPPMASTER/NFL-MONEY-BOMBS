@@ -4334,14 +4334,56 @@ def _nfl_weather_play(res, pl, df):
         "weatherPlay": True, "starterOut": found.get("starterOut"),
         "starterOutProjection": value if found.get("starterOut") else None,
     })
+    factors = [str(snapshot.get("summary") or "Bad-weather warning")]
+    if found.get("starterOut"):
+        factors.append(f"{found['starterOut']} is out")
+    if market in _NFL_WX_RUSH:
+        factors.append("Lead back gets the bulk of the carries, plus 15% more running"
+                       if found.get("lead") else "Running up 15% for the weather")
+    else:
+        factors.append(f"Passing and receiving cut {round((1 - _NFL_WX_AIR[market]) * 100)}% for the weather")
+    factors.append(f"Projects {value} against a line of {line}")
+    out["wxFactors"] = factors
     if found.get("lead"):
         out["roleRiskBlockPremium"] = False
     return out
 
+def _nfl_weather_both(core, pl, df, home_abbr, away_abbr, opponent_df):
+    """Normal rules give the row; a flagged game also carries its weather version."""
+    market = pl.get("market", "")
+    raw = core(pl, df, home_abbr, away_abbr, opponent_df)
+    snapshot = pl.get("weather") if isinstance(pl.get("weather"), dict) else None
+    if not _nfl_weather_mode(snapshot, market):
+        return raw
+    stormy = _nfl_weather_play(raw, pl, df)
+    if raw is not None and stormy is raw:
+        return raw   # market the weather rules do not touch
+    calm = core(dict(pl, weather=None), df, home_abbr, away_abbr, opponent_df)
+    if calm is None:
+        if stormy is None:
+            return None
+        calm = dict(stormy, pick=None, tag="", betQualified=False, score=0, dispScore=0,
+                    adjustedProbability=0, valueEdge=None, weatherPlay=False,
+                    wxFactors=None, starterOut=None, wxOnly=True)
+    else:
+        calm = dict(calm)
+    calm.update({
+        "weatherStatus": snapshot.get("status"), "weatherLabel": snapshot.get("label", ""),
+        "weatherSummary": snapshot.get("summary", ""), "weatherSeverity": snapshot.get("severity", 0),
+        "weatherAlert": snapshot.get("alert_badge", ""),
+        "weatherAlertLevel": snapshot.get("alert_level", ""),
+    })
+    if stormy is None:
+        calm["wxAlt"] = {"pick": None}
+    else:
+        calm["wxAlt"] = {k: v for k, v in stormy.items()
+                         if k not in ("glog", "vsOppLog") and calm.get(k) != v}
+        calm["wxAlt"]["pick"] = stormy.get("pick")
+    return calm
+
 def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
                   opponent_df=None) -> Optional[Dict]:
-    return _nfl_weather_play(
-        _analyze_prop_core(pl, df, home_abbr, away_abbr, opponent_df), pl, df)
+    return _nfl_weather_both(_analyze_prop_core, pl, df, home_abbr, away_abbr, opponent_df)
 
 def _analyze_prop_core(pl: Dict, df, home_abbr: str, away_abbr: str,
                    opponent_df=None) -> Optional[Dict]:
@@ -5310,8 +5352,8 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
 
 def _analyze_new_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
                       opponent_df=None) -> Optional[Dict]:
-    return _new_sanitize_json(_nfl_weather_play(
-        _analyze_new_prop_raw(pl, df, home_abbr, away_abbr, opponent_df), pl, df))
+    return _new_sanitize_json(_nfl_weather_both(
+        _analyze_new_prop_raw, pl, df, home_abbr, away_abbr, opponent_df))
 
 
 # ── NFL Game Predictor helpers ─────────────────────────────────────────────────
@@ -15147,6 +15189,9 @@ body.nfl-rec-open nav{z-index:195}
   .nfl-cmd .nfl-slate{flex:1;min-width:0;padding-top:8px;padding-left:8px}
   .nfl-cmd .nfl-slate-wrap.more .nfl-arw{display:block}
 }
+.nfl-wx{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;color:#7dd3fc;font-size:.82rem;font-weight:800}
+.nfl-wx .nfl-seg button{padding:10px 18px;border:1px solid #2f2f2f}
+.nfl-wx .nfl-seg button.on{background:#7dd3fc;color:#08111c}
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
 body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"],body[data-nfl-pan="streaks"] .nfl-pan[data-pan="streaks"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
@@ -18038,6 +18083,32 @@ function _nflSlateMove(dir){
   var s=document.querySelector('.nfl-slate-wrap .nfl-slate');
   if(s)s.scrollBy({left:dir*s.clientWidth*0.8,behavior:'smooth'});
 }
+function _nflWxKey(p){return _nflGameKey(p.team,p.opponent||p.opp);}
+function _nflWxView(picks,all){
+  var W=window.__NFL_WX_VIEW__||{};
+  var out=picks.filter(function(p){return !(p.wxAlt&&W[_nflWxKey(p)]);});
+  (all||[]).forEach(function(p){
+    if(p.wxAlt&&p.wxAlt.pick&&W[_nflWxKey(p)])out.push(Object.assign({},p,p.wxAlt,{wxAlt:null}));
+  });
+  return out;
+}
+function _nflWxSet(key,on){
+  window.__NFL_WX_VIEW__=window.__NFL_WX_VIEW__||{};
+  window.__NFL_WX_VIEW__[key]=!!on;
+  _nflPaint((window._nflState||{}).paintQ||'');
+}
+function _nflWxSwitchHtml(games,sel){
+  var d=(window._nflState||{}).d||{},W=window.__NFL_WX_VIEW__||{},flag={},h='';
+  (d.all||[]).forEach(function(p){if(p.wxAlt)flag[_nflWxKey(p)]=1;});
+  games.forEach(function(g){
+    if(!flag[g.key])return;
+    var on=!!W[g.key];
+    if(!sel[g.key]&&!on){h+='<div class="nfl-wx"><span>&#9928; Bad weather at '+_esc(g.label)+'. Tap that game to switch views.</span></div>';return;}
+    var btn=function(v,label){return '<button type="button" class="'+(on===v?'on':'')+'" data-key="'+_esc(g.key)+'" onclick="_nflWxSet(this.getAttribute(&#39;data-key&#39;),'+(v?1:0)+')" aria-pressed="'+(on===v)+'">'+label+'</button>';};
+    h+='<div class="nfl-wx"><span>&#9928; '+_esc(g.label)+'</span><div class="nfl-seg">'+btn(false,'Normal')+btn(true,'Bad Weather')+'</div></div>';
+  });
+  return h;
+}
 function _nflCmdSlateHtml(games,sel,perGame,total,anySel){
   var h='<div class="nfl-slate">';
   h+='<button type="button" class="nfl-gtile all'+(anySel?'':' on')+'" onclick="_nflCatGame(&#39;&#39;)" aria-pressed="'+(!anySel)+'"><b>All Games</b></button>';
@@ -18159,6 +18230,7 @@ function _nflCatHtml(){
     h+='</div></div>';
   }
   h+='</div>';
+  h+=_nflWxSwitchHtml(games,cs.games);
   h+='<div class="nfl-cmd-mid"><div class="nfl-cmd-mkt"><div class="nfl-cmd-lbl">Market<span class="hint">pick a type, then the stat you want to bet</span></div><div class="nfl-gtabs" role="tablist">';
   groups.forEach(function(g){
     var n=0;g.cats.forEach(function(c){n+=counts[c]||0;});
@@ -20533,6 +20605,7 @@ function renderResults(d){
     return;
   }
   window._nflState={d:d, all:(d.all||[])};
+  window.__NFL_WX_VIEW__={};
   var systemBadge=document.getElementById('nflSystemBadge');
   if(systemBadge){systemBadge.textContent='SYSTEM: '+(d.system||_nflSystem());systemBadge.style.color=(d.system||_nflSystem())==='NEW'?'#67e8f9':'#fbbf24';}
   window.__NFL_PLAYS__=d.all||[];
@@ -20559,7 +20632,7 @@ function _nflPaint(q){
   var st=window._nflState||{}; var d=st.d; if(!d) return;
   q=(q||'').toLowerCase().trim();
   var expand=true;
-  var picks=(d.picks||[]);
+  var picks=_nflWxView(d.picks||[],d.all||[]);
   if(q) picks=picks.filter(function(p){return (p.name||'').toLowerCase().indexOf(q)>=0;});
   var byM={}; _MORDER.forEach(function(m){byM[m]=[];});
   picks.forEach(function(p){ var m=p.mkt||p.label; if(!byM[m]) byM[m]=[]; byM[m].push(p); });
@@ -34376,11 +34449,14 @@ function extraBadges(p,cls){
   var b=function(c,t,tip){return '<span class="'+cls+'"'+(tip?' title="'+E(tip)+'"':'')+' style="color:'+c+';border-color:'+c+'66;background:'+c+'1a">'+t+'</span>';};
   if(r)out+=b(r==='AVOID'?'#fca5a5':'#fde68a','ROLE '+r,(p.roleRiskReasons||[])[0]);
   if(p.starterOut)out+=b('#4ade80','STARTER OUT',String(p.starterOut)+' is out · new workload projects '+p.starterOutProjection);
-  if(p.weatherPlay)out+=b('#7dd3fc','WEATHER PLAY','Weather rules: '+p.pick+', projects '+p.projAvg+' (past results not used)');
+  if(p.weatherPlay)out+=b('#7dd3fc','WEATHER PLAY','Weather rules: '+p.pick+', projects '+p.projAvg+' (old over/under results do not pick the side)');
   if(p.weatherFlip)out+=b('#7dd3fc','WEATHER FLIP',p.weatherFlip+' because of the weather');
   if(p.system==='NEW')out+=b('#67e8f9','NEW');
   if(p.sparseStatus)out+=b('#fbbf24',E(p.sparseStatus));
   return out+_nflWeatherPill(p,true);
+}
+function wxWhy(p){
+  return p.weatherPlay&&p.wxFactors&&p.wxFactors.length?'<div class="nba-pc-k" style="color:#7dd3fc">Weather factors</div>'+p.wxFactors.map(function(f){return '<div style="font-size:.72rem;line-height:1.4;color:#ffffff">&bull; '+E(f)+'</div>';}).join(''):'';
 }
 function tag(k,v){return '<div class="nbc-tile"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
 function sgn(g){return g>0?'#4ade80':g<0?'#f87171':'#ffffff';}
@@ -34410,7 +34486,7 @@ window.nflCard=function(p,i){
       '<div class="nbc-meta"><b>'+E(p.team)+'</b> vs <b>'+E(p.opponent)+'</b>'+(l?'<span class="nbc-loc '+l+'">'+l.toUpperCase()+'</span>':'')+(pos(p)?'<span class="nbc-pos">'+E(pos(p))+'</span>':'')+'</div>'+
       '<div class="nbc-meta2">'+meta2+'</div></div></div>'+
     '<div class="nbc-tagrow"><span class="nbc-mkt">'+_mIcon(p.mkt)+' '+E(p.mkt)+'</span>'+fmtTag(p.tag)+extraBadges(p,'nbc-sig')+'</div>'+
-    why+
+    why+(wxWhy(p)?'<div style="border:1px solid rgba(125,211,252,.4);border-radius:8px;padding:7px 9px;margin-bottom:8px">'+wxWhy(p)+'</div>':'')+
     '<div class="nbc-hero" style="border-color:'+color+'55;background:linear-gradient(135deg,'+color+'1a,rgba(255,255,255,.015))"><div class="nbc-hero-l">'+
       '<div class="nbc-verdict" style="color:'+color+'">'+(side?side+' '+(real?E(line):'~'+E(line)):'NO CONSENSUS')+'</div>'+
       '<div class="nbc-hero-sub">'+(real?'Book line '+E(line)+' · ':'')+E(p.mkt)+'</div></div><div class="nbc-hero-r">'+px+'</div></div>'+
@@ -34463,6 +34539,7 @@ window.openNflLadder=function(key){
   var body='<div class="nba-pc-play" style="border-color:'+color+'55;background:linear-gradient(135deg,'+color+'1c,rgba(255,255,255,.02))"><div><div class="nba-pc-k">The play</div>'+
     '<div style="color:'+color+';font-size:1.45rem;font-weight:900;line-height:1.15">'+(side?side+' '+E(p.dispLine):'NO CONSENSUS')+'</div><div class="nba-pc-sub">'+playSub+'</div></div>'+
     (edge==null?'':'<div class="nba-pc-edge '+(edge>=0?'up':'down')+'"><b>'+(edge>=0?'+':'')+edge.toFixed(1)+'%</b><span>EDGE</span></div>')+'</div>';
+  if(wxWhy(p))body+='<div class="nba-pc-sec">'+wxWhy(p)+'</div>';
   if(pr!=null){
     body+='<div class="nba-pc-sec"><div style="display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">APP HIT RATE '+side+' '+pr.toFixed(1)+'%</span><span style="color:#ffffff">'+(implied==null?'':'BOOK IMPLIED '+implied.toFixed(1)+'%')+'</span></div>'+
       '<div class="nba-pc-bar"><i style="width:'+pr.toFixed(1)+'%"></i>'+(implied==null?'':'<em style="left:calc('+implied.toFixed(1)+'% - 1px)"></em>')+'</div>'+
