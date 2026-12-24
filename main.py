@@ -34916,3 +34916,43 @@ window.__nflExplain=explain;
 </script>
 """
 HTML = (lambda h, i: h[:i] + NFL_TIPS_HTML + h[i:])(HTML, HTML.rindex("</body>"))
+
+# Edge Coach black and gold look
+NFL_COACH_GOLD_CSS = """<style>
+#nflCoachCard{background:linear-gradient(180deg,#15120a,#0b0b0b 220px)!important;border:1px solid rgba(245,158,11,.55)!important;box-shadow:none!important}
+#nflCoachCard *{border-color:rgba(245,158,11,.28)}
+#nflCoachCard h1,#nflCoachCard h2,#nflCoachCard h3{color:#f59e0b!important}
+#nflCoachCard .ncx-tabs{background:#0d0d0d!important;border:1px solid rgba(245,158,11,.3)!important}
+#nflCoachCard .ncx-tab{background:transparent!important;border-color:transparent!important;color:#fff!important}
+#nflCoachCard .ncx-tab.active{background:#f59e0b!important;color:#111!important}
+#nflCoachCard .ncx-tab.active *{color:#111!important}
+#nflCoachCard .ncx-tab span{background:#2a2210!important;color:#fbbf24!important}
+#nflCoachCard .ncx-prow{background:#121212!important;border:1px solid rgba(245,158,11,.3)!important;border-left:3px solid #f59e0b!important}
+#nflCoachCard .ncx-pbtn{background:#1b1b1b!important;border:1px solid rgba(245,158,11,.4)!important;color:#fff!important}
+#nflCoachCard .ncx-pbtn.ov{color:#86efac!important}
+#nflCoachCard .ncx-pbtn.un{color:#fca5a5!important}
+#nflCoachCard .ncx-bar,#nflCoachCard .ncx-ask,#nflCoachCard .ncx-inputrow{background:#0d0d0d!important;border:1px solid rgba(245,158,11,.3)!important}
+#nflCoachCard .ncx-seg,#nflCoachCard .ncx-pop>summary,#nflCoachCard input[type=text],#nflCoachCard #nflCoachInput{background:#141414!important;border-color:rgba(245,158,11,.4)!important}
+#nflCoachCard .ncx-pop>summary:after{color:#f59e0b!important}
+#nflCoachCard .ncx-gen,#nflCoachCard .ncx-parlay,#nflCoachCard #nflCoachInput~button,#nflCoachCard .ncx-go{background:linear-gradient(135deg,#fbbf24,#d97706)!important;color:#111!important;border-color:#f59e0b!important}
+#nflCoachCard .ncx-gen *,#nflCoachCard .ncx-parlay *{color:#111!important}
+#nflCoachCard .ncx-ico,#nflCoachCard .ncx-badge,#nflCoachCard .ncx-head>div:first-child{background:#1b160a!important;border:1px solid rgba(245,158,11,.5)!important}
+#nflCoachCard .nfl-coach-question,#nflCoachCard .ncx-wx{background:#17130a!important;border:1px solid rgba(245,158,11,.45)!important;border-left:5px solid #f59e0b!important}
+#nflCoachCard .ncx-wx button.on{background:#f59e0b!important;color:#111!important;border-color:#f59e0b!important}
+#nflCoachCard .ncx-wx-seg{background:#0d0d0d!important}
+#nflCoachCard .ncx-kicker{color:#fbbf24!important}
+#nflCoachCard .ncx-rec-btn{background:#141414!important;border:1px solid rgba(245,158,11,.55)!important;color:#fbbf24!important}
+#nflCoachCard .ncx-prow{border-left:1px solid rgba(245,158,11,.3)!important}
+#nflCoachCard .ncx-prow:before{background:#f59e0b!important}
+#nflCoachCard .ncx-tab.active span{background:#141414!important;color:#fbbf24!important}
+#nflCoachCard .nfl-coach-play{background:#121212!important;border:1px solid rgba(245,158,11,.4)!important;border-left:4px solid #f59e0b!important}
+#nflCoachCard .nfl-coach-play>summary:after{color:#f59e0b!important}
+#nflCoachCard .nfl-coach-stat,#nflCoachCard .nfl-coach-game{background:#17130a!important;border:1px solid rgba(245,158,11,.3)!important}
+#nflCoachCard .nfl-coach-game.hit{border-color:rgba(74,222,128,.45)!important}
+#nflCoachCard .nfl-coach-game.miss{border-color:rgba(248,113,113,.45)!important}
+#nflCoachCard .nfl-coach-pos{color:#fbbf24!important;border:1px solid rgba(245,158,11,.4)!important;background:rgba(245,158,11,.12)!important}
+#nflCoachCard .nfl-coach-answer{border-top-color:rgba(245,158,11,.3)!important}
+#nflCoachCard .ncx-pop-panel{background:#101010!important;border:1px solid rgba(245,158,11,.45)!important}
+</style>
+"""
+HTML = (lambda h, i: h[:i] + NFL_COACH_GOLD_CSS + h[i:])(HTML, HTML.rindex("</body>"))
