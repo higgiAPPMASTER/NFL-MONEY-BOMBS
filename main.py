@@ -18308,7 +18308,7 @@ function _nflCatHtml(){
   setTimeout(_nflSlateSync,0);
   h+='</div>';
   if(!isMove){
-    h+='<div class="nfl-cmd-side"><div class="nfl-cmd-lbl">Side<span class="hint">bet Over or Under the line</span></div><div class="nfl-seg">';
+    h+='<div class="nfl-cmd-side"><div class="nfl-cmd-lbl">Side<span class="hint">show just Overs or just Unders</span></div><div class="nfl-seg">';
     [['ALL','Both',''],['OVER','&#11014; Over','ov'],['UNDER','&#11015; Under','un']].forEach(function(o){
       h+='<button type="button" class="'+o[2]+(cs.side===o[0]?' on':'')+'" onclick="_nflCatSide(&#39;'+o[0]+'&#39;)" aria-pressed="'+(cs.side===o[0])+'">'+o[1]+'</button>';
     });
