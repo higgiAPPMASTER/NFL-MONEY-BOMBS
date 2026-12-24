@@ -18343,6 +18343,14 @@ function _nflCatHtml(){
     });
     h+='</div></div>';
   }
+  var found=null;
+  if(q){
+    found=sideF(notDone(picks)).slice().sort(function(a,b){
+      return String(a.name||'').localeCompare(String(b.name||''))
+        ||_MORDER.indexOf(a.mkt||a.label)-_MORDER.indexOf(b.mkt||b.label);
+    });
+    boardCount=found.length;unit='play';
+  }
   var chips='';
   selKeys.forEach(function(k){
     var g=gameBy[k];
@@ -18362,6 +18370,11 @@ function _nflCatHtml(){
       +'<div class="hd"><b>Choose games</b><button type="button" onclick="_nflCatGame(&#39;&#39;)">All games</button></div>'
       +_nflCmdSlateHtml(games,cs.games,perGame,slateTotal,selKeys.length>0)
       +'<button type="button" class="nfl-sheet-go" onclick="_nflCmdSheet(0)">Show '+boardCount+' '+unit+(boardCount!==1?'s':'')+'</button></div></div>';
+  }
+  if(found){
+    h+='<div class="nfl-cat-hdr"><div class="nfl-cat-title">&#128269; All plays for &ldquo;'+_esc(q)+'&rdquo;</div><span class="nfl-cat-pill">'+found.length+' play'+(found.length!==1?'s':'')+'</span></div>';
+    h+=found.length?nflCardGrid(found,1):'<div class="no-picks" style="padding:24px">No plays for that name on this board.</div>';
+    return h;
   }
   var gameNote=selKeys.length?' &middot; '+selKeys.length+' game'+(selKeys.length!==1?'s':''):'';
   if(isMove){
