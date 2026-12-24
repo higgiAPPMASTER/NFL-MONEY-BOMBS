@@ -17637,6 +17637,10 @@ function _nflCmdGames(){
     var a=String(g.away_abbr||g.away_team||'').toUpperCase(),h=String(g.home_abbr||g.home_team||'').toUpperCase();
     var k=_nflGameKey(a,h);if(a&&h&&g.start&&!starts[k])starts[k]=g.start;
   });
+  // the games list can arrive without a kickoff time; the plays carry it
+  (window.__NFL_PLAYS__||[]).forEach(function(p){
+    var k=p&&p.game_start&&_nflGameKey(p.team,p.opponent||p.opp);if(k&&!starts[k])starts[k]=p.game_start;
+  });
   return _nflLoadedGames().map(function(g){
     var parts=g.label.split(/ @ | vs /),t=Date.parse(starts[g.key]||'');
     return {key:g.key,label:g.label,away:parts[0]||g.label,home:parts[1]||'',t:isFinite(t)?t:null};
