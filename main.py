@@ -15192,6 +15192,9 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-wx{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;color:#7dd3fc;font-size:.82rem;font-weight:800}
 .nfl-wx .nfl-seg button{padding:10px 18px;border:1px solid #2f2f2f}
 .nfl-wx .nfl-seg button.on{background:#7dd3fc;color:#08111c}
+.nfl-gtile.bad{border-color:#ef4444;background:rgba(239,68,68,.28)}
+.nfl-gtile.bad.on{border-color:#ef4444;background:rgba(239,68,68,.45);box-shadow:0 0 0 2px #f59e0b}
+.nfl-gtile .wxi{display:block;font-size:1.05rem;line-height:1.2;margin-top:3px}
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
 body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"],body[data-nfl-pan="streaks"] .nfl-pan[data-pan="streaks"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
@@ -18003,7 +18006,9 @@ function _nflCatGame(key){
   else if(sel[key])delete sel[key];
   else sel[key]=true;
   cs.restored=false;_nflCmdSave();
-  _nflCatRefresh();
+  var W=window.__NFL_WX_VIEW__||{},dropped=false;
+  Object.keys(W).forEach(function(k){if(W[k]&&!cs.games[k]){delete W[k];dropped=true;}});
+  if(dropped)_nflPaint((window._nflState||{}).paintQ||'');else _nflCatRefresh();
 }
 function _nflCatPick(cat){
   var cs=window.__NFL_CAT__;cs.cat=cat;
@@ -18040,7 +18045,9 @@ function _nflCmdClearSearch(){var el=document.getElementById('nflSearch');if(el)
 function _nflCmdReset(){
   var cs=window.__NFL_CAT__;cs.games={};cs.side='ALL';cs.pos={};cs.restored=false;_nflCmdSave();
   var el=document.getElementById('nflSearch');
-  if(el&&el.value){el.value='';_nflPaint('');}else _nflCatRefresh();
+  var wx=window.__NFL_WX_VIEW__||{},was=Object.keys(wx).some(function(k){return wx[k];});
+  window.__NFL_WX_VIEW__={};
+  if(el&&el.value){el.value='';_nflPaint('');}else if(was)_nflPaint('');else _nflCatRefresh();
 }
 function _nflCatRefresh(){var el=document.getElementById('nflCatWrap');if(el)el.innerHTML=_nflCatHtml();}
 function _nflCmdGames(){
@@ -18066,11 +18073,24 @@ function _nflCmdTime(t,days){
 function _nflCmdLogo(abbr){
   return '<img src="https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(abbr)+'.png" alt="" loading="lazy" onerror="this.style.visibility=&#39;hidden&#39;">';
 }
+function _nflTileWx(key){
+  var d=(window._nflState||{}).d||{},badge='',bad=false;
+  (d.all||[]).some(function(p){if(p.wxAlt&&_nflWxKey(p)===key){badge=p.weatherAlert||'';bad=true;return true;}return false;});
+  if(!bad)(d.games||[]).forEach(function(g){
+    if(_nflGameKey(String(g.away_abbr||g.away_team||'').toUpperCase(),String(g.home_abbr||g.home_team||'').toUpperCase())!==key)return;
+    var info=_nflWeatherAlertInfo(g.weather);if(info)badge=info.badge;
+  });
+  var icon=(badge.indexOf('SNOW')>=0?'&#10052;&#65039;':'')+(badge.indexOf('RAIN')>=0?'&#127783;&#65039;':'')
+    +(badge.indexOf('WIND')>=0?'&#128168;':'')+(badge.indexOf('FREEZING')>=0&&badge.indexOf('SNOW')<0?'&#129398;':'');
+  if(bad&&!icon)icon='&#9928;&#65039;';
+  return {bad:bad,icon:icon,badge:badge};
+}
 function _nflCmdTile(g,on,n,days){
-  return '<button type="button" class="nfl-gtile'+(on?' on':'')+(n?'':' zero')+'" data-key="'+_esc(g.key)+'" onclick="_nflCatGame(this.getAttribute(&#39;data-key&#39;))" aria-pressed="'+on+'" title="'+_esc(g.label)+'">'
+  var wx=_nflTileWx(g.key);
+  return '<button type="button" class="nfl-gtile'+(on?' on':'')+(n?'':' zero')+(wx.bad?' bad':'')+'" data-key="'+_esc(g.key)+'" onclick="_nflCatGame(this.getAttribute(&#39;data-key&#39;))" aria-pressed="'+on+'" title="'+_esc(g.label)+(wx.badge?' · '+_esc(wx.badge):'')+'">'
     +(on?'<span class="chk">&#10003;</span>':'')
     +'<span class="tms"><span class="tm">'+_nflCmdLogo(g.away)+'<b>'+_esc(g.away)+'</b></span><span class="tm">'+_nflCmdLogo(g.home)+'<b>'+_esc(g.home)+'</b></span></span>'
-    +'<span class="when">'+_nflCmdTime(g.t,days)+'</span>'
+    +'<span class="when">'+_nflCmdTime(g.t,days)+(wx.icon?'<span class="wxi">'+wx.icon+'</span>':'')+'</span>'
     +'<span class="cnt" hidden>'+n+'</span></button>';
 }
 function _nflSlateSync(){
@@ -18101,11 +18121,10 @@ function _nflWxSwitchHtml(games,sel){
   var d=(window._nflState||{}).d||{},W=window.__NFL_WX_VIEW__||{},flag={},h='';
   (d.all||[]).forEach(function(p){if(p.wxAlt)flag[_nflWxKey(p)]=1;});
   games.forEach(function(g){
-    if(!flag[g.key])return;
+    if(!flag[g.key]||!sel[g.key])return;
     var on=!!W[g.key];
-    if(!sel[g.key]&&!on){h+='<div class="nfl-wx"><span>&#9928; Bad weather at '+_esc(g.label)+'. Tap that game to switch views.</span></div>';return;}
     var btn=function(v,label){return '<button type="button" class="'+(on===v?'on':'')+'" data-key="'+_esc(g.key)+'" onclick="_nflWxSet(this.getAttribute(&#39;data-key&#39;),'+(v?1:0)+')" aria-pressed="'+(on===v)+'">'+label+'</button>';};
-    h+='<div class="nfl-wx"><span>&#9928; '+_esc(g.label)+'</span><div class="nfl-seg">'+btn(false,'Normal')+btn(true,'Bad Weather')+'</div></div>';
+    h+='<div class="nfl-wx"><span>'+_nflTileWx(g.key).icon+' '+_esc(g.label)+'</span><div class="nfl-seg">'+btn(false,'Normal')+btn(true,'Bad Weather')+'</div></div>';
   });
   return h;
 }
@@ -18215,7 +18234,7 @@ function _nflCatHtml(){
   var unit=cs.cat==='all'?'player':'play';
   var grp=_nflCmdGroupOf(cs.cat),groups=_nflCmdGroups();
   // ── Command bar ──
-  var h=_nflWeatherBannerHtml()+'<div class="nfl-cmd">';
+  var h='<div class="nfl-cmd">';
   h+='<div class="nfl-cmd-top"><div class="nfl-cmd-games">';
   h+='<div class="nfl-cmd-lbl nfl-cmd-games-lbl">Games<span class="hint">tap a game to see only its plays</span></div>';
   h+='<button type="button" class="nfl-gbtn" onclick="_nflCmdSheet(1)">&#127944; <b>'+(selKeys.length?selKeys.length+' game'+(selKeys.length!==1?'s':''):'All games')+'</b><span>Change &#9662;</span></button>';
