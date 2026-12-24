@@ -34745,3 +34745,127 @@ sweep(document.body);
 </script>
 """
 HTML = (lambda h, i: h[:i] + _MPA_NBACARD_UI + h[i:])(HTML, HTML.rindex("</body>"))
+
+# Hover descriptions on buttons (same as the NBA app).
+NFL_TIPS_HTML = r"""
+<style>#nflTip{position:fixed;z-index:2147483000;max-width:330px;background:#f8fafc;color:#0f172a;border:2px solid #f59e0b;border-radius:10px;padding:10px 12px;font:600 13px/1.45 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45);pointer-events:none;display:none;text-align:left}
+#nflTip b{display:block;margin-bottom:3px;font-size:13.5px}</style>
+<script>
+(function(){
+'use strict';
+if(!window.matchMedia||!window.matchMedia("(hover: hover)").matches)return;
+var F={"openRoi30": "See how the categories rank by results. Use the buttons inside to change the view.", "openSlateSplits": "Compare how categories have done on busy nights and quiet nights.", "openT3Roi": "Today's tickets ranked for return, from singles to 5 legs.", "openT3Win": "Today's tickets ranked for winning most often, from singles to 5 legs.", "openOnly1": "Today's tickets from the single top category, from 1 to 5 legs.", "openBankProtocol": "Tonight's suggested bets and stakes based on your bankroll.", "openNewBankTest": "A test betting plan with its own tickets and record.", "openDowBank": "Today's weekday tickets with stakes from your bank.", "openDowSingles": "Today's weekday single bets.", "openTopPicksParlays": "Today's single bets and the parlays built from them.", "openDailyMasterPlan": "Today's set 2, 3 and 4-leg tickets, with their own record.", "openSportsbookGaps": "Find which sportsbook has the better line for a player.", "openConsensus": "Plays that show up across several categories.", "getPicks": "Shows the saved picks for the chosen date.", "runPicks": "Builds new picks for the chosen date.", "buildParlay": "Builds a parlay from your choices.", "generateParlay": "Makes another parlay from the same choices.", "r30Load": "Refreshes this screen or updates its results.", "t3GetResults": "Updates results for finished games. Picks stay the same.", "eaGetResults": "Updates results for finished games. Picks stay the same.", "bpGetResults": "Updates results for finished games. Picks stay the same.", "dwGetResults": "Updates results for finished games. Picks stay the same.", "dsGetResults": "Updates results for finished games. Picks stay the same.", "tppGetResults": "Updates results for finished games. Picks stay the same.", "nbtpGetResults": "Updates results for finished games. Picks stay the same.", "dmpGetResults": "Updates results for finished games. Picks stay the same.", "slgGetResults": "Updates results for finished games. Picks stay the same.", "bpRefresh": "Reloads this screen.", "dwRefresh": "Reloads this screen.", "dsRefresh": "Reloads this screen.", "nbtpRefresh": "Reloads this screen.", "dmpRefresh": "Reloads this screen.", "slgRefresh": "Reloads this screen.", "cpLoad": "Reloads this screen.", "closeT3Roi": "Closes this window.", "closeEA": "Closes this window.", "closeBankProtocol": "Closes this window.", "closeRoi30": "Closes this window.", "closeRoiCat": "Closes this window.", "closeConsensus": "Closes this window.", "closeCpWhy": "Closes this window.", "closeDowBank": "Closes this window.", "closeDowSingles": "Closes this window.", "closeTopPicksParlays": "Closes this window.", "closeNewBankTest": "Closes this window.", "closeDailyMasterPlan": "Closes this window.", "closeSportsbookGaps": "Closes this window.", "_nflNavToggle": "Opens the menu of boards, tools and records.", "runBothSystems": "Builds picks for both the OLD and NEW systems.", "askNflLivePlays": "Looks for plays in games happening now.", "openNflCoachTrack": "Results of past Edge Coach lists.", "showNflPerfectParlayBuilder": "Build a parlay: choose categories, number of legs and side.", "buildNflPerfectParlay": "Builds your parlay from the choices above.", "generateNewNflPerfectParlay": "Makes a different parlay from the same choices.", "changeNflPerfectParlayLeg": "Swaps this leg for another player.", "_replaceNflParlayLeg": "Swaps this leg for another player.", "generateNflCoachCategories": "A separate Top 10 for each market you ticked, using your sides, Rookie and games.", "askNflCoach": "Answers the question typed in the box.", "openNflGameSim": "See simulated winner, spread and total results for each game.", "runNflGameSim": "Runs the simulations for today's games.", "openNflSimRecord": "Results of past Simulator calls.", "openNflGamePicksRecord": "Results of past 80-100% game plays.", "openNflLadder": "This player's recent games.", "_nflSaveBet": "Saves this bet to My Bets.", "_nflCardBet": "Opens the form to log this exact bet.", "downloadNflMyBetsCSV": "Downloads your bets as a spreadsheet file.", "_nflDeleteBet": "Removes this bet.", "_nflGpSaveBet": "Saves this bet to My Bets.", "openNflGpRecord": "Results of past Game Predictor calls.", "openNflHcTrack": "Results of past Hot and Cold plays.", "openNflPfTrack": "Results of past Position Funnel plays.", "openNflStTrack": "Results of past Streak plays.", "openNflLivePlaysRecord": "Results of past Live Plays.", "openNflTdHeatTrack": "Results of past TD Heat Check plays.", "openNflAltOverTrack": "Results of past Best Alt Over plays.", "openNflParlay": "Builds parlays from the categories you choose.", "openNflRoleRisk": "Flags players whose role may be at risk before kickoff.", "openNflTeamRanks": "How every team ranks on offense and defense.", "openNflMyBets": "Your own logged bets, with results and profit.", "_nflNavTrack": "Results of past Top 10 picks.", "_nflNavOverflow": "Results of past Overflow plays.", "_nflNavRoiFocus": "Results of past ROI Focus plays.", "_nflNavFunnels": "Results of past Matchup Funnel plays.", "_nflNavFunnelPicks": "Plays based on this week's matchups.", "_nflNavHotCold": "Players on hot and cold runs.", "_nflNavHistorical": "Replays of past games, separate from the official record.", "_nflCmdReset": "Puts the game, side and market filters back to normal.", "_nflCmdClearSearch": "Clears the player search.", "_nflCmdSheet": "Choose which games to show.", "_nflSlateMove": "Scrolls to more games.", "setNflPerfectParlayCategories": "Ticks or clears every category.", "_nflGameSetAll": "Picks or clears every game.", "_nflParlaySetAll": "Ticks or clears every category.", "_nflCoachSetMarkets": "Ticks or clears every market.", "_nflCoachSetSides": "Ticks or clears both sides."};
+var METHOD={"top": "Shows tickets using the Top Picks method.", "top2": "Shows tickets using the second Top Picks method.", "mix": "Shows tickets using the mixed method.", "full": "Shows tickets using the full list method.", "win": "Shows tickets focused on winning more often.", "win2": "Shows the second win-focused set of tickets.", "winmix": "Shows the mixed win-focused set of tickets.", "winfull": "Shows the full list win-focused set of tickets.", "only1": "Shows tickets from the single top category.", "only1_2": "Shows the second set from the single top category."};
+var DMP={"1": "Shows the first set of tickets.", "2": "Shows the second set of tickets."};
+var TAB={"today": "Today's plays or tickets for this tool.", "record": "Past plays or tickets and their results. These are not today's picks.", "gaps": "Today's biggest line differences between sportsbooks.", "gaprec": "Results of past Biggest Line Gaps plays."};
+var TOOL={"fade": "Unders that go against popular Overs.", "stacks": "2-leg parlays using two teammates.", "rest_alt": "Plays based on rest and altitude."};
+function side(s){return s==="OVER"?" Overs only.":s==="UNDER"?" Unders only.":"";}
+function rowText(el,o){
+  var row=el.closest(".ncx-prow"),b=null,s=null;
+  if(row){b=row.querySelector("b");s=row.querySelector("small");}
+  else if(el.getAttribute("data-label")){b=el.querySelector("b");s=el.querySelector("small");}
+  if(!b)return "";
+  var d=b.textContent.trim()+(s?": "+s.textContent.trim():"");
+  if(!/[.!?]$/.test(d))d+=".";
+  var t=(el.textContent||"").trim();
+  if(row&&/^(All|Overs?|Unders?|Alt Over|Hot|Cold)$/i.test(t))d+=/^Over/i.test(t)||t==="Alt Over"?" Overs only.":/^Under/i.test(t)?" Unders only.":"";
+  return d;
+}
+function explain(el){
+  var o=el.getAttribute("onclick")||"",t=(el.textContent||"").replace(/\s+/g," ").trim(),m;
+  o=o.replace(/^event\.stopPropagation\(\);/,"");
+  if(/toggleLock/.test(o))return "Locks or unlocks your bank amount.";
+  if(/clearWhatIf/.test(o))return "Removes the what-if bank amount.";
+  if(/toggleSweetSpot/.test(o))return "Shows only plays priced from -150 to +120. Click again to turn off.";
+  if(/BetForm\(/.test(o))return "Opens the form to log this bet.";
+  if(/openCpWhy/.test(o))return "Shows why this play made the list.";
+  if(/cpScopeAll/.test(o))return "Counts every saved day.";
+  if(/Retry$/.test(t))return "Tries loading again.";
+  if(/loadNhlHistoricalAnalysis/.test(o))return "Reloads the past-game results.";
+  if(/close\w*Ladder/.test(o))return "Closes this window.";
+  if(/openNflGamePicksRecord\(this/.test(o))return "Results and return for past 80-100% game plays.";
+
+  var PAN={gp:"See the predicted winner, spread and total for each game.",td:"The app's picks to score a touchdown.",roi:"Plays chosen for value.",locks:"The app's 80-100% Locks plays.",pf:"Plays based on how defenses handle each position.",streaks:"Players with strong streaks against this opponent."};
+  var FORM={HOT:"Overs on players who are running hot.",DHOT:"Hot players with an extra matchup check.",COLD:"Unders on players who are running cold.",DOUBLE:"Cold players with an extra matchup check."};
+  if((m=o.match(/_nflPanOpen\('(\w+)'\)/)))return PAN[m[1]]||"";
+  o=o.replace(/^_nflNavGo\(function\(\)\{/,"").replace(/^_nflNavGo\((\w+)\)$/,"$1()");
+  if((m=o.match(/askNflHotColdCoach\('(\w+)'(?:,'([^']+)')?/)))return (FORM[m[1]]||"")+(m[2]?" Market: "+m[2].replace(/^(QB|RB|WR|TE) /,"$1 ")+".":" All markets.");
+  if(/askNfl\w*Coach\w*\(/.test(o)&&!/askNflCoach\(\)/.test(o)){
+    var d=rowText(el,o);if(d)return d;
+    var q=(o.match(/Coach(?:Preset)?\('(Show[^']+)'/)||[])[1];
+    return q?q+".":"Shows this Edge Coach list.";
+  }
+  if((m=o.match(/_ncxTab\('(\w+)'\)/)))return {top:"The main Edge Coach lists.",specials:"Special lists for this week's situations.",pos:"Pick a position to see its lists.",hc:"Players on hot or cold runs."}[m[1]]||"";
+  if((m=o.match(/_ncxHcPos\('(\w+)'\)/)))return "Hot and Cold lists for "+t.replace(/\s*\d+$/,"").replace(/^\S+\s/,"")+".";
+  if(/_nflCoachOnlyMarket/.test(o))return "Shows only "+t+".";
+  if(/_nflCoachSetMarketFamily/.test(o))return "Ticks the "+t.toLowerCase()+" markets.";
+  if(/_nflCatGame\(''\)/.test(o))return "Shows plays from every game.";
+  if(/_nflCatGame\(/.test(o))return "Shows only this game's plays. Click again to undo.";
+  if(/_nflWxSet/.test(o))return /Bad/.test(t)?"Shows this game's picks adjusted for the bad weather. View only.":"Shows the normal picks for this game.";
+  if(/_nflCatSide/.test(o))return /Over/.test(t)?"Shows only Overs.":/Under/.test(t)?"Shows only Unders.":"Shows both Overs and Unders.";
+  if(/_nflCmdGroup\(/.test(o))return "Shows the "+(el.getAttribute("title")||el.getAttribute("data-t")||t.replace(/\s*\d+$/,""))+" markets.";
+  if(/_nflCatPick/.test(o))return "Shows the "+t.replace(/\s*\d+$/,"")+" plays.";
+  if(/_nflCmdPos|setNflTdPosition/.test(o))return /^ALL/.test(t)?"Shows every position.":"Shows only this position.";
+  if(/_nfl(Hc|St|Pf)Set\(|renderNfl|_nflTeamRanksSetMode|_nflParlaySetOddsMode/.test(o))return "Changes the list to "+t+".";
+  if(/_nflGameTeamJump/.test(o))return "Jumps to this play.";
+  if(/openNflPerfectParlayDetail/.test(o))return "Opens this player's details.";
+  if(/_nflGsimToggle/.test(o))return "Shows or hides the full simulation report.";
+
+  if(el.hasAttribute("data-r30-sort"))return el.getAttribute("data-r30-sort")==="win"?"Sorts the categories by win %.":"Sorts the categories by ROI.";
+  if(el.id==="nbtpModeTop"||el.id==="nbtpModeTop2"||el.id==="nbtpModeMix")return METHOD[el.id==="nbtpModeTop"?"top":el.id==="nbtpModeTop2"?"top2":"mix"];
+  if((m=o.match(/openEdgeAngle\('(\w+)'/)))return /'record'/.test(o)?"Results of past "+(m[1]==="stacks"?"Correlated Stacks":"Fade the Public")+" plays.":(TOOL[m[1]]||"");
+  if((m=o.match(/(t3Mode|bpMode|dwMode|dsMode|tppMode|nbtpMode|r30Method)\('(\w+)'\)/)))return (METHOD[m[2]]||"")+(m[1]==="r30Method"?"":" Each saved list has its own record.");
+  if((m=o.match(/dmpSetMode\('(\d)'\)/)))return DMP[m[1]]||"";
+  if((m=o.match(/(t3Show|eaTab|bpTab|cpTab|dwTab|dsTab|tppShow|nbtpTab|dmpSetTab|slgTab)\('(\w+)'\)/))){
+    if(m[1]==="slgTab")return m[2]==="today"?"Today's Line Gap tickets. These are today's picks.":TAB[m[2]]||"";
+    return TAB[m[2]]||"";
+  }
+  if((m=o.match(/slgScope\('(\w+)'\)/)))return m[1]==="dow"?"Shows the view for today's weekday.":"Shows the all-time view.";
+  if((m=o.match(/slgSort\('(\w+)'\)/)))return m[1]==="roi"?"Ranks by ROI.":"Ranks by win %.";
+  if((m=o.match(/slgSize\((\d)\)/)))return m[1]==="0"?"Shows every ticket size.":"Shows only "+(m[1]==="1"?"singles.":m[1]+"-leg tickets.");
+  if((m=o.match(/r30View\('(\w+)'\)/)))return {rank:"Categories ranked across all nights.",splits:"Compares busy nights with quiet nights.",books:"See the plays at one sportsbook of your choice."}[m[1]]||"";
+  if((m=o.match(/r30Size\((\d)\)/)))return m[1]==="1"?"Shows how categories do bet one play at a time.":"Shows how categories do as "+m[1]+"-leg parlays.";
+  if((m=o.match(/cpMode\('(\w+)'\)/)))return m[1]==="singles"?"Shows single bets.":"Shows 2-leg parlays.";
+  if(/window\.scrollTo/.test(o))return t==="\u2191"?"Jumps to the top.":"Jumps to the bottom.";
+  if(/SetTab\('(\w+)'\)/.test(o))return "Changes how the record is grouped: "+t+".";
+  if(/GetResults|RecLoad|Grade|load\w*(Track|Record|Report)\w*\(/.test(o)||/Get Results|Grade/.test(t))return "Updates results for finished games. Picks stay the same.";
+  if(/Close|_closeModal|\.remove\(\)|\.style\.display=.none/.test(o)||/Close$/.test(t))return "Closes this window.";
+  if(/SliderStep/.test(o))return "Scrolls the cards.";
+
+  if((m=o.match(/^\s*(?:if\()?([A-Za-z_]\w*)\(/))){
+    if(m[1]==="runPicks"&&/true/.test(o))return "Rebuilds the picks from scratch with fresh stats and lines.";
+    return F[m[1]]||"";
+  }
+  return "";
+}
+var box,timer,cur;
+function hide(){clearTimeout(timer);cur=null;if(box)box.style.display="none";}
+function show(el,text){
+  if(!box){box=document.createElement("div");box.id="nflTip";box.setAttribute("role","tooltip");document.body.appendChild(box);}
+  if(!el.isConnected)return;
+  if(el.title)el.removeAttribute("title");
+  box.textContent="";
+  var h=document.createElement("b");h.textContent=(el.textContent||"").replace(/\s+/g," ").replace(/\u25BC/,"").trim().slice(0,60);
+  box.appendChild(h);box.appendChild(document.createTextNode(text));
+  box.style.display="block";
+  var r=el.getBoundingClientRect(),w=box.offsetWidth,ht=box.offsetHeight;
+  var x=Math.max(8,Math.min(r.left+r.width/2-w/2,window.innerWidth-w-8)),y=r.bottom+8;
+  if(y+ht>window.innerHeight-8)y=Math.max(8,r.top-ht-8);
+  box.style.left=x+"px";box.style.top=y+"px";
+}
+document.addEventListener("mouseover",function(e){
+  var el=e.target&&e.target.closest?e.target.closest("button,[role=tab],[role=menuitem],summary.ncx-tip"):null;
+  if(el===cur)return;
+  hide();
+  if(!el)return;
+  var text=explain(el);
+  if(!text)return;
+  cur=el;timer=setTimeout(function(){show(el,text);},300);
+});
+document.addEventListener("click",hide,true);
+window.addEventListener("scroll",hide,true);
+window.__nflExplain=explain;
+})();
+</script>
+"""
+HTML = (lambda h, i: h[:i] + NFL_TIPS_HTML + h[i:])(HTML, HTML.rindex("</body>"))
