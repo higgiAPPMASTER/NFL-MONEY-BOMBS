@@ -4121,7 +4121,9 @@ def _nfl_starter_out(pl, df, team, position, name, market):
             return None
         avg = lambda games, col, n=8: (float(games[col].head(n).fillna(0).mean())
                                        if col in games.columns and len(games) else 0.0)
-        regular = {k: v for k, v in players.items() if len(v[1]) >= 2} or players
+        regular = {k: v for k, v in players.items() if len(v[1]) >= 2 and k in roster}
+        if not regular:
+            return None
         starter_key = max(regular, key=lambda k: avg(regular[k][1], volume))
         starter_name, starter = players[starter_key]
         listed = roster.get(starter_key)
@@ -4191,7 +4193,157 @@ def _nfl_starter_out(pl, df, team, position, name, market):
         print(f"[NFL starter-out] {name}: {exc}")
         return None
 
+# ── Bad-weather games: their own rules (no old history or last-10 results). ──
+# RB rushing = Overs only (lead back gets the bulk). Passing/receiving = Unders only.
+_NFL_WX_AIR = {"player_pass_yds": .82, "player_pass_tds": .85, "player_pass_completions": .85,
+               "player_pass_attempts": .88, "player_pass_longest_completion": .80,
+               "player_pass_rush_yds": .82, "player_reception_yds": .80,
+               "player_receptions": .85, "player_reception_longest": .80}
+_NFL_WX_RUSH = {"player_rush_yds", "player_rush_attempts", "player_rush_longest",
+                "player_rush_reception_yds"}
+_NFL_WX_RUSH_BOOST = 1.15   # extra carries in heavy rain / wind
+_NFL_WX_LEAD_SHARE = 0.70   # lead back's share of his team's RB carries
+
+def _nfl_weather_mode(snapshot, market):
+    """True when this game carries a bad-weather warning and the market follows weather rules."""
+    if not snapshot or snapshot.get("status") != "OK" or snapshot.get("protected"):
+        return False
+    if market not in _NFL_WX_AIR and market not in _NFL_WX_RUSH:
+        return False
+    tags = set(snapshot.get("alert_tags") or [])
+    return "HIGH WIND" in tags or bool(
+        snapshot.get("alert_level") == "high" and tags & {"RAIN", "SNOW"})
+
+def _nfl_weather_projection(pl, df, team, position, market):
+    """Today's projection from current-season workload and the weather only."""
+    name = pl.get("name", "")
+    season = df.attrs.get("nfl_target_season") or df["season"].max()
+    rows = df[(df["recent_team"].astype(str).str.upper() == str(team).upper())
+              & (df["season"] == season)]
+    me = _nfl_player_identity_key(name)
+    mine = _nfl_player_history(df, name)
+    mine = mine[mine["season"] == season].sort_values("week", ascending=False)
+    if mine.empty:
+        return None
+
+    def avg(frame, col, n=8):
+        if col not in frame.columns or not len(frame):
+            return 0.0
+        return float(frame[col].head(n).fillna(0).mean())
+
+    if market in _NFL_WX_AIR:
+        factor = _NFL_WX_AIR[market]
+        col = pl.get("stat_col", "")
+        if market == "player_pass_rush_yds":
+            return {"value": avg(mine, "passing_yards") * factor + avg(mine, "rushing_yards")}
+        if col not in mine.columns:
+            return None
+        return {"value": avg(mine, col) * factor}
+    if position not in ("RB", "FB", "HB"):
+        return None
+    backs = rows[rows["position"].astype(str).str.upper().isin(["RB", "FB"])]
+    if backs.empty:
+        return None
+    team_carries = float(backs.groupby("week")["carries"].sum()
+                         .sort_index(ascending=False).head(6).mean())
+    players = {_nfl_player_identity_key(n): g.sort_values("week", ascending=False)
+               for n, g in backs.groupby("player_display_name", observed=True)}
+    roster = _NFL_TEAM_ROSTER.get(str(team)) or {}
+    healthy = [k for k in players if roster.get(k, (False, None))[0]]
+    lead = (min(healthy, key=lambda k: (roster[k][1] or 99, -avg(players[k], "carries", 6)))
+            if healthy else None)
+    starter_name, starter_carries = None, 0.0
+    # only players still on this team's roster (IR included) can be an "out" starter
+    regular = [k for k in players if len(players[k]) >= 2 and k in roster]
+    if regular:
+        top = max(regular, key=lambda k: avg(players[k], "carries"))
+        if not roster[top][0]:
+            starter_name = str(players[top]["player_display_name"].iloc[0])
+            starter_carries = avg(players[top], "carries")
+    is_lead = bool(roster) and me == lead
+    # a back with no carry in the team's last game has no role to boost
+    played = (mine["week"].max() == rows["week"].max()
+              and float(mine["carries"].fillna(0).iloc[0]) > 0)
+    if not is_lead and not played:
+        return None
+    carries = avg(mine, "carries", 6)
+    if is_lead:
+        carries = max(team_carries * _NFL_WX_LEAD_SHARE, avg(mine, "carries", 3), starter_carries)
+    carries = min(28.0, carries * _NFL_WX_RUSH_BOOST)
+    history = _nfl_player_history(df, name).sort_values(["season", "week"], ascending=False).head(16)
+    total = float(history["carries"].fillna(0).sum())
+    ypc = (float(history["rushing_yards"].fillna(0).sum()) / total) if total >= 20 else 4.1
+    ypc = max(3.2, min(5.4, ypc))
+    if market == "player_rush_attempts":
+        value = carries
+    elif market == "player_rush_yds":
+        value = carries * ypc
+    elif market == "player_rush_reception_yds":
+        value = carries * ypc + avg(mine, "receiving_yards") * .80
+    else:
+        col = pl.get("stat_col", "")
+        if col not in mine.columns:
+            return None
+        value = avg(mine, col) * 1.10
+    return {"value": value, "lead": is_lead,
+            "starterOut": starter_name if is_lead else None}
+
+def _nfl_weather_play(res, pl, df):
+    """Replace the history-based pick with the weather-game pick, or drop the play."""
+    market = pl.get("market", "")
+    snapshot = pl.get("weather") if isinstance(pl.get("weather"), dict) else None
+    if res is None or not _nfl_weather_mode(snapshot, market):
+        return res
+    position = str(res.get("position") or "").upper()
+    if market in _NFL_WX_RUSH and position not in ("RB", "FB", "HB"):
+        return res   # QB / receiver runs keep the normal rules
+    try:
+        found = _nfl_weather_projection(pl, df, res.get("team"), position, market)
+        if not found or res.get("injuryStatus") in ("OUT", "DOUBTFUL"):
+            return None
+        line, value = float(res["line"]), float(found["value"])
+        side = "OVER" if market in _NFL_WX_RUSH else "UNDER"
+        if not math.isfinite(value) or (value <= line if side == "OVER" else value >= line):
+            return None
+        counts = market in ("player_pass_tds", "player_pass_completions",
+                            "player_pass_attempts", "player_receptions",
+                            "player_rush_attempts")
+        spread = max(math.sqrt(max(value, 0)), 1.0) if counts else max(value * .45, 10.0)
+        over = 0.5 * (1 + math.erf((value - line) / spread / math.sqrt(2)))
+        score = round(max(50.1, min(95.0, (over if side == "OVER" else 1 - over) * 100)), 1)
+    except Exception as exc:
+        print(f"[NFL weather play] {pl.get('name')}: {exc}")
+        return res
+    out = dict(res)
+    if side != (res.get("pick") or "OVER"):
+        # past-result counts are shown for the side now picked
+        for hits, total, rate in (("hitsA", "totA", "rateA"), ("hitsB", "totB", "rateB"),
+                                  ("vsLineHits", "vsLineTotal", "vsLineRate")):
+            if out.get(total):
+                out[hits] = out[total] - (out.get(hits) or 0)
+                out[rate] = round(out[hits] / out[total] * 100, 1)
+    implied = _nfl_implied_prob(res.get("over_odds") if side == "OVER" else res.get("under_odds"))
+    value = round(value, 1)
+    out.update({
+        "pick": side, "score": score, "dispScore": score, "adjustedProbability": score,
+        "baseProbability": None, "projAvg": value, "adjustedProjection": value,
+        "gap": round(value - line, 1), "tag": "SUGGESTED", "betQualified": True,
+        "valueEdge": round(score - implied, 1) if implied is not None else None,
+        "valueReason": f"Weather play: projects {value} against {line}",
+        "historyLock": None, "historyLockReason": "", "weatherFlip": None,
+        "weatherPlay": True, "starterOut": found.get("starterOut"),
+        "starterOutProjection": value if found.get("starterOut") else None,
+    })
+    if found.get("lead"):
+        out["roleRiskBlockPremium"] = False
+    return out
+
 def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
+                  opponent_df=None) -> Optional[Dict]:
+    return _nfl_weather_play(
+        _analyze_prop_core(pl, df, home_abbr, away_abbr, opponent_df), pl, df)
+
+def _analyze_prop_core(pl: Dict, df, home_abbr: str, away_abbr: str,
                    opponent_df=None) -> Optional[Dict]:
     """Emit the shared NORMALIZED pick-field contract (same keys as the NHL app)
     so the card grid, ladder modal, special boxes and parlay are market-agnostic.
@@ -4335,7 +4487,8 @@ def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
     if starter_out:
         adj_avg = starter_out["projection"]
         # Old history that goes against the new workload is not a play.
-        if history_lock and history_lock != ("OVER" if adj_avg > line else "UNDER"):
+        if (history_lock and history_lock != ("OVER" if adj_avg > line else "UNDER")
+                and not _nfl_weather_mode(pl.get("weather"), market)):
             return None
     weather_base_projection = adj_avg
     if adj_avg is not None and weather_snapshot.get("status") == "OK":
@@ -4885,7 +5038,8 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
     if starter_out:
         projection = starter_out["projection"]
         # Old history that goes against the new workload is not a play.
-        if history_lock and history_lock != ("OVER" if projection > line else "UNDER"):
+        if (history_lock and history_lock != ("OVER" if projection > line else "UNDER")
+                and not _nfl_weather_mode(pl.get("weather"), market)):
             return None
     weather_base_projection = projection
     if weather_snapshot.get("status") == "OK":
@@ -5156,8 +5310,8 @@ def _analyze_new_prop_raw(pl: Dict, df, home_abbr: str, away_abbr: str,
 
 def _analyze_new_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
                       opponent_df=None) -> Optional[Dict]:
-    return _new_sanitize_json(
-        _analyze_new_prop_raw(pl, df, home_abbr, away_abbr, opponent_df))
+    return _new_sanitize_json(_nfl_weather_play(
+        _analyze_new_prop_raw(pl, df, home_abbr, away_abbr, opponent_df), pl, df))
 
 
 # ── NFL Game Predictor helpers ─────────────────────────────────────────────────
@@ -17916,6 +18070,7 @@ function _nflAllStatsRows(rows){
     var line=p.realLine!=null?p.realLine:p.line;
     var hot=_nflAllStatsRate(p.glog,p.pick,line,5);
     var opp=Array.isArray(p.vsOppLog)?_nflAllStatsRate(p.vsOppLog,p.pick,line):{hits:Number(p.hitsA)||0,total:Number(p.totA)||0,rate:p.rateA!=null?Number(p.rateA):null};
+    if(p.weatherPlay){out.push({p:p,hot:hot,opp:opp,score:Number(p.dispScore)||0});return;}
     if(hot.total<3||opp.total<2||hot.rate==null||opp.rate==null)return;
     out.push({p:p,hot:hot,opp:opp,score:hot.rate*0.5+opp.rate*0.5});
   });
@@ -34221,6 +34376,7 @@ function extraBadges(p,cls){
   var b=function(c,t,tip){return '<span class="'+cls+'"'+(tip?' title="'+E(tip)+'"':'')+' style="color:'+c+';border-color:'+c+'66;background:'+c+'1a">'+t+'</span>';};
   if(r)out+=b(r==='AVOID'?'#fca5a5':'#fde68a','ROLE '+r,(p.roleRiskReasons||[])[0]);
   if(p.starterOut)out+=b('#4ade80','STARTER OUT',String(p.starterOut)+' is out · new workload projects '+p.starterOutProjection);
+  if(p.weatherPlay)out+=b('#7dd3fc','WEATHER PLAY','Weather rules: '+p.pick+', projects '+p.projAvg+' (past results not used)');
   if(p.weatherFlip)out+=b('#7dd3fc','WEATHER FLIP',p.weatherFlip+' because of the weather');
   if(p.system==='NEW')out+=b('#67e8f9','NEW');
   if(p.sparseStatus)out+=b('#fbbf24',E(p.sparseStatus));
