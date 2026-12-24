@@ -15543,7 +15543,7 @@ tr:last-child td{border-bottom:none}
 .nfl-coach-input{flex:1;min-width:0;background:#070d18;color:#fff;border:1px solid #334155;border-radius:11px;padding:12px 14px;font:inherit;font-size:.84rem}
 .nfl-coach-send{background:#0284c7;color:#fff;border:0;border-radius:11px;padding:0 18px;font-weight:900;cursor:pointer}
 .nfl-coach-answer{display:none;margin-top:14px;border-top:1px solid rgba(56,189,248,.25);padding-top:14px}
-.nfl-coach-question{margin-left:auto;max-width:82%;background:#10243a;border:1px solid rgba(56,189,248,.3);border-radius:12px 12px 3px 12px;padding:9px 12px;color:#bae6fd;font-size:.75rem}
+.nfl-coach-question{background:linear-gradient(90deg,#123a5c,#10243a);border:1px solid rgba(56,189,248,.45);border-left:5px solid #38bdf8;border-radius:12px;padding:12px 16px;color:#ffffff;font-size:1.12rem;font-weight:900;letter-spacing:.02em;line-height:1.35}
 .nfl-coach-summary{margin:11px 0;color:#ffffff;font-size:.76rem;line-height:1.5}
 .nfl-coach-play{margin-top:9px;background:#0b1220;border:1px solid rgba(56,189,248,.4);border-left:4px solid #38bdf8;border-radius:11px;padding:9px 12px;box-shadow:0 4px 11px rgba(0,0,0,.26)}
 .nfl-coach-play>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;color:#fff;font-size:.86rem;font-weight:900}
