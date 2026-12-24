@@ -15183,6 +15183,12 @@ button.pbx-build{color:#121213!important}
 .nfl-menu-item{--c:#d4a53a!important}
 #nflLivePlaysBtn#nflLivePlaysBtn{background:#27272a!important;color:#ffffff!important;border:1px solid #d4a53a!important;box-shadow:none!important}
 [id^=nfl][id$=TrkBtnCat],#nflOvfBtnCat{border:1px solid #d4a53a!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.ov{color:#3dff8b!important;border:1px solid #3dff8b!important;background:rgba(61,255,139,.2)!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.ov:hover,#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.ov.is-on,#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.ov.active{background:#16873f!important;border-color:#3dff8b!important;color:#ffffff!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.un{color:#ff6b6b!important;border:1px solid #ff6b6b!important;background:rgba(255,107,107,.2)!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.un:hover,#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.un.is-on,#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.un.active{background:#bd2c2c!important;border-color:#ff6b6b!important;color:#ffffff!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pill.over input:checked+span{background:#16873f!important;color:#ffffff!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pill.under input:checked+span{background:#bd2c2c!important;color:#ffffff!important}
 </style>"""
 
 
