@@ -14838,11 +14838,11 @@ main{max-width:980px;margin:0 auto;padding:100px 20px 60px}
 input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7;cursor:pointer}
 .btn{background:#f59e0b;color:#000;font-weight:700;padding:12px 36px;border:none;border-radius:8px;font-size:15px;cursor:pointer;font-family:'Source Sans Pro',sans-serif;transition:all .2s}
 .btn:hover{background:#fbbf24;transform:translateY(-1px);box-shadow:0 4px 20px rgba(245,158,11,.4)}
-.btn:disabled{background:#2a2a2a;color:#4b5563;cursor:not-allowed;transform:none;box-shadow:none}
+.btn:disabled{background:#2a2a2a;color:#ffffff;cursor:not-allowed;transform:none;box-shadow:none}
 .status-msg{margin-top:14px;color:#fff;font-size:13px;min-height:20px}
 .spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(245,158,11,.3);border-top-color:#f59e0b;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
-footer{text-align:center;padding:32px 24px;color:#4b5563;font-size:.78rem;border-top:1px solid #1c1c1c;margin-top:24px;font-family:'Source Sans Pro',sans-serif}
+footer{text-align:center;padding:32px 24px;color:#ffffff;font-size:.78rem;border-top:1px solid #1c1c1c;margin-top:24px;font-family:'Source Sans Pro',sans-serif}
 .ft-logo{font-family:'Playfair Display',serif;color:#f59e0b;font-weight:700;font-size:.95rem;margin-bottom:6px}
 .admin-only{display:none !important}
 body.is-admin .admin-only{display:inline-block !important}
@@ -14858,46 +14858,46 @@ body.nfl-rec-open{overflow:hidden}
 body.nfl-rec-open nav{z-index:195}
 .nfl-pan{display:none}
 .nfl-gbar{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
-.nfl-gchip{background:#161616;border:1px solid #262626;border-radius:10px;padding:9px 18px;white-space:nowrap;font-size:.82rem;color:#d1d5db;cursor:pointer;transition:border-color .2s;font-family:inherit}
+.nfl-gchip{background:#161616;border:1px solid #262626;border-radius:10px;padding:9px 18px;white-space:nowrap;font-size:.82rem;color:#ffffff;cursor:pointer;transition:border-color .2s;font-family:inherit}
 .nfl-gchip:hover{border-color:#f59e0b}
 .nfl-gchip.active{border-color:#f59e0b;background:rgba(245,158,11,.1)}
 .nfl-gchip b{color:#fff;font-weight:700}
-.nfl-gchip .sep{color:#6b7280;margin:0 5px}
+.nfl-gchip .sep{color:#ffffff;margin:0 5px}
 .nfl-fbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.nfl-fbtn{padding:7px 16px;border-radius:999px;border:1px solid #262626;background:#161616;color:#9ca3af;font-size:.8rem;cursor:pointer;transition:all .2s;font-weight:600;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
+.nfl-fbtn{padding:7px 16px;border-radius:999px;border:1px solid #262626;background:#161616;color:#ffffff;font-size:.8rem;cursor:pointer;transition:all .2s;font-weight:600;font-family:inherit;display:inline-flex;align-items:center;gap:6px}
 .nfl-fbtn.active,.nfl-fbtn:hover{background:rgba(245,158,11,.1);color:#f59e0b;border-color:rgba(245,158,11,.3)}
-.nfl-fbtn.empty{opacity:.5}
-.nfl-fbtn .n{background:#262626;color:#e5e7eb;border-radius:999px;padding:1px 7px;font-size:.66rem;font-weight:800}
+.nfl-fbtn.empty{opacity:1}
+.nfl-fbtn .n{background:#262626;color:#ffffff;border-radius:999px;padding:1px 7px;font-size:.66rem;font-weight:800}
 .nfl-fbtn.active .n{background:rgba(245,158,11,.25);color:#fbbf24}
 .nfl-as-item{display:flex;flex-direction:column;gap:6px;min-width:0}
-.nfl-as-strip{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;background:#111827;border:1px solid #293548;border-radius:10px;padding:6px 10px;color:#cbd5e1;font-size:.72rem;font-weight:700}
+.nfl-as-strip{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;background:#111827;border:1px solid #293548;border-radius:10px;padding:6px 10px;color:#ffffff;font-size:.72rem;font-weight:700}
 .nfl-as-item>.pick-card{flex:1}
 .nfl-cat-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 4px}
 .nfl-cat-title{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;color:#f59e0b}
 .nfl-cat-pill{border:1px solid rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#fbbf24;border-radius:999px;padding:4px 12px;font-size:.74rem;font-weight:800}
 .nfl-cmd{background:linear-gradient(180deg,#141414,#0f0f0f);border:1px solid #262626;border-radius:16px;padding:14px 16px 12px;margin:4px 0 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.nfl-cmd-lbl{display:flex;align-items:center;gap:7px;color:#9ca3af;font-size:.66rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px}
+.nfl-cmd-lbl{display:flex;align-items:center;gap:7px;color:#ffffff;font-size:.66rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px}
 .nfl-cmd-lbl .num{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#f59e0b;color:#111;font-size:.66rem;letter-spacing:0}
-.nfl-cmd-lbl .hint{color:#6b7280;font-weight:600;letter-spacing:.02em;text-transform:none;font-size:.72rem}
+.nfl-cmd-lbl .hint{color:#ffffff;font-weight:600;letter-spacing:.02em;text-transform:none;font-size:.72rem}
 .nfl-slate{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin;scrollbar-color:#333 transparent}
 .nfl-kgrp{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
 .nfl-klbl{color:#fbbf24;font-size:.62rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;padding-left:2px;white-space:nowrap}
 .nfl-krow{display:flex;gap:8px}
-.nfl-gtile{position:relative;display:flex;align-items:center;gap:10px;background:#181818;border:1px solid #2a2a2a;border-radius:12px;padding:8px 10px;cursor:pointer;color:#e5e7eb;font-family:inherit;text-align:left;transition:border-color .15s,background .15s;flex:0 0 auto}
+.nfl-gtile{position:relative;display:flex;align-items:center;gap:10px;background:#181818;border:1px solid #2a2a2a;border-radius:12px;padding:8px 10px;cursor:pointer;color:#ffffff;font-family:inherit;text-align:left;transition:border-color .15s,background .15s;flex:0 0 auto}
 .nfl-gtile:hover{border-color:#f59e0b}
 .nfl-gtile.on{border-color:#f59e0b;background:rgba(245,158,11,.12);box-shadow:0 0 0 1px rgba(245,158,11,.35) inset}
-.nfl-gtile.zero{opacity:.5}
+.nfl-gtile.zero{opacity:1}
 .nfl-gtile .tms{display:flex;flex-direction:column;gap:3px}
 .nfl-gtile .tm{display:flex;align-items:center;gap:6px;font-size:.8rem;line-height:1}
 .nfl-gtile .tm img{width:18px;height:18px;object-fit:contain}
 .nfl-gtile .tm b{color:#fff;font-weight:800;min-width:30px}
 .nfl-gtile .when{color:#fbbf24;font-size:.68rem;font-weight:800;white-space:nowrap;align-self:flex-start}
-.nfl-gtile .cnt{background:#262626;color:#e5e7eb;border-radius:999px;padding:2px 8px;font-size:.68rem;font-weight:800;align-self:flex-end}
+.nfl-gtile .cnt{background:#262626;color:#ffffff;border-radius:999px;padding:2px 8px;font-size:.68rem;font-weight:800;align-self:flex-end}
 .nfl-gtile.on .cnt{background:#f59e0b;color:#111}
 .nfl-gtile .chk{position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:50%;background:#f59e0b;color:#111;font-size:.66rem;font-weight:900;display:flex;align-items:center;justify-content:center}
 .nfl-gtile.all{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;min-width:104px;align-self:stretch;min-height:52px}
 .nfl-gtile.all b{color:#fff;font-size:.86rem}
-.nfl-gtile.all small{color:#9ca3af;font-size:.66rem}
+.nfl-gtile.all small{color:#ffffff;font-size:.66rem}
 .nfl-gbtn{display:none;align-items:center;gap:8px;width:100%;background:#181818;border:1px solid #f59e0b;border-radius:12px;padding:11px 14px;color:#fff;font-family:inherit;font-size:.9rem;cursor:pointer}
 .nfl-gbtn span{margin-left:auto;color:#fbbf24;font-size:.75rem;font-weight:800}
 .nfl-cmd-mid{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
@@ -14905,52 +14905,52 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-cmd-top{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
 .nfl-cmd-games{flex:1 1 300px;min-width:0}
 .nfl-cmd-top .nfl-slate{padding-bottom:2px}
-.nfl-cmd-top .nfl-cmd-lbl .hint,.nfl-cmd-mid .nfl-cmd-lbl .hint{color:#9ca3af}
+.nfl-cmd-top .nfl-cmd-lbl .hint,.nfl-cmd-mid .nfl-cmd-lbl .hint{color:#ffffff}
 .nfl-gtabs{display:flex;gap:3px;background:#0b0b0b;border:1px solid #232323;border-radius:12px;padding:4px;overflow-x:auto;scrollbar-width:none}
 .nfl-gtabs::-webkit-scrollbar{display:none}
-.nfl-gtab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;background:transparent;border:0;border-radius:9px;padding:8px 9px;letter-spacing:.04em;color:#cbd5e1;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+.nfl-gtab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;background:transparent;border:0;border-radius:9px;padding:8px 9px;letter-spacing:.04em;color:#ffffff;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
 .nfl-gtab:hover{background:#1c1c1c;color:#fff}
 .nfl-gtab.on{background:#f59e0b;color:#111}
-.nfl-gtab.empty{opacity:.42}
-.nfl-gtab .n{background:#262626;color:#e5e7eb;border-radius:999px;padding:1px 7px;font-size:.64rem;font-weight:800}
+.nfl-gtab.empty{opacity:1}
+.nfl-gtab .n{background:#262626;color:#ffffff;border-radius:999px;padding:1px 7px;font-size:.64rem;font-weight:800}
 .nfl-gtab.on .n{background:rgba(0,0,0,.22);color:#111}
 .nfl-seg{display:flex;background:#0b0b0b;border:1px solid #232323;border-radius:12px;padding:4px;gap:3px}
-.nfl-seg button{border:0;background:transparent;border-radius:9px;padding:8px 16px;font-family:inherit;font-size:.8rem;font-weight:800;color:#cbd5e1;cursor:pointer;white-space:nowrap}
+.nfl-seg button{border:0;background:transparent;border-radius:9px;padding:8px 16px;font-family:inherit;font-size:.8rem;font-weight:800;color:#ffffff;cursor:pointer;white-space:nowrap}
 .nfl-seg button.ov{color:#4ade80}.nfl-seg button.un{color:#f87171}
 .nfl-seg button.on{background:#262626;color:#fff;box-shadow:0 0 0 1px #3a3a3a inset}
 .nfl-seg button.ov.on{background:rgba(74,222,128,.16);color:#4ade80;box-shadow:0 0 0 1px rgba(74,222,128,.4) inset}
 .nfl-seg button.un.on{background:rgba(248,113,113,.16);color:#f87171;box-shadow:0 0 0 1px rgba(248,113,113,.4) inset}
 .nfl-mpills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 0 2px}
 .nfl-mpills::-webkit-scrollbar{display:none}
-.nfl-mpill{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid #2a2a2a;background:#161616;color:#d1d5db;border-radius:999px;padding:7px 14px;font-family:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+.nfl-mpill{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid #2a2a2a;background:#161616;color:#ffffff;border-radius:999px;padding:7px 14px;font-family:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
 .nfl-mpill:hover{border-color:rgba(245,158,11,.5)}
 .nfl-mpill.on{border-color:#f59e0b;background:rgba(245,158,11,.12);color:#fbbf24}
-.nfl-mpill.empty{opacity:.45}
-.nfl-mpill .n{background:#262626;color:#e5e7eb;border-radius:999px;padding:1px 7px;font-size:.64rem;font-weight:800}
+.nfl-mpill.empty{opacity:1}
+.nfl-mpill .n{background:#262626;color:#ffffff;border-radius:999px;padding:1px 7px;font-size:.64rem;font-weight:800}
 .nfl-mpill.on .n{background:rgba(245,158,11,.25);color:#fbbf24}
 .nfl-posbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0 2px}
-.nfl-posbar .plbl{color:#9ca3af;font-size:.64rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin-right:2px}
+.nfl-posbar .plbl{color:#ffffff;font-size:.64rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin-right:2px}
 .nfl-posseg{display:flex;gap:3px;background:#0b0b0b;border:1px solid #232323;border-radius:999px;padding:3px}
-.nfl-posseg button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;border-radius:999px;padding:6px 13px;font-family:inherit;font-size:.76rem;font-weight:800;letter-spacing:.04em;color:#cbd5e1;cursor:pointer;white-space:nowrap}
+.nfl-posseg button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;border-radius:999px;padding:6px 13px;font-family:inherit;font-size:.76rem;font-weight:800;letter-spacing:.04em;color:#ffffff;cursor:pointer;white-space:nowrap}
 .nfl-posseg button:hover{color:#fff;background:#1c1c1c}
 .nfl-posseg button.on{background:rgba(245,158,11,.14);color:#fbbf24;box-shadow:0 0 0 1px rgba(245,158,11,.55) inset}
-.nfl-posseg button.empty{opacity:.45}
-.nfl-posseg .n{background:#262626;color:#e5e7eb;border-radius:999px;padding:1px 7px;font-size:.62rem;font-weight:800}
+.nfl-posseg button.empty{opacity:1}
+.nfl-posseg .n{background:#262626;color:#ffffff;border-radius:999px;padding:1px 7px;font-size:.62rem;font-weight:800}
 .nfl-posseg button.on .n{background:rgba(245,158,11,.25);color:#fbbf24}
 .nfl-posseg .ck{font-size:.66rem}
-.nfl-showing{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:9px 12px;background:#0b0b0b;border:1px solid #232323;border-radius:11px;font-size:.78rem;color:#9ca3af}
+.nfl-showing{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:9px 12px;background:#0b0b0b;border:1px solid #232323;border-radius:11px;font-size:.78rem;color:#ffffff}
 .nfl-showing .lbl b{color:#fff}
-.nfl-fchip{display:inline-flex;align-items:center;gap:6px;background:#1f1f1f;border:1px solid #333;color:#e5e7eb;border-radius:999px;padding:3px 6px 3px 10px;font-family:inherit;font-size:.72rem;font-weight:700;cursor:pointer}
-.nfl-fchip .x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#333;color:#cbd5e1;font-size:.62rem}
+.nfl-fchip{display:inline-flex;align-items:center;gap:6px;background:#1f1f1f;border:1px solid #333;color:#ffffff;border-radius:999px;padding:3px 6px 3px 10px;font-family:inherit;font-size:.72rem;font-weight:700;cursor:pointer}
+.nfl-fchip .x{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;background:#333;color:#ffffff;font-size:.62rem}
 .nfl-fchip:hover .x{background:#b91c1c;color:#fff}
 .nfl-restored{background:rgba(125,211,252,.1);border:1px solid rgba(125,211,252,.35);color:#7dd3fc;border-radius:999px;padding:3px 9px;font-size:.68rem;font-weight:800}
 .nfl-reset{margin-left:auto;background:transparent;border:0;color:#fbbf24;font-family:inherit;font-size:.74rem;font-weight:800;cursor:pointer;padding:3px 4px}
 .nfl-reset:hover{text-decoration:underline}
 .nfl-howto{margin:2px 0 10px}
-.nfl-howto summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;color:#9ca3af;font-size:.72rem;font-weight:700;border:1px solid #2a2a2a;border-radius:999px;padding:4px 11px}
+.nfl-howto summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;color:#ffffff;font-size:.72rem;font-weight:700;border:1px solid #2a2a2a;border-radius:999px;padding:4px 11px}
 .nfl-howto summary::-webkit-details-marker{display:none}
 .nfl-howto summary:hover{color:#fbbf24;border-color:rgba(245,158,11,.45)}
-.nfl-howto>div{margin-top:8px;color:#94a3b8;font-size:.74rem;line-height:1.45;background:#0f0f0f;border:1px solid #232323;border-radius:10px;padding:10px 12px}
+.nfl-howto>div{margin-top:8px;color:#ffffff;font-size:.74rem;line-height:1.45;background:#0f0f0f;border:1px solid #232323;border-radius:10px;padding:10px 12px}
 .nfl-sheet-ov{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);display:flex;align-items:flex-end}
 .nfl-sheet{width:100%;max-height:82vh;overflow-y:auto;background:#121212;border-top:1px solid #2a2a2a;border-radius:18px 18px 0 0;padding:8px 14px 14px;box-sizing:border-box}
 .nfl-sheet .grab{width:42px;height:4px;border-radius:4px;background:#3a3a3a;margin:2px auto 10px}
@@ -14983,13 +14983,23 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-cmd .nfl-cmd-side .nfl-seg button.on:not(.ov):not(.un){background:#f59e0b;color:#111}
 .nfl-cmd .nfl-mpills{flex-wrap:wrap;overflow:visible;gap:6px;padding-top:8px}
 .nfl-cmd .nfl-mpill{padding:6px 11px}
+.nfl-cmd .nfl-cmd-top{flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:10px}
+.nfl-cmd .nfl-cmd-games{flex:none;width:100%}
+.nfl-cmd .nfl-cmd-side{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.nfl-cmd .nfl-cmd-side .nfl-cmd-lbl{margin:0}
+.nfl-arw{display:none;flex:0 0 auto;width:34px;align-self:stretch;background:#181818;border:1px solid #f59e0b;border-radius:10px;color:#fbbf24;font-size:1rem;cursor:pointer}
+@media(min-width:641px){
+  .nfl-cmd .nfl-slate-wrap{display:flex;align-items:stretch;gap:8px}
+  .nfl-cmd .nfl-slate{flex:1;min-width:0;padding-top:8px;padding-left:8px}
+  .nfl-cmd .nfl-slate-wrap.more .nfl-arw{display:block}
+}
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
 body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"],body[data-nfl-pan="streaks"] .nfl-pan[data-pan="streaks"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
 .nfl-pan[data-pan="gp"] .nfl-pan-bar{max-width:1468px}
 .nfl-pan-title{color:#f8fafc;font-weight:900;font-size:.95rem;letter-spacing:.02em}
 .nfl-pan-inner{max-width:1000px;margin:0 auto}
-.nfl-pan-empty{display:none;max-width:1000px;margin:10px auto;padding:22px;border:1px dashed #334155;border-radius:12px;color:#94a3b8;text-align:center;font-size:.85rem}
+.nfl-pan-empty{display:none;max-width:1000px;margin:10px auto;padding:22px;border:1px dashed #334155;border-radius:12px;color:#ffffff;text-align:center;font-size:.85rem}
 .nfl-pan .nfl-td-card,.nfl-pan #nfl-gp-card{margin-top:0 !important}
 #parlayCard{display:none}
 body.is-admin #parlayCard{display:block}
@@ -14997,39 +15007,39 @@ body.is-admin #parlayCard{display:block}
 .nfl-parlay-ov.open,.nfl-tool-ov.open{display:flex}
 .nfl-tool-card{position:relative;margin:auto;width:100%;max-width:900px;background:#080b12;border:1px solid #26334a;border-radius:16px;padding:clamp(14px,2.5vw,22px);box-sizing:border-box}
 .nfl-parlay-ov #parlayCard{position:relative;margin:auto !important;width:100%}
-.nfl-parlay-x{position:absolute;top:10px;right:10px;background:#1f2937;color:#e5e7eb;border:1px solid #374151;border-radius:8px;width:30px;height:30px;font-weight:900;cursor:pointer}
+.nfl-parlay-x{position:absolute;top:10px;right:10px;background:#1f2937;color:#ffffff;border:1px solid #374151;border-radius:8px;width:30px;height:30px;font-weight:900;cursor:pointer}
 /* chips + sections + games */
 .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-bottom:28px}
 .chip{background:#161616;border:1px solid #262626;border-top:3px solid #f59e0b;border-radius:14px;padding:16px 10px;text-align:center}
 .chip .val{font-size:1.8rem;font-weight:900;color:#f59e0b;font-family:'Playfair Display',serif}
-.chip .lbl{font-size:.65rem;color:#6b7280;text-transform:uppercase;letter-spacing:.1em;margin-top:4px;font-weight:600}
+.chip .lbl{font-size:.65rem;color:#ffffff;text-transform:uppercase;letter-spacing:.1em;margin-top:4px;font-weight:600}
 .sec{display:flex;align-items:center;gap:12px;font-size:.94rem;font-weight:900;color:#fbbf24;text-transform:uppercase;letter-spacing:.13em;margin:30px 0 14px}
 .sec::after{content:'';flex:1;height:3px;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fbbf24 72%,rgba(251,191,36,.2))}
 .games{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:24px}
 .gcard{background:#161616;border:1px solid #262626;border-radius:14px;padding:14px;text-align:center;transition:border-color .2s}
 .gcard:hover{border-color:#f59e0b}
 .gcard .mu{font-size:1rem;font-weight:700;color:#fff}
-.gcard .gt{font-size:.75rem;color:#6b7280;margin-top:5px}
+.gcard .gt{font-size:.75rem;color:#ffffff;margin-top:5px}
 /* shared text helpers */
 .home{background:rgba(74,222,128,.08);color:#4ade80;padding:3px 8px;border-radius:4px;font-size:.74rem;font-weight:700;border:1px solid rgba(74,222,128,.2)}
 .away{background:rgba(239,68,68,.08);color:#f87171;padding:3px 8px;border-radius:4px;font-size:.74rem;font-weight:700;border:1px solid rgba(239,68,68,.2)}
 .gold{color:#f59e0b;font-weight:700}
 .green{color:#4ade80;font-weight:700}
 .red-txt{color:#f87171;font-weight:700}
-.gray{color:#6b7280;font-size:.8rem}
+.gray{color:#ffffff;font-size:.8rem}
 .est{background:rgba(245,158,11,.08);color:#f59e0b;border:1px solid rgba(245,158,11,.2);padding:2px 8px;border-radius:4px;font-size:.78rem;font-weight:700}
 .real-line{color:#4ade80;font-weight:800}
-.odds-txt{color:#6b7280;font-size:.78rem}
+.odds-txt{color:#ffffff;font-size:.78rem}
 .pname{font-weight:700;color:#fff}
-.tbadge{background:#1f2937;color:#cbd5e1;padding:2px 7px;border-radius:5px;font-size:.72rem;font-weight:700}
+.tbadge{background:#1f2937;color:#ffffff;padding:2px 7px;border-radius:5px;font-size:.72rem;font-weight:700}
 .score{color:#f59e0b;font-weight:800}
 .rk-num{color:#f59e0b;font-weight:900}
-.rk-rest{color:#6b7280;font-weight:700}
-.tag-sug{background:#065f46;color:#d1fae5;padding:2px 6px;border-radius:4px;font-size:.72rem;font-weight:700}
+.rk-rest{color:#ffffff;font-weight:700}
+.tag-sug{background:#065f46;color:#ffffff;padding:2px 6px;border-radius:4px;font-size:.72rem;font-weight:700}
 .tag-fade{background:#7f1d1d;color:#fecaca;padding:2px 6px;border-radius:4px;font-size:.72rem;font-weight:700}
-.gap-pos{color:#10b981;font-weight:600}.gap-neg{color:#ef4444;font-weight:600}.gap-zero{color:#6b7280}
+.gap-pos{color:#10b981;font-weight:600}.gap-neg{color:#ef4444;font-weight:600}.gap-zero{color:#ffffff}
 .err-box{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:20px;text-align:center;color:#f87171;font-weight:700}
-.no-picks{text-align:center;padding:50px;color:#4b5563}
+.no-picks{text-align:center;padding:50px;color:#ffffff}
 .tbl-wrap{overflow-x:auto;border-radius:14px;border:1px solid #262626;margin-bottom:8px}
 table{width:100%;border-collapse:collapse;font-size:.82rem;background:#161616}
 thead tr{border-bottom:1px solid rgba(245,158,11,.2)}
@@ -15049,44 +15059,44 @@ tr:last-child td{border-bottom:none}
 .sec-hdr::after{order:2}
 .sec-caret{order:3;font-size:1rem;color:#fbbf24;margin-left:2px}
 .gcard{cursor:pointer}
-.gc-hint{font-size:.62rem;color:#6b7280;margin-top:3px;text-transform:uppercase;letter-spacing:.08em}
+.gc-hint{font-size:.62rem;color:#ffffff;margin-top:3px;text-transform:uppercase;letter-spacing:.08em}
 .big-modal{max-width:680px;width:92%;max-height:86vh;overflow:auto}
 .mk-hdr{font-size:.72rem;font-weight:800;color:#f59e0b;text-transform:uppercase;letter-spacing:.1em;margin:12px 0 6px}
 .pl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid #1f1f1f;border-radius:9px;margin-bottom:6px;cursor:pointer;background:#0d0d0d}
 .pl-row:hover{border-color:rgba(245,158,11,.4)}
 .pl-row .nm{font-weight:700;color:#fff;font-size:.9rem}
-.pl-row .mt{font-size:.72rem;color:#8a8f98}
+.pl-row .mt{font-size:.72rem;color:#ffffff}
 .vsopp-row{display:flex;align-items:center;justify-content:space-between;font-size:.82rem;padding:5px 2px;border-bottom:1px solid #1a1a1a}
 .pc-rank{position:absolute;top:10px;right:14px;font-family:'Playfair Display',serif;font-weight:900;font-size:1.6rem;color:rgba(245,158,11,.35)}
 .pc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .hs-wrap{position:relative;width:58px;height:58px;border-radius:50%;flex:0 0 auto;background:#222;border:2px solid #333;overflow:visible;display:flex;align-items:center;justify-content:center}
 .hs-img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:2;border-radius:50%}
-.hs-ini{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:#9ca3af;z-index:1}
+.hs-ini{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:#ffffff;z-index:1}
 .pc-logo{width:22px;height:22px;position:absolute;bottom:-3px;right:-3px;z-index:3;background:#0f0f0f;border-radius:50%;padding:1px}
 .pc-id{flex:1;min-width:0}
 .pc-name{font-weight:800;color:#fff;font-size:1.02rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pc-meta{font-size:.74rem;color:#9ca3af;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pc-meta{font-size:.74rem;color:#ffffff;margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .pc-pos{display:inline-flex;align-items:center;justify-content:center;min-width:26px;padding:2px 6px;border:1px solid rgba(245,158,11,.48);border-radius:5px;background:rgba(245,158,11,.1);color:#fbbf24;font-size:.62rem;font-weight:900;letter-spacing:.04em}
-.pc-mkt{display:inline-block;font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;margin-top:4px}
+.pc-mkt{display:inline-block;font-size:.6rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ffffff;margin-top:4px}
 .pc-tagrow{min-height:1px;margin-bottom:8px}
 .pc-line-row{display:flex;align-items:center;justify-content:space-between;background:#0e0e0e;border:1px solid #242424;border-radius:10px;padding:8px 12px;margin-bottom:10px}
 .pc-line-row .ln{font-weight:900;color:#4ade80;font-size:1.05rem}
-.pc-line-row .od{color:#6b7280;font-size:.76rem}
+.pc-line-row .od{color:#ffffff;font-size:.76rem}
 .pc-line-row .est{background:rgba(245,158,11,.08);color:#f59e0b;border:1px solid rgba(245,158,11,.2);padding:2px 8px;border-radius:5px;font-size:.82rem;font-weight:700}
 .pc-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .pc-stat{background:#141414;border:1px solid #222;border-radius:9px;padding:8px;text-align:center}
-.pc-stat .k{font-size:.56rem;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.pc-stat .k{font-size:.56rem;color:#ffffff;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
 .pc-stat .v{font-weight:800;font-size:.92rem;margin-top:3px}
 .pc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pc-score{font-family:'Playfair Display',serif;font-weight:900;color:#f59e0b;font-size:1.15rem}
-.pc-tap{background:none;border:1px solid #333;color:#9ca3af;border-radius:8px;padding:6px 10px;font-size:.7rem;font-weight:700;cursor:pointer;transition:all .2s}
+.pc-tap{background:none;border:1px solid #333;color:#ffffff;border-radius:8px;padding:6px 10px;font-size:.7rem;font-weight:700;cursor:pointer;transition:all .2s}
 .pc-tap:hover{border-color:#f59e0b;color:#f59e0b}
 .uplays{background:#141414;border:1px solid #242424;border-radius:14px;padding:4px 4px;margin-bottom:10px}
 .uprow{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #1c1c1c;cursor:pointer}
 .uprow:last-child{border-bottom:none}
 .uprow:hover{background:#1a1a1a}
 .uprow .nm{font-weight:700;color:#fff;font-size:.82rem}
-.uprow .mt{color:#6b7280;font-size:.72rem;margin-top:2px}
+.uprow .mt{color:#ffffff;font-size:.72rem;margin-top:2px}
 .special-wrap{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
 @media(max-width:680px){.special-wrap{grid-template-columns:1fr}}
 .sp-col{background:#141414;border:1px solid #242424;border-radius:14px;padding:14px}
@@ -15095,32 +15105,32 @@ tr:last-child td{border-bottom:none}
 .sp-row:last-child{border-bottom:none}
 .sp-row:hover{background:#1a1a1a}
 .sp-row .nm{font-weight:700;color:#fff;font-size:.82rem}
-.sp-row .mt{color:#6b7280;font-size:.72rem;margin-top:2px}
+.sp-row .mt{color:#ffffff;font-size:.72rem;margin-top:2px}
 .lad-ov{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:flex;align-items:center;justify-content:center;padding:18px}
 .lad-modal{background:#161616;border:1px solid #2a2a2a;border-radius:18px;max-width:460px;width:100%;max-height:86vh;overflow-y:auto;padding:22px}
 .lad-modal h3{font-family:'Playfair Display',serif;color:#fff;font-size:1.25rem;margin-bottom:2px}
-.lad-sub{color:#9ca3af;font-size:.8rem;margin-bottom:14px}
-.lad-close{float:right;background:none;border:1px solid #333;color:#9ca3af;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700}
+.lad-sub{color:#ffffff;font-size:.8rem;margin-bottom:14px}
+.lad-close{float:right;background:none;border:1px solid #333;color:#ffffff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700}
 .lad-glog{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
 .glchip{background:#0e0e0e;border:1px solid #242424;border-radius:8px;padding:6px 8px;text-align:center;min-width:44px}
-.glchip .d{font-size:.56rem;color:#6b7280}
-.glchip .v{font-weight:800;font-size:.95rem;margin-top:2px;color:#e5e7eb}
+.glchip .d{font-size:.56rem;color:#ffffff}
+.glchip .v{font-weight:800;font-size:.95rem;margin-top:2px;color:#ffffff}
 .glchip.hit{border-color:rgba(74,222,128,.35)}
 .glchip.hit .v{color:#4ade80}
 .glchip.miss .v{color:#f87171}
 .lad-stat{display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid #1c1c1c;font-size:.85rem}
 .lad-stat:last-child{border-bottom:none}
-.lad-stat .k{color:#9ca3af}
+.lad-stat .k{color:#ffffff}
 .lad-stat .v{font-weight:700}
 .nfl-coach{border:1px solid rgba(56,189,248,.45)!important;background:linear-gradient(145deg,#101827,#0b1220)!important}
 .nfl-coach-presets{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 10px}
-.nfw-intro{list-style:none;margin:10px 0 4px;padding:10px 12px;background:rgba(244,114,182,.06);border:1px solid rgba(244,114,182,.25);border-radius:10px;color:#cbd5e1;font-size:.74rem;line-height:1.5}
+.nfw-intro{list-style:none;margin:10px 0 4px;padding:10px 12px;background:rgba(244,114,182,.06);border:1px solid rgba(244,114,182,.25);border-radius:10px;color:#ffffff;font-size:.74rem;line-height:1.5}
 .nfw-intro li{margin:2px 0}
 .nfw-box{margin:8px 0 4px;padding:8px 10px;border-radius:9px;background:rgba(244,114,182,.07);border:1px solid rgba(244,114,182,.3)}
 .nfw-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#f472b6;font-size:.64rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px}
 .nfw-score{color:#f9a8d4;font-size:.6rem;letter-spacing:.03em;text-transform:none}
 .nfw-list{list-style:none;margin:0;padding:0}
-.nfw-list li{color:#e2e8f0;font-size:.68rem;line-height:1.4;padding:3px 0;border-top:1px dashed rgba(244,114,182,.15)}
+.nfw-list li{color:#ffffff;font-size:.68rem;line-height:1.4;padding:3px 0;border-top:1px dashed rgba(244,114,182,.15)}
 .nfw-list li:first-child{border-top:0}
 .nfw-list b{color:#fff}
 .nfw-strong{background:#f472b6;color:#1f0a14;border-radius:4px;padding:0 4px;font-size:.56rem;font-weight:900}
@@ -15132,25 +15142,25 @@ tr:last-child td{border-bottom:none}
 .ncx-parlay{background:linear-gradient(135deg,#0369a1,#7c3aed);color:#fff;border:1px solid rgba(125,211,252,.5);border-radius:10px;padding:10px 14px;font-size:.74rem;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(124,58,237,.25)}
 .ncx-parlay:hover{filter:brightness(1.12)}
 .ncx-tabs{display:flex;gap:4px;margin:18px 0 0;padding:4px;background:#0a101c;border:1px solid #1e293b;border-radius:12px}
-.ncx-tab{flex:1;background:transparent;border:0;border-radius:9px;color:#94a3b8;font-size:.74rem;font-weight:900;padding:9px 8px;cursor:pointer;white-space:nowrap}
-.ncx-tab span{display:inline-block;margin-left:4px;background:#1e293b;color:#cbd5e1;border-radius:999px;padding:1px 7px;font-size:.6rem}
-.ncx-tab:hover{color:#e2e8f0}
+.ncx-tab{flex:1;background:transparent;border:0;border-radius:9px;color:#ffffff;font-size:.74rem;font-weight:900;padding:9px 8px;cursor:pointer;white-space:nowrap}
+.ncx-tab span{display:inline-block;margin-left:4px;background:#1e293b;color:#ffffff;border-radius:999px;padding:1px 7px;font-size:.6rem}
+.ncx-tab:hover{color:#ffffff}
 .ncx-tab.active{background:linear-gradient(135deg,rgba(56,189,248,.2),rgba(124,58,237,.18));color:#fff;box-shadow:inset 0 0 0 1px rgba(125,211,252,.35)}
 .ncx-tab.active span{background:#38bdf8;color:#0b1220}
 .nfl-coach-presets.ncx-panels{display:block;margin:10px 0 12px}
 .ncx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ncx-grid[hidden],.ncx-rows[hidden]{display:none!important}
 .ncx-head-btns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
-.ncx-rec-btn{background:#0b1220;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:7px 14px;font-size:.73rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.ncx-rec-btn{background:#0b1220;color:#ffffff;border:1px solid #334155;border-radius:10px;padding:7px 14px;font-size:.73rem;font-weight:800;cursor:pointer;white-space:nowrap}
 .ncx-rec-btn:hover{border-color:#7dd3fc;color:#fff}
 #nflCoachCard .ncx-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #nflCoachCard .ncx-prow{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;border-radius:12px;padding:9px 12px 9px 15px;overflow:hidden}
 #nflCoachCard .ncx-prow:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#38bdf8)}
 #nflCoachCard .ncx-prow-info{min-width:80px;flex:1 1 auto}
 #nflCoachCard .ncx-prow-info b{display:block;color:#f8fafc;font-size:.82rem;font-weight:900;line-height:1.2}
-#nflCoachCard .ncx-prow-info small{display:block;color:#94a3b8;font-size:.69rem;margin-top:2px;line-height:1.25}
+#nflCoachCard .ncx-prow-info small{display:block;color:#ffffff;font-size:.69rem;margin-top:2px;line-height:1.25}
 #nflCoachCard .ncx-pills{display:flex;flex-wrap:nowrap;flex-shrink:0;gap:4px}
-#nflCoachCard .ncx-pbtn{background:#162033;color:#e2e8f0;border:1px solid #2b3a55;border-radius:8px;padding:5px 10px;font-size:.69rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:border-color .14s,background .14s,color .14s}
+#nflCoachCard .ncx-pbtn{background:#162033;color:#ffffff;border:1px solid #2b3a55;border-radius:8px;padding:5px 10px;font-size:.69rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:border-color .14s,background .14s,color .14s}
 #nflCoachCard .ncx-pbtn:hover{border-color:#7dd3fc;color:#fff}
 #nflCoachCard .ncx-pbtn.ov{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.38);color:#86efac}
 #nflCoachCard .ncx-pbtn.ov:hover{background:rgba(34,197,94,.22);border-color:#4ade80;color:#fff}
@@ -15161,8 +15171,8 @@ tr:last-child td{border-bottom:none}
 #nflCoachCard .ncx-compact-pane .ncx-pbtn{padding:5px 8px;font-size:.69rem}
 #nflCoachCard .ncx-hc-wrap{display:flex;flex-direction:column;gap:8px}
 #nflCoachCard .ncx-hc-posbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:6px;background:#0a101c;border:1px solid #1e293b;border-radius:12px}
-#nflCoachCard .ncx-hc-pos-btn{background:#111b2e;color:#cbd5e1;border:1px solid #24334d;border-radius:9px;padding:8px 6px;font-size:.75rem;font-weight:900;cursor:pointer;white-space:nowrap;transition:border-color .14s,background .14s,color .14s}
-#nflCoachCard .ncx-hc-pos-btn span{display:inline-block;margin-left:4px;background:#1e293b;color:#94a3b8;border-radius:999px;padding:1px 6px;font-size:.62rem}
+#nflCoachCard .ncx-hc-pos-btn{background:#111b2e;color:#ffffff;border:1px solid #24334d;border-radius:9px;padding:8px 6px;font-size:.75rem;font-weight:900;cursor:pointer;white-space:nowrap;transition:border-color .14s,background .14s,color .14s}
+#nflCoachCard .ncx-hc-pos-btn span{display:inline-block;margin-left:4px;background:#1e293b;color:#ffffff;border-radius:999px;padding:1px 6px;font-size:.62rem}
 #nflCoachCard .ncx-hc-pos-btn:hover{border-color:#7dd3fc;color:#fff}
 #nflCoachCard .ncx-hc-pos-btn.active{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(124,58,237,.22));border-color:#38bdf8;color:#fff}
 #nflCoachCard .ncx-hc-pos-btn.active span{background:#38bdf8;color:#0b1220}
@@ -15176,15 +15186,15 @@ tr:last-child td{border-bottom:none}
 .ncx-mk:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(#f97316,#38bdf8)}
 .ncx-mk-t{color:#f8fafc;font-size:.74rem;font-weight:900;margin-bottom:6px}
 .ncx-mk-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-.ncx-mk-b .ncx-hcb{text-align:center;border-radius:7px;background:#0a101c;border:1px solid #1f2b3d;color:#e2e8f0;padding:5px 4px;font-size:.63rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.ncx-mk-b .ncx-hcb{text-align:center;border-radius:7px;background:#0a101c;border:1px solid #1f2b3d;color:#ffffff;padding:5px 4px;font-size:.63rem;font-weight:800;cursor:pointer;white-space:nowrap}
 .ncx-mk-b .ncx-hcb:hover{border-color:var(--c);color:#fff}
 .ncx-mk-b .ncx-hcb.active{border-color:var(--c);background:rgba(56,189,248,.12);color:#fff}
 @media(max-width:780px){.ncx-mk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.ncx-mk-grid{grid-template-columns:1fr}}
-.nfl-coach-preset.ncx-preset{position:relative;text-align:left;border-radius:12px;padding:11px 12px 11px 15px;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;color:#e2e8f0;overflow:hidden;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
+.nfl-coach-preset.ncx-preset{position:relative;text-align:left;border-radius:12px;padding:11px 12px 11px 15px;background:linear-gradient(135deg,#0f1726,#0b111d);border:1px solid #1f2b3d;color:#ffffff;overflow:hidden;transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
 .ncx-preset:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
 .ncx-preset b{display:block;font-size:.76rem;font-weight:900;color:#f8fafc}
-.ncx-preset small{display:block;font-size:.64rem;font-weight:600;color:#8b9ab0;margin-top:3px}
+.ncx-preset small{display:block;font-size:.64rem;font-weight:600;color:#ffffff;margin-top:3px}
 .nfl-coach-preset.ncx-preset:hover{transform:translateY(-1px);border-color:var(--c);box-shadow:0 6px 16px rgba(0,0,0,.35)}
 .nfl-coach-preset.ncx-preset.active{border-color:var(--c);background:linear-gradient(135deg,rgba(56,189,248,.1),#0b111d);box-shadow:0 0 0 1px var(--c) inset}
 .ncx-preset:disabled{opacity:.6;cursor:wait}
@@ -15192,23 +15202,23 @@ tr:last-child td{border-bottom:none}
 .ncx-seg{display:inline-flex;gap:4px;padding:3px;background:#0f1726;border:1px solid #1e293b;border-radius:10px}
 .ncx-pill{position:relative;cursor:pointer}
 .ncx-pill input{position:absolute;opacity:0;pointer-events:none}
-.ncx-pill span{display:inline-block;padding:6px 11px;border-radius:8px;font-size:.66rem;font-weight:900;letter-spacing:.05em;color:#64748b;border:1px solid transparent}
+.ncx-pill span{display:inline-block;padding:6px 11px;border-radius:8px;font-size:.66rem;font-weight:900;letter-spacing:.05em;color:#ffffff;border:1px solid transparent}
 .ncx-pill.over input:checked+span{background:rgba(34,197,94,.16);color:#86efac;border-color:rgba(34,197,94,.5)}
 .ncx-pill.under input:checked+span{background:rgba(248,113,113,.16);color:#fca5a5;border-color:rgba(248,113,113,.5)}
-.ncx-pill.rookie input:checked+span{background:rgba(167,139,250,.18);color:#ddd6fe;border-color:rgba(167,139,250,.55)}
+.ncx-pill.rookie input:checked+span{background:rgba(167,139,250,.18);color:#ffffff;border-color:rgba(167,139,250,.55)}
 .ncx-pill input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:1px}
 .ncx-pop{position:relative}
 .ncx-pop>summary{list-style:none;display:flex;align-items:center;gap:7px;cursor:pointer;background:#0f1726;border:1px solid #1e293b;border-radius:10px;padding:7px 11px;white-space:nowrap}
 .ncx-pop>summary::-webkit-details-marker{display:none}
 .ncx-pop>summary:after{content:"▾";color:#60a5fa;font-size:.7rem}
 .ncx-pop[open]>summary{border-color:#38bdf8}
-.ncx-pop-k{color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.ncx-pop-v{color:#e2e8f0;font-size:.7rem;font-weight:800;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.ncx-pop-k{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.ncx-pop-v{color:#ffffff;font-size:.7rem;font-weight:800;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .ncx-pop-v.warn{color:#fca5a5}
 .ncx-pop-panel{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(420px,88vw);background:#0b1220;border:1px solid #334155;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
 .ncx-pop-panel.ncx-pop-wide{width:min(640px,90vw)}
 .ncx-pop-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}
-.ncx-pop-label{color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.ncx-pop-label{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .ncx-pop-panel .nfl-coach-market-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
 .ncx-gen{margin-left:auto;background:linear-gradient(135deg,#0284c7,#0369a1);color:#fff;border:1px solid #38bdf8;border-radius:10px;padding:8px 13px;font-size:.7rem;font-weight:900;cursor:pointer;white-space:nowrap}
 .ncx-gen:hover{filter:brightness(1.12)}
@@ -15217,8 +15227,8 @@ tr:last-child td{border-bottom:none}
 .ncx-ask-ico{font-size:1rem;opacity:.8}
 .ncx-ask .nfl-coach-send{align-self:stretch;padding:10px 20px;font-size:.8rem;background:linear-gradient(135deg,#0284c7,#7c3aed)}
 .ncx-ask .nfl-coach-input{flex:1;min-width:0;background:transparent!important;border:0!important;box-shadow:none!important;outline:none}
-.ncx-how{margin-top:8px;color:#64748b;font-size:.65rem;line-height:1.45}
-.ncx-how>summary{cursor:pointer;color:#7c8aa0;font-weight:800;list-style:none;display:inline-block}
+.ncx-how{margin-top:8px;color:#ffffff;font-size:.65rem;line-height:1.45}
+.ncx-how>summary{cursor:pointer;color:#ffffff;font-weight:800;list-style:none;display:inline-block}
 .ncx-how>summary::-webkit-details-marker{display:none}
 .ncx-how>div{margin-top:6px}
 @media(max-width:760px){.ncx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -15227,31 +15237,31 @@ tr:last-child td{border-bottom:none}
 .ngt-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;margin:12px 0}
 .ngt-card{background:#0b1220;border:1px solid #263244;border-radius:12px;padding:10px 12px}
 .ngt-head{color:#7dd3fc;font-weight:900;font-size:.8rem;letter-spacing:.04em;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #1e293b}
-.ngt-row{display:grid;grid-template-columns:84px 1fr auto auto;gap:8px;align-items:center;padding:6px 0;font-size:.72rem;color:#cbd5e1;border-bottom:1px dashed #1e293b}
+.ngt-row{display:grid;grid-template-columns:84px 1fr auto auto;gap:8px;align-items:center;padding:6px 0;font-size:.72rem;color:#ffffff;border-bottom:1px dashed #1e293b}
 .ngt-row:last-child{border-bottom:0}
-.ngt-tag{font-size:.58rem;font-weight:900;text-transform:uppercase;letter-spacing:.07em;border-radius:6px;padding:3px 6px;text-align:center;background:#111827;color:#94a3b8}
+.ngt-tag{font-size:.58rem;font-weight:900;text-transform:uppercase;letter-spacing:.07em;border-radius:6px;padding:3px 6px;text-align:center;background:#111827;color:#ffffff}
 .ngt-g{background:rgba(234,88,12,.18);color:#fdba74}
 .ngt-link{background:none;border:0;padding:0;color:#f1f5f9;font-weight:900;cursor:pointer;text-decoration:underline dotted;font-size:.74rem}
-.ngt-mk{color:#94a3b8}
+.ngt-mk{color:#ffffff}
 .ngt-same{font-size:.55rem;color:#fdba74;border:1px solid rgba(234,88,12,.45);border-radius:999px;padding:1px 5px}
-.ngt-odds{white-space:nowrap;font-weight:800;color:#e2e8f0}
+.ngt-odds{white-space:nowrap;font-weight:800;color:#ffffff}
 .ngt-edge{white-space:nowrap;font-weight:900}
-.ngt-none{grid-column:2/5;color:#64748b;font-style:italic}
+.ngt-none{grid-column:2/5;color:#ffffff;font-style:italic}
 @media(max-width:620px){.ngt-wrap{grid-template-columns:1fr}.ngt-row{grid-template-columns:72px 1fr auto}.ngt-edge{grid-column:2/4;text-align:right}}
-.nfl-coach-preset{background:#111827;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:7px 11px;font-size:.69rem;font-weight:900;cursor:pointer}
+.nfl-coach-preset{background:#111827;color:#ffffff;border:1px solid #334155;border-radius:999px;padding:7px 11px;font-size:.69rem;font-weight:900;cursor:pointer}
 .nfl-coach-preset:hover{border-color:#38bdf8;color:#bae6fd}
 .nfl-coach-filter-box{margin:10px 0 12px;padding:11px 12px;border:1px solid rgba(56,189,248,.28);border-radius:10px;background:rgba(7,13,24,.62)}
 .nfl-coach-filter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .nfl-coach-filter-title{color:#7dd3fc;font-size:.65rem;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
-.nfl-coach-filter-help{color:#64748b;font-size:.64rem;line-height:1.4;margin-top:3px}
+.nfl-coach-filter-help{color:#ffffff;font-size:.64rem;line-height:1.4;margin-top:3px}
 .nfl-coach-filter-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px}
-.nfl-coach-filter-label{display:inline-flex;align-items:center;gap:5px;color:#cbd5e1;font-size:.7rem;font-weight:800;cursor:pointer}
+.nfl-coach-filter-label{display:inline-flex;align-items:center;gap:5px;color:#ffffff;font-size:.7rem;font-weight:800;cursor:pointer}
 .nfl-coach-filter-label input{accent-color:#38bdf8}
 .nfl-coach-filter-label.side-over input{accent-color:#4ade80}
 .nfl-coach-filter-label.side-under input{accent-color:#f87171}
 .nfl-coach-filter-actions{display:flex;gap:5px;flex-wrap:wrap}
-.nfl-coach-filter-actions button{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:6px;padding:4px 7px;font-size:.61rem;font-weight:900;cursor:pointer}
-.nfl-coach-filter-actions button:hover{border-color:#38bdf8;color:#e0f2fe}
+.nfl-coach-filter-actions button{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:6px;padding:4px 7px;font-size:.61rem;font-weight:900;cursor:pointer}
+.nfl-coach-filter-actions button:hover{border-color:#38bdf8;color:#ffffff}
 .nfl-coach-side-controls{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
 .nfl-coach-side-controls .nfl-coach-filter-actions{flex-wrap:nowrap;flex-shrink:0}
 .nfl-coach-side-controls .nfl-coach-filter-label{flex-shrink:0;white-space:nowrap}
@@ -15265,32 +15275,32 @@ tr:last-child td{border-bottom:none}
 .nfl-coach-send{background:#0284c7;color:#fff;border:0;border-radius:11px;padding:0 18px;font-weight:900;cursor:pointer}
 .nfl-coach-answer{display:none;margin-top:14px;border-top:1px solid rgba(56,189,248,.25);padding-top:14px}
 .nfl-coach-question{margin-left:auto;max-width:82%;background:#10243a;border:1px solid rgba(56,189,248,.3);border-radius:12px 12px 3px 12px;padding:9px 12px;color:#bae6fd;font-size:.75rem}
-.nfl-coach-summary{margin:11px 0;color:#cbd5e1;font-size:.76rem;line-height:1.5}
+.nfl-coach-summary{margin:11px 0;color:#ffffff;font-size:.76rem;line-height:1.5}
 .nfl-coach-play{margin-top:9px;background:#0b1220;border:1px solid rgba(56,189,248,.4);border-left:4px solid #38bdf8;border-radius:11px;padding:9px 12px;box-shadow:0 4px 11px rgba(0,0,0,.26)}
 .nfl-coach-play>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;cursor:pointer;color:#fff;font-size:.86rem;font-weight:900}
 .nfl-coach-play>summary::-webkit-details-marker{display:none}
 .nfl-coach-play>summary:after{content:"Expand";color:#38bdf8;font-size:.61rem;text-transform:uppercase}
 .nfl-coach-play[open]>summary:after{content:"Collapse"}
 .nfl-coach-ident{display:flex;align-items:center;gap:9px;min-width:0}
-.nfl-coach-avatar{position:relative;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#1e293b;border:1px solid #475569;display:flex;align-items:center;justify-content:center;color:#cbd5e1;font-size:.68rem;font-weight:950}
+.nfl-coach-avatar{position:relative;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#1e293b;border:1px solid #475569;display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:.68rem;font-weight:950}
 .nfl-coach-avatar>img:first-of-type{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .nfl-coach-avatar .team-logo{position:absolute;right:-4px;bottom:-3px;width:16px;height:16px;object-fit:contain;background:#0b1220;border-radius:50%;padding:1px}
 .nfl-coach-name{font-size:.94rem;font-weight:950;color:#fff}
-.nfl-coach-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:#a8b4c5;font-size:.67rem;margin-top:3px}
+.nfl-coach-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:#ffffff;font-size:.67rem;margin-top:3px}
 .nfl-coach-pos{color:#7dd3fc;border:1px solid rgba(56,189,248,.35);background:rgba(14,116,144,.14);border-radius:999px;padding:2px 6px;font-weight:950}
 .nfl-coach-pickmeta{text-align:right;color:#f1f5f9;white-space:nowrap;font-size:.78rem;line-height:1.4}
-.nfl-coach-copy{color:#94a3b8;font-size:.7rem;line-height:1.5;margin-top:8px}
+.nfl-coach-copy{color:#ffffff;font-size:.7rem;line-height:1.5;margin-top:8px}
 .nfl-coach-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
 .nfl-coach-stat{background:#111827;border:1px solid #263449;border-radius:8px;padding:8px}
-.nfl-coach-stat .k{color:#64748b;font-size:.56rem;font-weight:900;text-transform:uppercase}
+.nfl-coach-stat .k{color:#ffffff;font-size:.56rem;font-weight:900;text-transform:uppercase}
 .nfl-coach-stat .v{color:#f8fafc;font-size:.75rem;font-weight:900;margin-top:3px}
 .nfl-coach-accord{margin-top:10px;border-top:1px solid #1e293b}
 .nfl-coach-accord>details{border-bottom:1px solid #1e293b}
-.nfl-coach-accord>details>summary{display:flex;justify-content:space-between;align-items:center;list-style:none;cursor:pointer;padding:11px 2px;color:#e2e8f0;font-size:.68rem;font-weight:950}
+.nfl-coach-accord>details>summary{display:flex;justify-content:space-between;align-items:center;list-style:none;cursor:pointer;padding:11px 2px;color:#ffffff;font-size:.68rem;font-weight:950}
 .nfl-coach-accord>details>summary::-webkit-details-marker{display:none}
 .nfl-coach-accord>details>summary:after{content:"+";color:#38bdf8;font-size:.9rem}
 .nfl-coach-accord>details[open]>summary:after{content:"−"}
-.nfl-coach-accord-body{padding:0 2px 12px;color:#94a3b8;font-size:.67rem;line-height:1.5}
+.nfl-coach-accord-body{padding:0 2px 12px;color:#ffffff;font-size:.67rem;line-height:1.5}
 .nfl-coach-ratebar{height:4px;background:#1e293b;border-radius:99px;overflow:hidden;margin-top:8px}
 .nfl-coach-ratebar span{display:block;height:100%;background:#38bdf8;border-radius:99px}
 .nfl-coach-opp-history{min-width:0}
@@ -15301,7 +15311,7 @@ tr:last-child td{border-bottom:none}
 .nfl-coach-opp-history[open]>summary .k:after{content:"HIDE GAMES −"}
 .nfl-coach-opp-history>summary:hover{border-color:#38bdf8;background:#101b2e}
 .nfl-coach-opp-games{margin-top:7px;padding:8px;border:1px solid #24334d;border-radius:9px;background:#08111f}
-.nfl-coach-opp-head{color:#94a3b8;font-size:.62rem;line-height:1.35;margin-bottom:6px}
+.nfl-coach-opp-head{color:#ffffff;font-size:.62rem;line-height:1.35;margin-bottom:6px}
 .nfl-coach-opp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #17243a;font-size:.66rem}
 .nfl-coach-opp-row:first-of-type{border-top:0}
 .nfl-coach-opp-row .result{font-weight:800}
@@ -15311,22 +15321,22 @@ tr:last-child td{border-bottom:none}
 .nfl-coach-games{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .nfl-coach-game{min-width:48px;background:#0b1220;border:1px solid #263449;border-radius:7px;padding:6px;text-align:center}
 .nfl-coach-game.hit{border-color:rgba(74,222,128,.45)}.nfl-coach-game.miss{border-color:rgba(248,113,113,.4)}
-.nfl-coach-game .d{color:#64748b;font-size:.52rem}.nfl-coach-game .v{font-weight:950;margin-top:2px}.nfl-coach-game.hit .v{color:#4ade80}.nfl-coach-game.miss .v{color:#f87171}
+.nfl-coach-game .d{color:#ffffff;font-size:.52rem}.nfl-coach-game .v{font-weight:950;margin-top:2px}.nfl-coach-game.hit .v{color:#4ade80}.nfl-coach-game.miss .v{color:#f87171}
 @media(max-width:620px){.nfl-coach-row{display:block}.nfl-coach-send{width:100%;padding:11px;margin-top:8px}.nfl-coach-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.nfl-coach-play>summary{align-items:flex-start}.nfl-coach-pickmeta{white-space:normal;text-align:left}.nfl-coach-play>summary:after{display:none}}
 .pm-ov { background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); padding: 16px; display: flex; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 200; }
 .pm-modal { background: #0f1115; border: 1px solid #2a2e37; border-radius: 16px; max-width: 640px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 0; box-shadow: 0 20px 40px rgba(0,0,0,0.6); position: relative; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; cursor: default; }
 .pm-modal::-webkit-scrollbar { width: 6px; }
 .pm-modal::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
-.pm-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; background: #1a1d24; border: 1px solid #333842; color: #9ca3af; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all 0.2s; z-index: 10; padding: 0; }
+.pm-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; background: #1a1d24; border: 1px solid #333842; color: #ffffff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; transition: all 0.2s; z-index: 10; padding: 0; }
 .pm-close:hover { background: #2a2e37; color: #fff; }
 .pm-header { padding: 24px 24px 20px; border-bottom: 1px solid #1f232b; background: linear-gradient(180deg, #161920 0%, #0f1115 100%); border-radius: 16px 16px 0 0; }
 .pm-name { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 800; color: #f8fafc; margin: 0 0 4px; padding-right: 30px; line-height: 1.2; }
-.pm-sub { color: #94a3b8; font-size: 0.85rem; font-weight: 500; margin-bottom: 16px; letter-spacing: 0.02em; }
+.pm-sub { color: #ffffff; font-size: 0.85rem; font-weight: 500; margin-bottom: 16px; letter-spacing: 0.02em; }
 .pm-pick-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pm-pick-badge { padding: 6px 12px; border-radius: 8px; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
 .pm-pick-over { background: rgba(74,222,128,0.15); color: #4ade80; border: 1px solid rgba(74,222,128,0.3); }
 .pm-pick-under { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3); }
-.pm-pick-book { color: #cbd5e1; font-size: 0.8rem; font-weight: 600; background: #1e222a; padding: 6px 10px; border-radius: 6px; border: 1px solid #2a2e37; }
+.pm-pick-book { color: #ffffff; font-size: 0.8rem; font-weight: 600; background: #1e222a; padding: 6px 10px; border-radius: 6px; border: 1px solid #2a2e37; }
 .pm-body { padding: 20px 24px 24px; }
 .pm-callout { border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
 .pm-callout-blue { background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.2); }
@@ -15334,39 +15344,39 @@ tr:last-child td{border-bottom:none}
 .pm-co-title { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
 .pm-callout-blue .pm-co-title { color: #38bdf8; }
 .pm-callout-amber .pm-co-title { color: #fbbf24; }
-.pm-co-body { font-size: 0.8rem; color: #e2e8f0; line-height: 1.5; }
+.pm-co-body { font-size: 0.8rem; color: #ffffff; line-height: 1.5; }
 .pm-split-container { background: #14171d; border: 1px solid #232832; border-radius: 12px; margin-bottom: 20px; overflow: hidden; }
 .pm-split-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #1a1d24; border-bottom: 1px solid #232832; }
-.pm-split-title { font-size: 0.75rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+.pm-split-title { font-size: 0.75rem; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 0.05em; }
 .pm-split-line { font-size: 0.95rem; font-weight: 800; color: #f8fafc; }
 .pm-split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #232832; }
 .pm-split-card { background: #14171d; padding: 14px; position: relative; }
 .pm-split-active { background: rgba(245,158,11,0.05); }
 .pm-split-active::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 1px solid rgba(245,158,11,0.4); border-radius: inherit; pointer-events: none; }
-.pm-split-venue { font-size: 0.7rem; font-weight: 800; color: #cbd5e1; margin-bottom: 6px; }
+.pm-split-venue { font-size: 0.7rem; font-weight: 800; color: #ffffff; margin-bottom: 6px; }
 .pm-split-active .pm-split-venue { color: #fbbf24; }
 .pm-split-val { font-size: 1.4rem; font-weight: 900; color: #fff; line-height: 1; margin-bottom: 4px; font-family: 'Playfair Display', serif; }
 .pm-split-active .pm-split-val { color: #fbbf24; }
-.pm-split-desc { font-size: 0.75rem; color: #94a3b8; line-height: 1.3; }
-.pm-split-context { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a303a; color: #cbd5e1; font-size: .66rem; font-weight: 700; line-height: 1.45; }
-.pm-split-sample { font-size: 0.65rem; color: #64748b; margin-top: 6px; font-weight: 600; text-transform: uppercase; }
+.pm-split-desc { font-size: 0.75rem; color: #ffffff; line-height: 1.3; }
+.pm-split-context { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a303a; color: #ffffff; font-size: .66rem; font-weight: 700; line-height: 1.45; }
+.pm-split-sample { font-size: 0.65rem; color: #ffffff; margin-top: 6px; font-weight: 600; text-transform: uppercase; }
 .pm-split-badge { position: absolute; top: 12px; right: 12px; background: rgba(245,158,11,0.15); color: #fbbf24; font-size: 0.6rem; font-weight: 800; padding: 3px 6px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.3); }
-.pm-split-empty { font-size: 0.8rem; color: #94a3b8; background: #14171d; padding: 12px; border-radius: 8px; border: 1px solid #232832; margin-bottom: 20px; }
+.pm-split-empty { font-size: 0.8rem; color: #ffffff; background: #14171d; padding: 12px; border-radius: 8px; border: 1px solid #232832; margin-bottom: 20px; }
 .pm-section { margin-bottom: 24px; }
 .pm-sec-title { font-size: 0.75rem; font-weight: 800; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
-.pm-sec-hl { color: #64748b; font-size: 0.65rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
-.pm-sec-count { color: #94a3b8; font-weight: 600; }
-.pm-sec-desc { font-size: 0.75rem; color: #94a3b8; margin: -6px 0 12px; }
+.pm-sec-hl { color: #ffffff; font-size: 0.65rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.pm-sec-count { color: #ffffff; font-weight: 600; }
+.pm-sec-desc { font-size: 0.75rem; color: #ffffff; margin: -6px 0 12px; }
 .pm-glog { display: flex; flex-wrap: wrap; gap: 8px; }
 .pm-glchip { background: #1a1d24; border: 1px solid #2a2e37; border-radius: 8px; padding: 8px 10px; text-align: center; min-width: 48px; transition: transform 0.1s; }
 .pm-glchip:hover { transform: translateY(-1px); }
-.pm-glchip .d { font-size: 0.6rem; color: #64748b; font-weight: 600; margin-bottom: 3px; }
-.pm-glchip .v { font-weight: 800; font-size: 1.05rem; color: #e2e8f0; }
+.pm-glchip .d { font-size: 0.6rem; color: #ffffff; font-weight: 600; margin-bottom: 3px; }
+.pm-glchip .v { font-weight: 800; font-size: 1.05rem; color: #ffffff; }
 .pm-glchip.hit { border-color: rgba(74,222,128,0.4); background: rgba(74,222,128,0.05); }
 .pm-glchip.hit .v { color: #4ade80; }
 .pm-glchip.miss { border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.05); }
 .pm-glchip.miss .v { color: #f87171; }
-.pm-gray { color: #64748b; font-size: 0.8rem; font-style: italic; }
+.pm-gray { color: #ffffff; font-size: 0.8rem; font-style: italic; }
 .pm-vsopp-section { background: #12141a; border: 1px solid #232832; border-radius: 12px; padding: 16px; }
 .pm-vsopp-section .pm-sec-title { margin-bottom: 8px; }
 .pm-vsopp-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -15377,7 +15387,7 @@ tr:last-child td{border-bottom:none}
 .pm-vo-lbl { font-size: 0.65rem; font-weight: 800; margin-bottom: 4px; }
 .pm-vo-over .pm-vo-lbl { color: #86efac; }
 .pm-vo-under .pm-vo-lbl { color: #fca5a5; }
-.pm-vo-push .pm-vo-lbl { color: #cbd5e1; }
+.pm-vo-push .pm-vo-lbl { color: #ffffff; }
 .pm-vo-val { font-size: 1.1rem; font-weight: 900; }
 .pm-vo-over .pm-vo-val { color: #4ade80; }
 .pm-vo-under .pm-vo-val { color: #f87171; }
@@ -15386,19 +15396,19 @@ tr:last-child td{border-bottom:none}
 .pm-vsopp-list { display: flex; flex-direction: column; }
 .pm-vsopp-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid #1f232b; }
 .pm-vsopp-row:last-child { border-bottom: none; padding-bottom: 0; }
-.pm-vo-date { font-size: 0.8rem; color: #94a3b8; }
+.pm-vo-date { font-size: 0.8rem; color: #ffffff; }
 .pm-vo-res { font-size: 0.85rem; font-weight: 800; }
 .pm-res-over { color: #4ade80; }
 .pm-res-under { color: #f87171; }
-.pm-res-push { color: #cbd5e1; }
+.pm-res-push { color: #ffffff; }
 .pm-stats-section { margin-bottom: 0; }
 .pm-stats-list { background: #12141a; border: 1px solid #232832; border-radius: 12px; overflow: hidden; }
 .pm-stat { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #1f232b; }
 .pm-stat:last-child { border-bottom: none; }
 .pm-stat:nth-child(even) { background: rgba(255,255,255,0.01); }
-.pm-stat .k { font-size: 0.8rem; color: #cbd5e1; font-weight: 700; line-height: 1.35; }
+.pm-stat .k { font-size: 0.8rem; color: #ffffff; font-weight: 700; line-height: 1.35; }
 .pm-stat .v { font-size: 0.85rem; font-weight: 700; color: #f8fafc; text-align: right; max-width: 60%; line-height: 1.3; }
-.pm-stat-note { display: block; margin-top: 3px; color: #64748b; font-size: .66rem; font-weight: 600; line-height: 1.35; }
+.pm-stat-note { display: block; margin-top: 3px; color: #ffffff; font-size: .66rem; font-weight: 600; line-height: 1.35; }
 .pm-stat .v .pm-stat-note { text-align: right; }
 .pm-score-stat { background: rgba(245,158,11,0.08) !important; }
 .pm-score-stat .k { color: #fbbf24; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -15406,7 +15416,7 @@ tr:last-child td{border-bottom:none}
 .pm-gold-bright { color: #f59e0b !important; font-size: 1.1rem !important; font-weight: 900 !important; }
 .pm-text-green { color: #4ade80 !important; }
 .pm-text-red { color: #f87171 !important; }
-.pm-text-gray { color: #94a3b8 !important; }
+.pm-text-gray { color: #ffffff !important; }
 @media (max-width: 480px) { .pm-header { padding: 20px 16px 16px; } .pm-body { padding: 16px 16px 20px; } .pm-split-card { padding: 12px 10px; } .pm-split-val { font-size: 1.25rem; } .pm-stat { padding: 10px 12px; } .pm-pick-badge { font-size: 0.8rem; padding: 5px 10px; } }
 @media (max-width: 360px) { .pm-ov { padding: 8px; } .pm-split-grid { grid-template-columns: 1fr; } .pm-split-card { min-height: 92px; } }
 
@@ -15595,7 +15605,7 @@ function _nflNavNotice(title,msg){
     document.body.appendChild(ov);
   }
   ov.style.display='flex';
-  ov.innerHTML='<div style="margin:auto;max-width:460px;background:#0b1222;border:1px solid #be185d;border-radius:14px;padding:20px 22px;color:#e2e8f0;font-size:.86rem;line-height:1.5">'
+  ov.innerHTML='<div style="margin:auto;max-width:460px;background:#0b1222;border:1px solid #be185d;border-radius:14px;padding:20px 22px;color:#ffffff;font-size:.86rem;line-height:1.5">'
     +'<div style="font-weight:950;color:#f472b6;font-size:1rem;margin-bottom:8px">'+title+'</div>'+msg
     +'<div style="text-align:right;margin-top:14px"><button onclick="document.getElementById(&#39;nfl-nav-notice&#39;).style.display=&#39;none&#39;" style="background:#be185d;color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:900;cursor:pointer">OK</button></div></div>';
 }
@@ -15652,8 +15662,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
 </nav>
 <style>
 .nfl-bets-tbl{width:100%;border-collapse:collapse;font-size:.82rem}
-.nfl-bets-tbl th{padding:7px 10px;text-align:left;font-size:.72rem;color:#9ca3af;font-weight:700;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid #2a2a2a;white-space:nowrap}
-.nfl-bets-tbl td{padding:8px 10px;border-bottom:1px solid #161616;vertical-align:middle;color:#e5e7eb}
+.nfl-bets-tbl th{padding:7px 10px;text-align:left;font-size:.72rem;color:#ffffff;font-weight:700;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid #2a2a2a;white-space:nowrap}
+.nfl-bets-tbl td{padding:8px 10px;border-bottom:1px solid #161616;vertical-align:middle;color:#ffffff}
 .nfl-bets-tbl tr:last-child td{border-bottom:none}
 .nfl-bets-tbl tr:hover td{background:rgba(255,255,255,.02)}
 /* NFL Track Record */
@@ -15680,13 +15690,13 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
 .nfl-trk-group-head::-webkit-details-marker{display:none}
 .nfl-trk-group[open]>.nfl-trk-group-head{border-bottom:1px solid rgba(148,163,184,.16)}
  .nfl-trk-group-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
- .nfl-trk-group-kicker{font-size:.7rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.14em;font-weight:900}
+ .nfl-trk-group-kicker{font-size:.7rem;color:#ffffff;text-transform:uppercase;letter-spacing:.14em;font-weight:900}
  .nfl-trk-group-name{font-size:1.12rem;color:#fff;font-weight:950;letter-spacing:.01em}
  .nfl-trk-group-side{font-size:.74rem;font-weight:950;letter-spacing:.1em;padding:5px 10px;border-radius:999px;color:var(--trk-accent,#67e8f9);border:1px solid color-mix(in srgb,var(--trk-accent,#67e8f9) 55%,transparent);background:color-mix(in srgb,var(--trk-accent,#67e8f9) 12%,transparent)}
- .nfl-trk-group-summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#cbd5e1;font-size:.86rem;font-weight:800}
+ .nfl-trk-group-summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#ffffff;font-size:.86rem;font-weight:800}
  .nfl-trk-group-rate{font-size:1.12rem;font-family:monospace;font-weight:950;color:var(--trk-accent,#67e8f9)}
  .nfl-trk-group-pl{font-family:monospace;font-weight:950}
-.nfl-trk-group-toggle{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border:1px solid #475569;border-radius:7px;color:#e2e8f0;font-size:1rem;font-weight:900;line-height:1;background:#111827}
+.nfl-trk-group-toggle{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border:1px solid #475569;border-radius:7px;color:#ffffff;font-size:1rem;font-weight:900;line-height:1;background:#111827}
 .nfl-trk-group-toggle:after{content:"+"}
 .nfl-trk-group[open] .nfl-trk-group-toggle:after{content:"−"}
  .nfl-trk-table-scroll{overflow-x:auto}
@@ -15694,27 +15704,27 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
  .nfl-trk-result.win{color:#86efac;background:rgba(34,197,94,.15);border:1px solid rgba(74,222,128,.35)}
  .nfl-trk-result.loss{color:#fca5a5;background:rgba(239,68,68,.15);border:1px solid rgba(248,113,113,.35)}
  .nfl-trk-result.push{color:#fde68a;background:rgba(234,179,8,.15);border:1px solid rgba(250,204,21,.35)}
- .nfl-trk-result.void{color:#cbd5e1;background:rgba(100,116,139,.15);border:1px solid rgba(148,163,184,.25)}
- .nfl-trk-result.pending{color:#cbd5e1;background:rgba(100,116,139,.15);border:1px solid rgba(148,163,184,.25)}
+ .nfl-trk-result.void{color:#ffffff;background:rgba(100,116,139,.15);border:1px solid rgba(148,163,184,.25)}
+ .nfl-trk-result.pending{color:#ffffff;background:rgba(100,116,139,.15);border:1px solid rgba(148,163,184,.25)}
  .nfl-parlay-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;text-align:left}
  .nfl-parlay-filter-group{background:#101010;border:1px solid #292929;border-radius:11px;padding:11px}
 .nfl-game-filter-dropdown>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;color:#93c5fd;font-size:.68rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
 .nfl-game-filter-dropdown>summary::-webkit-details-marker{display:none}
 .nfl-game-filter-dropdown>summary:after{content:"▼";color:#60a5fa;font-size:.62rem;transition:transform .15s ease}
 .nfl-game-filter-dropdown[open]>summary:after{transform:rotate(180deg)}
-.nfl-game-filter-summary{margin-left:auto;color:#9ca3af;font-size:.62rem;font-weight:800;letter-spacing:0;text-transform:none}
+.nfl-game-filter-summary{margin-left:auto;color:#ffffff;font-size:.62rem;font-weight:800;letter-spacing:0;text-transform:none}
 .nfl-game-filter-panel{padding-top:11px;margin-top:9px;border-top:1px solid #252525}
 .nfl-game-filter-panel .nfl-parlay-filter-actions{display:flex;justify-content:flex-end;margin-bottom:9px}
  .nfl-parlay-filter-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
- .nfl-parlay-filter-title{color:#e5e7eb;font-size:.72rem;font-weight:950;letter-spacing:.05em;text-transform:uppercase}
+ .nfl-parlay-filter-title{color:#ffffff;font-size:.72rem;font-weight:950;letter-spacing:.05em;text-transform:uppercase}
  .nfl-parlay-filter-actions{display:flex;gap:5px}
- .nfl-parlay-filter-actions button{background:#1f2937;color:#cbd5e1;border:1px solid #374151;border-radius:6px;padding:4px 7px;font-size:.6rem;font-weight:900;cursor:pointer}
+ .nfl-parlay-filter-actions button{background:#1f2937;color:#ffffff;border:1px solid #374151;border-radius:6px;padding:4px 7px;font-size:.6rem;font-weight:900;cursor:pointer}
  .nfl-parlay-filter-actions button:hover{border-color:#f59e0b;color:#fbbf24}
  .nfl-parlay-cat-list{display:grid;grid-template-columns:1fr;gap:5px;max-height:190px;overflow:auto;padding-right:3px}
  .nfl-game-filter-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;max-height:150px;overflow:auto;padding-right:3px}
- .nfl-parlay-cat{display:flex;align-items:flex-start;gap:7px;color:#9ca3af;font-size:.67rem;line-height:1.3;cursor:pointer}
+ .nfl-parlay-cat{display:flex;align-items:flex-start;gap:7px;color:#ffffff;font-size:.67rem;line-height:1.3;cursor:pointer}
  .nfl-parlay-cat input{accent-color:#f59e0b;margin-top:1px}
- .nfl-parlay-cat-empty{color:#64748b;font-size:.65rem;line-height:1.4}
+ .nfl-parlay-cat-empty{color:#ffffff;font-size:.65rem;line-height:1.4}
  .nfl-parlay-source{display:inline-block;margin-left:6px;padding:2px 5px;border-radius:5px;font-size:.54rem;font-weight:950;letter-spacing:.04em;vertical-align:1px}
  .nfl-parlay-source.normal{color:#93c5fd;background:rgba(59,130,246,.15)}
  .nfl-parlay-source.coach{color:#86efac;background:rgba(34,197,94,.15)}
@@ -15722,23 +15732,23 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
  .nfl-td-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
  .nfl-td-kicker{color:#facc15;font-size:.64rem;font-weight:950;letter-spacing:.13em;text-transform:uppercase}
  .nfl-td-title{font-family:'Playfair Display',serif;color:#fff;font-size:1.4rem;margin-top:4px}
- .nfl-td-sub{color:#94a3b8;font-size:.74rem;line-height:1.5;margin-top:5px;max-width:720px}
+ .nfl-td-sub{color:#ffffff;font-size:.74rem;line-height:1.5;margin-top:5px;max-width:720px}
  .nfl-td-count{color:#fde68a;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.3);border-radius:999px;padding:6px 11px;font-size:.68rem;font-weight:950}
   .nfl-td-controls{display:flex;align-items:flex-end;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-  .nfl-td-game-label{display:flex;flex-direction:column;gap:4px;color:#a3a38d;font-size:.56rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;text-align:left}
+  .nfl-td-game-label{display:flex;flex-direction:column;gap:4px;color:#ffffff;font-size:.56rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;text-align:left}
   .nfl-td-game-select{min-width:170px;max-width:240px;background:#11110d;color:#fff;border:1px solid rgba(250,204,21,.35);border-radius:8px;padding:7px 9px;font-size:.7rem;font-weight:800}
  .nfl-td-table-wrap{overflow-x:auto;margin-top:14px;border:1px solid #2d2d22;border-radius:12px}
  .nfl-td-table{width:100%;border-collapse:collapse;min-width:790px;font-size:.72rem}
- .nfl-td-table th{background:#11110d;color:#a3a38d;text-align:left;padding:9px 10px;font-size:.58rem;text-transform:uppercase;letter-spacing:.07em}
- .nfl-td-table td{padding:11px 10px;border-top:1px solid #29291f;color:#e5e7eb;vertical-align:middle}
+ .nfl-td-table th{background:#11110d;color:#ffffff;text-align:left;padding:9px 10px;font-size:.58rem;text-transform:uppercase;letter-spacing:.07em}
+ .nfl-td-table td{padding:11px 10px;border-top:1px solid #29291f;color:#ffffff;vertical-align:middle}
  .nfl-td-player{appearance:none;background:none;border:0;padding:0;color:#fff;font:inherit;font-weight:950;cursor:pointer;text-align:left}
  .nfl-td-player:hover,.nfl-td-player:focus-visible{color:#facc15;outline:none}
  .nfl-td-rank{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:50%;background:rgba(250,204,21,.12);color:#fde68a;font-weight:950}
  .nfl-td-prob{color:#86efac;font-weight:950;font-family:monospace}
  .nfl-td-edge{color:#4ade80;font-weight:950;font-family:monospace}
- .nfl-td-method{margin-top:10px;color:#6b7280;font-size:.64rem;line-height:1.45}
+ .nfl-td-method{margin-top:10px;color:#ffffff;font-size:.64rem;line-height:1.45}
  .nfl-gp-filters{display:grid;grid-template-columns:minmax(130px,160px) minmax(110px,140px) minmax(0,1fr);gap:10px;align-items:end;margin-bottom:14px}
- .nfl-gp-filter{display:flex;flex-direction:column;gap:6px;min-width:0;color:#9ca3af;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em}
+ .nfl-gp-filter{display:flex;flex-direction:column;gap:6px;min-width:0;color:#ffffff;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em}
  .nfl-gp-filter .date-input{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
    .nfl-gp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:16px;padding:4px 0}
    .nfl-gp-game{position:relative;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#13161f 0%,#0b0e14 100%);border:1px solid #1e293b;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;min-width:0}
@@ -15746,22 +15756,22 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   .nfl-gp-game:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
   .nfl-gp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02)}
   .nfl-gp-matchup{color:#f8fafc;font-size:1.05rem;font-weight:900;letter-spacing:-.02em}
-  .nfl-gp-date{display:block;color:#94a3b8;font-size:.65rem;margin-top:4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .nfl-gp-date{display:block;color:#ffffff;font-size:.65rem;margin-top:4px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
   .nfl-gp-badges{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
   .nfl-gp-badge{border-radius:4px;padding:3px 7px;color:#fff;font-size:.58rem;font-weight:800;letter-spacing:.04em;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.25)}
   .nfl-gp-teams{display:flex;flex-direction:column;gap:12px;padding:16px}
   .nfl-gp-team{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr) 60px;grid-template-rows:auto auto auto;gap:4px 10px;align-items:center}
   .nfl-gp-logo{width:40px;height:40px;object-fit:contain;grid-row:1/3;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
-  .nfl-gp-abbr{color:#cbd5e1;font-size:1rem;font-weight:800;line-height:1.1;grid-column:2;grid-row:1}
+  .nfl-gp-abbr{color:#ffffff;font-size:1rem;font-weight:800;line-height:1.1;grid-column:2;grid-row:1}
   .nfl-gp-team.pick .nfl-gp-abbr{color:#fff}
-  .nfl-gp-sp{color:#64748b;font-size:.62rem;grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;margin-top:2px}
+  .nfl-gp-sp{color:#ffffff;font-size:.62rem;grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;margin-top:2px}
   .nfl-gp-ranks{display:flex;gap:4px;align-items:center}
-  .nfl-gp-rank{font-size:.55rem;padding:2px 5px;border-radius:4px;background:#0f172a;color:#94a3b8;font-weight:800;letter-spacing:.03em;border:1px solid #1e293b}
+  .nfl-gp-rank{font-size:.55rem;padding:2px 5px;border-radius:4px;background:#0f172a;color:#ffffff;font-weight:800;letter-spacing:.03em;border:1px solid #1e293b}
   .nfl-gp-rank.off{color:#93c5fd;background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.2)}
   .nfl-gp-rank.def{color:#86efac;background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.2)}
   .nfl-gp-win-box{grid-column:3;grid-row:1/3;display:flex;flex-direction:column;align-items:flex-end;justify-content:center}
-  .nfl-gp-win{color:#cbd5e1;font-size:1.1rem;font-weight:900;line-height:1}
-  .nfl-gp-win small{display:block;color:#64748b;font-size:.52rem;letter-spacing:.05em;text-transform:uppercase;margin-top:4px;font-weight:800;text-align:right}
+  .nfl-gp-win{color:#ffffff;font-size:1.1rem;font-weight:900;line-height:1}
+  .nfl-gp-win small{display:block;color:#ffffff;font-size:.52rem;letter-spacing:.05em;text-transform:uppercase;margin-top:4px;font-weight:800;text-align:right}
   .nfl-gp-team.pick .nfl-gp-win{color:#4ade80}
   .nfl-gp-team.pick .nfl-gp-win small{color:#22c55e}
   .nfl-gp-barline{grid-column:1/-1;grid-row:3;width:100%;min-width:0;margin-top:6px}
@@ -15769,9 +15779,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   .nfl-gp-bar>span{display:block;height:100%;border-radius:4px;transition:width .4s ease}
   .nfl-gp-callouts{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px;margin-top:auto}
   .nfl-gp-callout{min-width:0;border-left:2px solid #334155;padding-left:10px}
-  .nfl-gp-callout .k{color:#64748b;font-size:.56rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-  .nfl-gp-callout .v{color:#e2e8f0;font-size:.76rem;font-weight:700;margin-top:5px;line-height:1.4}
-  .nfl-gp-why{padding:14px 16px;background:rgba(0,0,0,.2);border-top:1px solid #1e293b;color:#94a3b8;font-size:.7rem;line-height:1.5}
+  .nfl-gp-callout .k{color:#ffffff;font-size:.56rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+  .nfl-gp-callout .v{color:#ffffff;font-size:.76rem;font-weight:700;margin-top:5px;line-height:1.4}
+  .nfl-gp-why{padding:14px 16px;background:rgba(0,0,0,.2);border-top:1px solid #1e293b;color:#ffffff;font-size:.7rem;line-height:1.5}
   .nfl-gp-why-title{display:flex;align-items:center;gap:6px;color:#818cf8;font-weight:900;font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
   .nfl-gp-why-title::before{content:'';display:block;width:4px;height:4px;background:#818cf8;border-radius:50%}
   .nfl-gp-why ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px}
@@ -15782,7 +15792,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   .nfl-gp-track{margin:0;border-top:1px solid #1e293b;background:#070d1a}
   .nfl-gp-track summary{list-style:none;cursor:pointer;padding:8px 12px;color:#a78bfa;font-size:.62rem;font-weight:900;letter-spacing:.07em}
   .nfl-gp-track summary::-webkit-details-marker{display:none}
-  .nfl-gp-track summary:after{content:'Show';float:right;color:#64748b}
+  .nfl-gp-track summary:after{content:'Show';float:right;color:#ffffff}
   .nfl-gp-track[open] summary:after{content:'Hide'}
   .nfl-gp-track-body{border-top:1px solid #111c2e}
   .nfl-games-jump{cursor:pointer;border-color:rgba(245,158,11,.55)!important;background:linear-gradient(145deg,rgba(245,158,11,.16),rgba(17,24,39,.8))!important}
@@ -15790,7 +15800,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   .nfl-by-game{margin-top:20px;border:1px solid rgba(245,158,11,.35);border-radius:16px;background:linear-gradient(145deg,rgba(120,53,15,.12),rgba(15,23,42,.72));overflow:hidden;scroll-margin-top:16px}
   .nfl-by-game-head{padding:16px 18px;border-bottom:1px solid rgba(245,158,11,.2);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
   .nfl-by-game-title{color:#fbbf24;font-size:1.05rem;font-weight:950}
-  .nfl-by-game-sub{color:#94a3b8;font-size:.7rem;margin-top:4px}
+  .nfl-by-game-sub{color:#ffffff;font-size:.7rem;margin-top:4px}
   .nfl-by-game-count{color:#fde68a;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);border-radius:999px;padding:5px 10px;font-size:.66rem;font-weight:900}
   .nfl-by-game-list{padding:12px}
   .nfl-game-group{margin-bottom:8px;border:1px solid #263244;border-radius:12px;background:#0a1120;overflow:hidden}
@@ -15800,7 +15810,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   .nfl-game-group summary:hover{background:rgba(124,58,237,.1)}
   .nfl-game-group summary:after{content:'Show picks';color:#a78bfa;font-size:.62rem;font-weight:900}
   .nfl-game-group[open] summary:after{content:'Hide picks'}
-  .nfl-game-group-meta{display:flex;align-items:center;gap:8px;color:#94a3b8;font-size:.63rem;font-weight:750}
+  .nfl-game-group-meta{display:flex;align-items:center;gap:8px;color:#ffffff;font-size:.63rem;font-weight:750}
   .nfl-game-pick-count{color:#fbbf24;background:rgba(245,158,11,.1);border-radius:999px;padding:3px 8px;font-weight:900}
   .nfl-game-group-body{border-top:1px solid #263244;padding:5px 12px 10px}
  @media(max-width:620px){.nfl-parlay-filters{grid-template-columns:1fr}}
@@ -15813,16 +15823,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
    .nfl-trk-compact thead{display:none}
    .nfl-trk-compact tr{padding:9px 11px;border-bottom:1px solid rgba(51,65,85,.65)}
    .nfl-trk-compact td{display:grid;grid-template-columns:92px minmax(0,1fr);gap:9px;border:0;padding:5px 0!important}
-   .nfl-trk-compact td:before{content:attr(data-label);color:#64748b;font-size:.66rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
+   .nfl-trk-compact td:before{content:attr(data-label);color:#ffffff;font-size:.66rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
  }
 </style>
 <div id="nfl-mybets-card" style="display:none;max-width:960px;margin:18px auto 0;padding:0 16px">
   <div class="card" style="padding:20px 22px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128176; My Bets</h2>
-      <button onclick="document.getElementById(&#39;nfl-mybets-card&#39;).style.display=&#39;none&#39;" style="background:#1f2937;border:none;color:#9ca3af;border-radius:8px;padding:8px 11px;font-size:.9rem;cursor:pointer">&#215;</button>
+      <button onclick="document.getElementById(&#39;nfl-mybets-card&#39;).style.display=&#39;none&#39;" style="background:#1f2937;border:none;color:#ffffff;border-radius:8px;padding:8px 11px;font-size:.9rem;cursor:pointer">&#215;</button>
     </div>
-    <div id="nfl-mybets-body"><p style="color:#9ca3af;font-size:.85rem">Loading&#8230;</p></div>
+    <div id="nfl-mybets-body"><p style="color:#ffffff;font-size:.85rem">Loading&#8230;</p></div>
   </div>
 </div>
 <main>
@@ -15860,16 +15870,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div class="nfl-tool-card">
       <button type="button" class="nfl-parlay-x" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" aria-label="Close" onclick="closeNflRoleRisk()">&#10005; Close</button>
       <div style="font-size:1.1rem;font-weight:950;color:#fff;padding-right:40px">&#9888; Pregame Role Risk Monitor</div>
-      <div id="nflRoleRiskBody" style="margin-top:8px;color:#94a3b8;font-size:.8rem">Run picks or load a saved NFL board first.</div>
+      <div id="nflRoleRiskBody" style="margin-top:8px;color:#ffffff;font-size:.8rem">Run picks or load a saved NFL board first.</div>
     </div>
   </div>
   <div class="nfl-parlay-ov" id="nflParlayOv" onclick="if(event.target===this)closeNflParlay()">
   <div class="card" id="parlayCard" style="text-align:center;max-width:600px;margin:0 auto 16px">
     <button type="button" class="nfl-parlay-x" style="width:auto;height:auto;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap" aria-label="Close" onclick="closeNflParlay()">&#10005; Close</button>
-    <h2 style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:#fff;margin-bottom:6px">🎰 Auto Parlay Builder <span style="font-size:.7rem;color:#777;font-family:sans-serif">admin only</span></h2>
-    <p style="font-size:.74rem;color:#888;margin-bottom:14px">Best available legs from the loaded board — priced odds combined</p>
+    <h2 style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700;color:#fff;margin-bottom:6px">🎰 Auto Parlay Builder <span style="font-size:.7rem;color:#ffffff;font-family:sans-serif">admin only</span></h2>
+    <p style="font-size:.74rem;color:#ffffff;margin-bottom:14px">Best available legs from the loaded board — priced odds combined</p>
     <div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap">
-      <label style="color:#9ca3af;font-size:.85rem;font-weight:600">Legs
+      <label style="color:#ffffff;font-size:.85rem;font-weight:600">Legs
         <select id="parlayLegs" style="background:#1a1a1a;color:#fff;border:1px solid #333;border-radius:8px;padding:8px 12px;font-size:.9rem;font-weight:700;margin-left:6px">
           <option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
         </select>
@@ -15878,10 +15888,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
       <button class="btn" onclick="generateParlay()" style="background:#1f2937;color:#fff">🎲 Generate New</button>
     </div>
     <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:13px">
-      <span style="color:#9ca3af;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em">Odds</span>
+      <span style="color:#ffffff;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em">Odds</span>
       <button type="button" id="nflParlayOddsAll" aria-pressed="true" onclick="_nflParlaySetOddsMode('all')" style="background:#f59e0b;color:#111827;border:1px solid #f59e0b;border-radius:8px;padding:7px 12px;font-size:.75rem;font-weight:900;cursor:pointer">All Odds</button>
-      <button type="button" id="nflParlayOddsPlus" aria-pressed="false" onclick="_nflParlaySetOddsMode('plus')" style="background:#1f2937;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:7px 12px;font-size:.75rem;font-weight:900;cursor:pointer">+ Odds</button>
-      <button type="button" id="nflParlayOddsMinus" aria-pressed="false" onclick="_nflParlaySetOddsMode('minus')" style="background:#1f2937;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:7px 12px;font-size:.75rem;font-weight:900;cursor:pointer">− Odds</button>
+      <button type="button" id="nflParlayOddsPlus" aria-pressed="false" onclick="_nflParlaySetOddsMode('plus')" style="background:#1f2937;color:#ffffff;border:1px solid #374151;border-radius:8px;padding:7px 12px;font-size:.75rem;font-weight:900;cursor:pointer">+ Odds</button>
+      <button type="button" id="nflParlayOddsMinus" aria-pressed="false" onclick="_nflParlaySetOddsMode('minus')" style="background:#1f2937;color:#ffffff;border:1px solid #374151;border-radius:8px;padding:7px 12px;font-size:.75rem;font-weight:900;cursor:pointer">− Odds</button>
     </div>
     <div class="nfl-parlay-filters">
       <details class="nfl-parlay-filter-group nfl-game-filter-dropdown" style="grid-column:1/-1;border-color:rgba(59,130,246,.35)">
@@ -16042,20 +16052,20 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
       <div>Requires a loaded NFL board and genuine sportsbook prices. Safest Bets ranks the selected sides by implied probability; Coach Edge equals app probability minus sportsbook-implied probability. Filters stay active for every preset, including TD and alternate-line Top 10. Top 10 · Each Selected Market builds a separate positive-edge Top 10 for every checked market.</div>
     </details>
     <div id="nflCoachAnswer" class="nfl-coach-answer"></div>
-    <div id="nflCoachCaptureStatus" style="min-height:1.2em;margin-top:8px;color:#94a3b8;font-size:.7rem"></div>
+    <div id="nflCoachCaptureStatus" style="min-height:1.2em;margin-top:8px;color:#ffffff;font-size:.7rem"></div>
   </div>
   <div id="nfl-coach-track-section" class="card" style="display:none;max-width:960px;margin:0 auto 16px;padding:20px 22px">
     <div style="margin-bottom:14px">
       <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128202; NFL AI Coach Track Record <span id="nflCoachSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
-       <div style="color:#7c8aa0;font-size:.76rem;margin-top:4px">All Coach presets are captured automatically by daily/full-week Run Picks before their included games start. Category buttons display picks only—they do not save or change records. Kept separate from Main, Overflow, Game Predictor, and historical records.</div>
+       <div style="color:#ffffff;font-size:.76rem;margin-top:4px">All Coach presets are captured automatically by daily/full-week Run Picks before their included games start. Category buttons display picks only—they do not save or change records. Kept separate from Main, Overflow, Game Predictor, and historical records.</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
       <select id="nflCoachTrkSource" class="date-input" onchange="_nflCoachTrackAwaitingSelection()">
         <option value="official">Official Coach</option>
         <option value="historical">Historical Edge Coach</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
       <select id="nflCoachTrkPeriod" class="date-input" onchange="renderNflCoachTrack()">
         <option value="day">Day</option>
         <option value="week">Week</option>
@@ -16063,10 +16073,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="season">Season</option>
         <option value="all">All Time</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
       <input type="date" id="nflCoachTrkDate" class="date-input" value="__TODAY__" style="width:auto" onchange="_nflCoachTrkDayName();_nflCoachTrackAwaitingSelection()">
       <span id="nflCoachTrkDayName" style="color:#34d399;font-weight:700;font-size:.9rem"></span>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
       <input type="number" id="nflCoachTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflCoachTrack()">
       <button onclick="loadNflCoachTrack()" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
       <button id="nflCoachTrkBtnCat" onclick="nflCoachTrkSetTab('cat')" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
@@ -16080,7 +16090,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   <div class="nfl-pan-empty">No Game Predictor picks are loaded yet. Press <b>Run Picks</b> for today.</div>
   <div id="nfl-gp-card" style="display:none;max-width:1500px;margin:18px auto 0;padding:0 16px">
     <div style="display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:900;color:#a78bfa;margin-bottom:6px;letter-spacing:0.02em"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#a78bfa"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3v0a2 2 0 0 1 2 2v0c0 1.1.9 2 2 2v0a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2v0a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/></svg> GAME PREDICTOR &#8212; TODAY&#39;S WINNERS</div>
-    <div style="font-size:.72rem;color:#64748b;margin-bottom:14px">Model blends recent L5 form, last completed season offense/defense, home-field advantage, and venue-aware results from the last five head-to-head meetings. Tap a game for the full breakdown.</div>
+    <div style="font-size:.72rem;color:#ffffff;margin-bottom:14px">Model blends recent L5 form, last completed season offense/defense, home-field advantage, and venue-aware results from the last five head-to-head meetings. Tap a game for the full breakdown.</div>
     <button type="button" onclick="openNflGameSim()" style="background:#0e7490;border:1px solid #0e7490;color:#fff;border-radius:8px;padding:7px 12px;font-size:.78rem;font-weight:800;cursor:pointer;margin:0 0 12px">&#127922; Open 10K Game Simulator</button>
     <div id="nfl-gp-body"></div>
   </div>
@@ -16110,7 +16120,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
       <div>
         <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#a78bfa"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3v0a2 2 0 0 1 2 2v0c0 1.1.9 2 2 2v0a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2v0a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/></svg> NFL Game Predictor Record <span style="color:#fbbf24;font-size:.7rem;font-family:sans-serif">SYSTEM: SELECTED</span></h2>
-        <div style="color:#7c8aa0;font-size:.76rem;margin-top:4px">Official pre-game forecasts tracked separately for game winners and point totals.</div>
+        <div style="color:#ffffff;font-size:.76rem;margin-top:4px">Official pre-game forecasts tracked separately for game winners and point totals.</div>
       </div>
       <button onclick="loadNflGpRecord()" style="background:#6d28d9;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
     </div>
@@ -16134,15 +16144,15 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
   <div id="nfl-main-track-card" class="card" style="display:none;padding:20px 22px;scroll-margin-top:90px">
     <div style="margin-bottom:14px">
       <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128202; NFL Track Record <span id="nflTrackSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
-      <div style="color:#7c8aa0;font-size:.76rem;margin-top:4px">Top 10 picks per category. Receiving Yards and Receptions have separate WR, TE and RB lists for each side. Existing saved records keep their original format; new captures use the position split. Historical Analysis remains separate from the official pre-game record.</div>
+      <div style="color:#ffffff;font-size:.76rem;margin-top:4px">Top 10 picks per category. Receiving Yards and Receptions have separate WR, TE and RB lists for each side. Existing saved records keep their original format; new captures use the position split. Historical Analysis remains separate from the official pre-game record.</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
       <select id="nflTrkSource" class="date-input" onchange="nflTrkSourceChanged()">
         <option value="official">Official</option>
         <option value="historical">Historical Analysis</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
       <select id="nflTrkPeriod" class="date-input" onchange="renderNflTrackDay()">
         <option value="day">Day</option>
         <option value="week">Week</option>
@@ -16150,10 +16160,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="season">Season</option>
         <option value="all">All Time</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
       <input type="date" id="nflTrkDate" class="date-input" style="width:auto" onchange="_nflTrkDayName();renderNflTrackDay()">
       <span id="nflTrkDayName" style="color:#34d399;font-weight:700;font-size:.9rem"></span>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
       <input type="number" id="nflTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflTrackDay()">
       <button onclick="loadNflTrackRecord()" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
       <button id="nflTrkBtnCat" onclick="nflTrkSetTab('cat')" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
@@ -16168,12 +16178,12 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
       <div style="color:#9a7b63;font-size:.76rem;margin-top:4px">Ranks 11+ tracked separately from each category&#39;s Top 10 picks. New receiving captures use ranks 11–20 independently for WR, TE and RB on each side.</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
       <select id="nflOvfSource" class="date-input" onchange="renderNflOverflowDay()">
         <option value="official">Official</option>
         <option value="historical">Historical Analysis</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
       <select id="nflOvfPeriod" class="date-input" onchange="renderNflOverflowDay()">
         <option value="day">Day</option>
         <option value="week">Week</option>
@@ -16181,36 +16191,36 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="season">Season</option>
         <option value="all">All Time</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
       <input type="date" id="nflOvfDate" class="date-input" style="width:auto" onchange="_nflOvfDayName();renderNflOverflowDay()">
       <span id="nflOvfDayName" style="color:#f59e0b;font-weight:700;font-size:.9rem"></span>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
       <input type="number" id="nflOvfStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflOverflowDay()">
       <button onclick="loadNflOverflowRecord()" style="background:#92400e;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
       <button id="nflOvfBtnCat" onclick="nflOvfSetTab('cat')" style="background:#92400e;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
       <button id="nflOvfBtnList" onclick="nflOvfSetTab('list')" style="background:#1f2937;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">Full List</button>
     </div>
     <div id="nflOvfSummary"></div>
-    <div id="nflOvfBody"><p style="color:#94a3b8">Select the record, period, and date, then click Get Results.</p></div>
+    <div id="nflOvfBody"><p style="color:#ffffff">Select the record, period, and date, then click Get Results.</p></div>
   </div>
   <div id="nfl-hc-track-card" class="card" style="display:none;padding:20px 22px;border-color:#c2410c">
     <div style="margin-bottom:14px">
       <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128293; Hot / &#10052;&#65039; Cold Track Record <span id="nflHcSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
-      <div style="color:#9a8b7c;font-size:.76rem;margin-top:4px">Hot, Cold and Double Cold plays have their own record and are not shown or counted in the NFL Track Record, NFL Overflow or Edge Track Record. Top 10 = ranks 1&#8211;10 per category &middot; Overflow = ranks 11&#8211;20 &middot; Coach = the Hot / Cold / Double Cold &middot; Top 10 Coach presets.</div>
+      <div style="color:#ffffff;font-size:.76rem;margin-top:4px">Hot, Cold and Double Cold plays have their own record and are not shown or counted in the NFL Track Record, NFL Overflow or Edge Track Record. Top 10 = ranks 1&#8211;10 per category &middot; Overflow = ranks 11&#8211;20 &middot; Coach = the Hot / Cold / Double Cold &middot; Top 10 Coach presets.</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
       <select id="nflHcTrkSource" class="date-input" onchange="loadNflHcTrack()">
         <option value="official">Official</option>
         <option value="historical">Historical Analysis</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Section</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Section</label>
       <select id="nflHcTrkTier" class="date-input" onchange="renderNflHcTrack()">
         <option value="top10">Top 10</option>
         <option value="overflow">Overflow 11&#8211;20</option>
         <option value="coach">Coach presets</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Form</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Form</label>
       <select id="nflHcTrkForm" class="date-input" onchange="renderNflHcTrack()">
         <option value="ALL">All</option>
         <option value="HOT">Hot</option>
@@ -16218,7 +16228,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="DOUBLE">Double Cold</option>
         <option value="DHOT">Double Hot</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
       <select id="nflHcTrkPeriod" class="date-input" onchange="renderNflHcTrack()">
         <option value="day">Day</option>
         <option value="week">Week</option>
@@ -16226,10 +16236,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="season">Season</option>
         <option value="all">All Time</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
       <input type="date" id="nflHcTrkDate" class="date-input" style="width:auto" onchange="_nflHcTrkDayName();renderNflHcTrack()">
       <span id="nflHcTrkDayName" style="color:#fb923c;font-weight:700;font-size:.9rem"></span>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
       <input type="number" id="nflHcTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflHcTrack()">
       <button onclick="loadNflHcTrack()" style="background:#c2410c;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
       <button id="nflHcTrkBtnCat" onclick="nflHcTrkSetTab('cat')" style="background:#c2410c;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
@@ -16237,31 +16247,31 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     </div>
     <div id="nflHcTrkSections"></div>
     <div id="nflHcTrkSummary"></div>
-    <div id="nflHcTrkBody"><p style="color:#94a3b8">Select the record, period, and date, then click Get Results.</p></div>
+    <div id="nflHcTrkBody"><p style="color:#ffffff">Select the record, period, and date, then click Get Results.</p></div>
   </div>
   <div id="nfl-pf-track-card" class="card" style="display:none;padding:20px 22px;border-color:#0d9488">
     <div style="margin-bottom:14px">
       <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128208; Position Funnel Track Record <span id="nflPfSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
-      <div style="color:#94a3b8;font-size:.76rem;margin-top:4px">Position Funnel plays have their own record and are not shown or counted in the NFL Track Record, NFL Overflow, Matchup Funnels or Hot / Cold records. Top 10 = ranks 1&#8211;10 per market and side &middot; Overflow = ranks 11&#8211;20. Plays are saved before kickoff and graded from final box scores.</div>
+      <div style="color:#ffffff;font-size:.76rem;margin-top:4px">Position Funnel plays have their own record and are not shown or counted in the NFL Track Record, NFL Overflow, Matchup Funnels or Hot / Cold records. Top 10 = ranks 1&#8211;10 per market and side &middot; Overflow = ranks 11&#8211;20. Plays are saved before kickoff and graded from final box scores.</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
       <select id="nflPfTrkSource" class="date-input" onchange="renderNflPfTrack()">
         <option value="official">Official</option>
         <option value="historical">Historical Analysis</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Section</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Section</label>
       <select id="nflPfTrkTier" class="date-input" onchange="renderNflPfTrack()">
         <option value="top10">Top 10</option>
         <option value="overflow">Overflow 11&#8211;20</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Side</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Side</label>
       <select id="nflPfTrkSide" class="date-input" onchange="renderNflPfTrack()">
         <option value="ALL">All</option>
         <option value="OVER">Over (soft D)</option>
         <option value="UNDER">Under (tough D)</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
       <select id="nflPfTrkPeriod" class="date-input" onchange="renderNflPfTrack()">
         <option value="day">Day</option>
         <option value="week">Week</option>
@@ -16269,9 +16279,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="season">Season</option>
         <option value="all">All Time</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
       <input type="date" id="nflPfTrkDate" class="date-input" style="width:auto" onchange="renderNflPfTrack()">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
       <input type="number" id="nflPfTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflPfTrack()">
       <button onclick="loadNflPfTrack()" style="background:#0d9488;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
       <button id="nflPfTrkBtnCat" onclick="nflPfTrkSetTab('cat')" style="background:#0d9488;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
@@ -16279,33 +16289,33 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     </div>
     <div id="nflPfTrkSections"></div>
     <div id="nflPfTrkSummary"></div>
-    <div id="nflPfTrkBody"><p style="color:#94a3b8">Select the record, period, and date, then click Get Results.</p></div>
+    <div id="nflPfTrkBody"><p style="color:#ffffff">Select the record, period, and date, then click Get Results.</p></div>
   </div>
   <div id="nfl-st-track-card" class="card" style="display:none;padding:20px 22px;border-color:#e11d48">
     <div style="margin-bottom:14px">
       <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128293; Streaks vs Opponent Track Record <span id="nflStSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
-      <div style="color:#94a3b8;font-size:.76rem;margin-top:4px">Streak plays (100% vs today&#39;s opponent at today&#39;s venue, 2+ games, every market) have their own record. From Dec 10, 2026 only each market&#39;s Top 10 priced Overs and Top 10 priced Unders are tracked (earlier dates saved every streak). It is not shown or counted in the NFL Track Record, NFL Overflow, Matchup Funnels, Hot / Cold or Position Funnel records. Plays are saved before kickoff and graded from final box scores. Anytime TD streaks are shown but never counted in totals.</div>
+      <div style="color:#ffffff;font-size:.76rem;margin-top:4px">Streak plays (100% vs today&#39;s opponent at today&#39;s venue, 2+ games, every market) have their own record. From Dec 10, 2026 only each market&#39;s Top 10 priced Overs and Top 10 priced Unders are tracked (earlier dates saved every streak). It is not shown or counted in the NFL Track Record, NFL Overflow, Matchup Funnels, Hot / Cold or Position Funnel records. Plays are saved before kickoff and graded from final box scores. Anytime TD streaks are shown but never counted in totals.</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
       <select id="nflStTrkSource" class="date-input" onchange="renderNflStTrack()">
         <option value="official">Official</option>
         <option value="historical">Historical Analysis</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Side</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Side</label>
       <select id="nflStTrkSide" class="date-input" onchange="renderNflStTrack()">
         <option value="ALL">All</option>
         <option value="OVER">Over</option>
         <option value="UNDER">Under</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Streak</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Streak</label>
       <select id="nflStTrkLen" class="date-input" onchange="renderNflStTrack()">
         <option value="2">2+ games</option>
         <option value="3">3+ games</option>
         <option value="4">4+ games</option>
         <option value="5">5+ games</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
       <select id="nflStTrkPeriod" class="date-input" onchange="renderNflStTrack()">
         <option value="day">Day</option>
         <option value="week">Week</option>
@@ -16313,9 +16323,9 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <option value="season">Season</option>
         <option value="all">All Time</option>
       </select>
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
       <input type="date" id="nflStTrkDate" class="date-input" style="width:auto" onchange="renderNflStTrack()">
-      <label style="color:#9ca3af;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
       <input type="number" id="nflStTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflStTrack()">
       <button onclick="loadNflStTrack()" style="background:#e11d48;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
       <button id="nflStTrkBtnCat" onclick="nflStTrkSetTab('cat')" style="background:#e11d48;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
@@ -16323,7 +16333,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     </div>
     <div id="nflStTrkSections"></div>
     <div id="nflStTrkSummary"></div>
-    <div id="nflStTrkBody"><p style="color:#94a3b8">Select the record, period, and date, then click Get Results.</p></div>
+    <div id="nflStTrkBody"><p style="color:#ffffff">Select the record, period, and date, then click Get Results.</p></div>
   </div>
 </div>
 <script>
@@ -16497,7 +16507,7 @@ function _nflCoachRenderMarketFilters(){
     return '<label class="nfl-coach-filter-label"><input type="checkbox" class="nfl-coach-market-choice" data-market="'+encodeURIComponent(label)+'"'+(checked?' checked':'')+' onchange="_nflCoachSelectionChanged()"> '+_esc(label)+'</label>';
   }).join('');
   if(quick){
-    quick.innerHTML='<span style="color:#64748b;font-size:.6rem;font-weight:900;align-self:center">ONE-CLICK EXACT:</span>'
+    quick.innerHTML='<span style="color:#ffffff;font-size:.6rem;font-weight:900;align-self:center">ONE-CLICK EXACT:</span>'
       +labels.map(function(label){return '<button type="button" title="Show only '+_esc(label)+'" onclick="_nflCoachOnlyMarket(\\''+label+'\\')">'+_esc(label)+'</button>';}).join('')
       +'<button type="button" onclick="_nflCoachSetMarketFamily(\\'pass\\')">Passing family</button>'
       +'<button type="button" onclick="_nflCoachSetMarketFamily(\\'rush\\')">Rushing family</button>'
@@ -16717,7 +16727,7 @@ function _nflParlaySetOddsMode(mode){
     var active=window.__NFL_PARLAY_ODDS_MODE__===item[0],btn=document.getElementById(item[1]);
     if(!btn)return;
     btn.style.background=active?'#f59e0b':'#1f2937';
-    btn.style.color=active?'#111827':'#e5e7eb';
+    btn.style.color=active?'#111827':'#ffffff';
     btn.style.borderColor=active?'#f59e0b':'#374151';
     btn.setAttribute('aria-pressed',active?'true':'false');
   });
@@ -16790,7 +16800,7 @@ function _renderParlay(randomize){
   var out=document.getElementById('parlayResult');
   if(!out)return;
   var cands=_parlayPool();
-  if(!cands.length){out.innerHTML='<div style="color:#888;padding:10px">No qualifying plays match the selected games and categories.</div>';return;}
+  if(!cands.length){out.innerHTML='<div style="color:#ffffff;padding:10px">No qualifying plays match the selected games and categories.</div>';return;}
   if(cands.length<n){out.innerHTML='<div style="color:#f87171;padding:10px">Only '+cands.length+' qualifying play'+(cands.length!==1?'s':'')+' on the board. Pick a smaller parlay.</div>';return;}
   function _pick(ordered,avoid){var used={},picked=[],i,c;for(i=0;i<ordered.length&&picked.length<n;i++){c=ordered[i];if(used[c.player])continue;if(avoid&&avoid[c.player])continue;used[c.player]=1;picked.push(c);}for(i=0;i<ordered.length&&picked.length<n;i++){c=ordered[i];if(used[c.player])continue;used[c.player]=1;picked.push(c);}return picked;}
   var legs;
@@ -16808,11 +16818,11 @@ function _paintNflParlay(){
   var dec=1,priced=0,missing=0;
   legs.forEach(function(l){if(l.dec){dec*=l.dec;priced++;}else{missing++;}});
   var am=priced?_decToAm(dec):null;var payout=priced?(100*dec):null;
-  var dirColor=function(d){return d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';};
+  var dirColor=function(d){return d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#ffffff';};
   var rows=legs.map(function(l,i){var fo=_fmtOdds(l.odds);return '<div role="button" tabindex="0" onclick="_openNflParlayLeg('+i+')" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\'){event.preventDefault();_openNflParlayLeg('+i+')}" title="Open player matchup details" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #1a1a1a;cursor:pointer">'
     +'<div style="min-width:0">'
-    +'<div style="font-weight:800;color:#fff;font-size:.85rem">'+(i+1)+'. '+l.player+' <span style="color:#777;font-size:.7rem">'+l.team+(l.opp?(' vs '+l.opp):'')+'</span><span class="nfl-parlay-source '+(l.source==='coach'?'coach':'normal')+'">'+(l.source==='coach'?'COACH EDGE':'NORMAL')+'</span></div>'
-    +'<div style="color:#999;font-size:.72rem;margin-top:2px">'+l.market+(l.line!=null?(' · line '+l.line):'')+(l.rate?(' · '+l.rate+'% hit'):'')+'</div>'
+    +'<div style="font-weight:800;color:#fff;font-size:.85rem">'+(i+1)+'. '+l.player+' <span style="color:#ffffff;font-size:.7rem">'+l.team+(l.opp?(' vs '+l.opp):'')+'</span><span class="nfl-parlay-source '+(l.source==='coach'?'coach':'normal')+'">'+(l.source==='coach'?'COACH EDGE':'NORMAL')+'</span></div>'
+    +'<div style="color:#ffffff;font-size:.72rem;margin-top:2px">'+l.market+(l.line!=null?(' · line '+l.line):'')+(l.rate?(' · '+l.rate+'% hit'):'')+'</div>'
     +'</div>'
     +'<div style="display:flex;align-items:center;gap:8px;white-space:nowrap">'
     +'<div style="text-align:right">'
@@ -16822,11 +16832,11 @@ function _paintNflParlay(){
     +'<button id="nflrep'+i+'" onclick="event.stopPropagation();_replaceNflParlayLeg('+i+')" title="Swap this leg for another play" style="background:#1e3a8a;color:#bfdbfe;border:1px solid #1d4ed8;border-radius:7px;padding:4px 9px;font-size:.85rem;cursor:pointer;font-weight:800;line-height:1;flex-shrink:0">&#8635;</button>'
     +'</div></div>';}).join('');
   var header='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid #262626;background:#121212">'
-    +'<span style="font-weight:800;color:#ccc;font-size:.74rem">'+(window._nflParlayMode||'TOP PLAYS')+'</span>'
-    +'<span onclick="closeParlay()" title="Close" style="cursor:pointer;color:#888;font-weight:900;font-size:1.15rem;line-height:1;padding:0 6px">×</span></div>';
+    +'<span style="font-weight:800;color:#ffffff;font-size:.74rem">'+(window._nflParlayMode||'TOP PLAYS')+'</span>'
+    +'<span onclick="closeParlay()" title="Close" style="cursor:pointer;color:#ffffff;font-weight:900;font-size:1.15rem;line-height:1;padding:0 6px">×</span></div>';
   var summary='<div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(245,158,11,.02));border-top:1px solid #262626">'
     +'<div style="font-weight:900;color:#f59e0b">'+n+'-LEG PARLAY</div>'
-    +'<div style="text-align:right">'+(am?('<div style="font-weight:900;color:#4ade80;font-size:1.05rem">'+am+'</div><div style="color:#999;font-size:.7rem">$100 → $'+payout.toFixed(2)+(missing?(' · '+priced+'/'+n+' legs priced'):'')+'</div>'):('<div style="color:#888;font-size:.78rem">No book odds available for these legs</div>'))+'</div>'
+    +'<div style="text-align:right">'+(am?('<div style="font-weight:900;color:#4ade80;font-size:1.05rem">'+am+'</div><div style="color:#ffffff;font-size:.7rem">$100 → $'+payout.toFixed(2)+(missing?(' · '+priced+'/'+n+' legs priced'):'')+'</div>'):('<div style="color:#ffffff;font-size:.78rem">No book odds available for these legs</div>'))+'</div>'
     +'</div>';
   out.innerHTML='<div style="background:#0e0e0e;border:1px solid #262626;border-radius:12px;overflow:hidden">'+header+rows+summary+'</div>';
 }
@@ -16834,7 +16844,7 @@ function _openNflParlayLeg(idx){
   var leg=(window._nflParlayLegs||[])[idx];if(!leg)return;
   if(leg.source==='coach'&&leg.coachDetail&&typeof _nflCoachAccordions==='function'){
     var p=leg.coachDetail;
-    var why='<div style="background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);border-radius:10px;padding:11px 12px;margin:10px 0 14px;color:#cbd5e1;font-size:.78rem;line-height:1.5">'
+    var why='<div style="background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.25);border-radius:10px;padding:11px 12px;margin:10px 0 14px;color:#ffffff;font-size:.78rem;line-height:1.5">'
       +'<b style="color:#86efac">Why this parlay leg:</b> This was a positive Coach Edge candidate that passed your game, category, and odds filters. '
       +'Model probability is <b>'+Number(p.appProb||0).toFixed(1)+'%</b>, sportsbook-implied probability is <b>'+Number(p.implied||0).toFixed(1)+'%</b>, and Coach Edge is <b>'+_nflCoachSigned(Number(p.edge||0))+' points</b>.'
       +'</div>';
@@ -16868,7 +16878,7 @@ function _flashNoNflSwap(idx){
   var b=document.getElementById('nflrep'+idx);
   if(!b)return;
   var old=b.innerHTML;
-  b.innerHTML='none';b.style.background='#374151';b.style.color='#9ca3af';
+  b.innerHTML='none';b.style.background='#374151';b.style.color='#ffffff';
   setTimeout(function(){b.innerHTML=old;b.style.background='#1e3a8a';b.style.color='#bfdbfe';},1000);
 }
 
@@ -17548,7 +17558,7 @@ function _nflRoleRiskBoard(rows){
     var neutral=unverified
       ?unverified+' player'+(unverified===1?'':'s')+' could not be verified on the current ESPN roster/depth feed.'
       :'No verified depth, injury, suspension, or recent-snap warning was found for the loaded players.';
-    return '<details style="margin:14px 0;border:1px solid #334155;border-radius:12px;background:#0b1220;overflow:hidden"><summary style="cursor:pointer;padding:12px 15px;color:#93c5fd;font-weight:950">Pregame Role Risk Monitor · No flagged players</summary><div style="padding:0 15px 12px;color:#94a3b8;font-size:.7rem;line-height:1.45">'+neutral+'</div></details>';
+    return '<details style="margin:14px 0;border:1px solid #334155;border-radius:12px;background:#0b1220;overflow:hidden"><summary style="cursor:pointer;padding:12px 15px;color:#93c5fd;font-weight:950">Pregame Role Risk Monitor · No flagged players</summary><div style="padding:0 15px 12px;color:#ffffff;font-size:.7rem;line-height:1.45">'+neutral+'</div></details>';
   }
   var body=players.map(function(p){
     var key=_ladKey(p);window.__NFLLAD__[key]=p;
@@ -17556,14 +17566,14 @@ function _nflRoleRiskBoard(rows){
     var color=status==='AVOID'?'#fca5a5':'#fde68a';
     var depth=p.depthRank!=null?_esc(p.depthPosition||p.position)+' '+p.depthRank:'Depth unavailable';
     var snap=p.recentSnapPct!=null?Number(p.recentSnapPct).toFixed(0)+'% recent snaps':'Snap trend unavailable';
-    return '<button onclick="openNflLadder(&#39;'+key+'&#39;)" style="width:100%;display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(90px,.7fr) minmax(180px,2fr);gap:10px;align-items:center;text-align:left;background:#0b1220;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#e2e8f0;cursor:pointer">'
-      +'<span><b style="color:#fff">'+_esc(p.name)+'</b><br><small style="color:#94a3b8">'+_esc(p.team)+' · '+_esc(p.position||'')+'</small></span>'
+    return '<button onclick="openNflLadder(&#39;'+key+'&#39;)" style="width:100%;display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(90px,.7fr) minmax(180px,2fr);gap:10px;align-items:center;text-align:left;background:#0b1220;border:1px solid #334155;border-radius:8px;padding:9px 11px;color:#ffffff;cursor:pointer">'
+      +'<span><b style="color:#fff">'+_esc(p.name)+'</b><br><small style="color:#ffffff">'+_esc(p.team)+' · '+_esc(p.position||'')+'</small></span>'
       +'<span style="color:'+color+';font-weight:900">'+status+'<br><small>'+depth+'</small></span>'
-      +'<span style="font-size:.68rem;color:#cbd5e1">'+_esc((p.roleRiskReasons||[]).join(' · ')||'Review role')+'<br><small style="color:#64748b">'+snap+'</small></span></button>';
+      +'<span style="font-size:.68rem;color:#ffffff">'+_esc((p.roleRiskReasons||[]).join(' · ')||'Review role')+'<br><small style="color:#ffffff">'+snap+'</small></span></button>';
   }).join('');
   return '<details open style="margin:14px 0;border:1px solid rgba(251,191,36,.42);border-radius:12px;background:rgba(120,80,0,.08);overflow:hidden">'
     +'<summary style="cursor:pointer;padding:12px 15px;color:#fde68a;font-weight:950">⚠ Pregame Role Risk Monitor · '+players.length+' player'+(players.length===1?'':'s')+'</summary>'
-    +'<div style="padding:0 12px 12px;display:grid;gap:7px"><div style="color:#cbd5e1;font-size:.7rem;line-height:1.45">AVOID players are excluded from Locks, Coach Edge, and Perfect Parlay. WATCH players remain eligible with reduced confidence. Click a player for depth, snap, injury, and source details.</div>'+body+'</div></details>';
+    +'<div style="padding:0 12px 12px;display:grid;gap:7px"><div style="color:#ffffff;font-size:.7rem;line-height:1.45">AVOID players are excluded from Locks, Coach Edge, and Perfect Parlay. WATCH players remain eligible with reduced confidence. Click a player for depth, snap, injury, and source details.</div>'+body+'</div></details>';
 }
 function _spRow(p){
   var key=_ladKey(p); window.__NFLLAD__[key]=p;
@@ -17685,7 +17695,7 @@ function _nflWeatherBannerHtml(){
   var fg=anyHi?'#fecaca':'#fde68a';
   return '<div id="nflWeatherBanner" style="margin:0 0 12px;padding:10px 14px;border-radius:11px;border:1px solid '+bd+';border-left:4px solid '+bd+';background:'+bg+';color:'+fg+'">'
     +'<div style="font-size:.82rem;font-weight:900;letter-spacing:.03em">&#9888; WEATHER WARNING ON TODAY&#39;S SLATE ('+rows.length+' GAME'+(rows.length>1?'S':'')+')</div>'
-    +rows.map(function(r){return '<div style="font-size:.75rem;color:#f8fafc;margin-top:4px"><b>'+_esc(r.mu)+'</b> &mdash; <span style="color:'+fg+';font-weight:800">'+_esc(r.info.badge)+'</span>'+(r.info.summary?' <span style="color:#cbd5e1">('+_esc(r.info.summary)+')</span>':'')+'</div>';}).join('')
+    +rows.map(function(r){return '<div style="font-size:.75rem;color:#f8fafc;margin-top:4px"><b>'+_esc(r.mu)+'</b> &mdash; <span style="color:'+fg+';font-weight:800">'+_esc(r.info.badge)+'</span>'+(r.info.summary?' <span style="color:#ffffff">('+_esc(r.info.summary)+')</span>':'')+'</div>';}).join('')
     +'</div>';
 }
 function _nflWeatherHtml(w){
@@ -17695,12 +17705,12 @@ function _nflWeatherHtml(w){
   var wind=k.wind_mph!=null?Math.round(k.wind_mph)+' mph wind':'';
   var gust=k.gust_mph!=null?Math.round(k.gust_mph)+' mph gusts':'';
   var vals=[w.label||'Weather',k.temperature_f!=null?Math.round(k.temperature_f)+'°F':'',rain,amt,wind,gust].filter(Boolean).join(' · ');
-  return '<div style="margin:10px 0;padding:9px 11px;border:1px solid rgba(251,191,36,.28);border-radius:9px;background:rgba(120,80,0,.12);color:#fde68a;font-size:.68rem;font-weight:800">⚠ WEATHER · '+_esc(vals)+'<span style="display:block;color:#cbd5e1;font-weight:600;margin-top:3px">'+_esc(w.summary||'')+'</span></div>';
+  return '<div style="margin:10px 0;padding:9px 11px;border:1px solid rgba(251,191,36,.28);border-radius:9px;background:rgba(120,80,0,.12);color:#fde68a;font-size:.68rem;font-weight:800">⚠ WEATHER · '+_esc(vals)+'<span style="display:block;color:#ffffff;font-weight:600;margin-top:3px">'+_esc(w.summary||'')+'</span></div>';
 }
 function _nflPlayerWeatherHtml(p){
   if(!p||p.weatherStatus!=='OK'||!p.weatherApplied)return '';
   var effect=Number(p.weatherAdjustment||0), sign=effect>0?'+':'';
-  return '<div style="margin:9px 0;padding:8px 10px;border:1px solid rgba(251,191,36,.22);border-radius:8px;background:rgba(120,80,0,.1);color:#fde68a;font-size:.68rem;font-weight:800">Weather model · '+_esc(p.weatherLabel||'')+' · '+sign+effect+' projection'+(p.weatherSummary?'<span style="display:block;color:#cbd5e1;font-weight:600;margin-top:3px">'+_esc(p.weatherSummary)+'</span>':'')+'</div>';
+  return '<div style="margin:9px 0;padding:8px 10px;border:1px solid rgba(251,191,36,.22);border-radius:8px;background:rgba(120,80,0,.1);color:#fde68a;font-size:.68rem;font-weight:800">Weather model · '+_esc(p.weatherLabel||'')+' · '+sign+effect+' projection'+(p.weatherSummary?'<span style="display:block;color:#ffffff;font-weight:600;margin-top:3px">'+_esc(p.weatherSummary)+'</span>':'')+'</div>';
 }
 function _gameModal(gi){
   var st=window._nflState||{}; var g=((st.d||{}).games||[])[gi]; if(!g) return;
@@ -17713,13 +17723,13 @@ function _gameModal(gi){
     if(!mp.length) return;
     body+='<div class="mk-hdr">'+_mIcon(m)+' '+m+'</div>'+mp.map(_playRow).join('');
   });
-  if(!body) body='<div class="mt" style="color:#6b7280;padding:10px">No plays for this game.</div>';
+  if(!body) body='<div class="mt" style="color:#ffffff;padding:10px">No plays for this game.</div>';
   _openModal(mu, ((st.d||{}).date||'')+' · tap any play for its game log', '<div style="margin:10px 0">'+recordButton+'</div>'+_nflWeatherHtml(g.weather)+body);
 }
 function _marketModal(m){
   var st=window._nflState||{};
   var plays=(st.all||[]).filter(function(p){return (p.mkt||p.label)===m;}).sort(function(a,b){return _edge(b)-_edge(a);});
-  var body=plays.length?plays.map(_playRow).join(''):'<div class="mt" style="color:#6b7280;padding:10px">No plays.</div>';
+  var body=plays.length?plays.map(_playRow).join(''):'<div class="mt" style="color:#ffffff;padding:10px">No plays.</div>';
   _openModal(_mIcon(m)+' '+m, plays.length+' plays · tap any play for its game log', body);
 }
 function _nflJumpToMarket(index){
@@ -17864,6 +17874,16 @@ function _nflCmdTile(g,on,n,days){
     +'<span class="when">'+_nflCmdTime(g.t,days)+'</span>'
     +'<span class="cnt" hidden>'+n+'</span></button>';
 }
+function _nflSlateSync(){
+  var s=document.querySelector('.nfl-slate-wrap .nfl-slate');if(!s)return;
+  s.scrollLeft=window.__nflSlateX||0;
+  s.parentNode.classList.toggle('more',s.scrollWidth>s.clientWidth+2);
+  s.onscroll=function(){window.__nflSlateX=s.scrollLeft;};
+}
+function _nflSlateMove(dir){
+  var s=document.querySelector('.nfl-slate-wrap .nfl-slate');
+  if(s)s.scrollBy({left:dir*s.clientWidth*0.8,behavior:'smooth'});
+}
 function _nflCmdSlateHtml(games,sel,perGame,total,anySel){
   var h='<div class="nfl-slate">';
   h+='<button type="button" class="nfl-gtile all'+(anySel?'':' on')+'" onclick="_nflCatGame(&#39;&#39;)" aria-pressed="'+(!anySel)+'"><b>All Games</b></button>';
@@ -17973,7 +17993,8 @@ function _nflCatHtml(){
   h+='<div class="nfl-cmd-top"><div class="nfl-cmd-games">';
   h+='<div class="nfl-cmd-lbl nfl-cmd-games-lbl">Games<span class="hint">tap a game to see only its plays</span></div>';
   h+='<button type="button" class="nfl-gbtn" onclick="_nflCmdSheet(1)">&#127944; <b>'+(selKeys.length?selKeys.length+' game'+(selKeys.length!==1?'s':''):'All games')+'</b><span>Change &#9662;</span></button>';
-  h+='<div class="nfl-slate-wrap">'+_nflCmdSlateHtml(games,cs.games,perGame,slateTotal,selKeys.length>0)+'</div>';
+  h+='<div class="nfl-slate-wrap"><button type="button" class="nfl-arw" onclick="_nflSlateMove(-1)" aria-label="Earlier games">&#10094;</button>'+_nflCmdSlateHtml(games,cs.games,perGame,slateTotal,selKeys.length>0)+'<button type="button" class="nfl-arw" onclick="_nflSlateMove(1)" aria-label="More games">&#10095;</button></div>';
+  setTimeout(_nflSlateSync,0);
   h+='</div>';
   if(!isMove){
     h+='<div class="nfl-cmd-side"><div class="nfl-cmd-lbl">Side<span class="hint">bet Over or Under the line</span></div><div class="nfl-seg">';
@@ -18170,7 +18191,7 @@ function openNflLadder(key){
     : '';
   var roleRiskStatus=String(p.roleRiskStatus||'').toUpperCase();
   var roleRiskHtml=(roleRiskStatus&&roleRiskStatus!=='CLEAR'&&roleRiskStatus!=='UNVERIFIED')
-    ?'<div class="pm-callout '+(roleRiskStatus==='AVOID'?'pm-callout-amber':'pm-callout-blue')+'"><div class="pm-co-title">Role Risk · '+_esc(roleRiskStatus)+'</div><div class="pm-co-body">'+_esc((p.roleRiskReasons||[]).join(' · ')||'Reduced-role evidence requires review')+(p.recentSnapPct!=null?'<br>Recent offense snaps: '+Number(p.recentSnapPct).toFixed(0)+'%'+(p.priorSnapPct!=null?' vs prior '+Number(p.priorSnapPct).toFixed(0)+'%':''):'')+'<br><span style="color:#94a3b8">Source: '+_esc(p.roleRiskSource||'ESPN roster')+'</span></div></div>'
+    ?'<div class="pm-callout '+(roleRiskStatus==='AVOID'?'pm-callout-amber':'pm-callout-blue')+'"><div class="pm-co-title">Role Risk · '+_esc(roleRiskStatus)+'</div><div class="pm-co-body">'+_esc((p.roleRiskReasons||[]).join(' · ')||'Reduced-role evidence requires review')+(p.recentSnapPct!=null?'<br>Recent offense snaps: '+Number(p.recentSnapPct).toFixed(0)+'%'+(p.priorSnapPct!=null?' vs prior '+Number(p.priorSnapPct).toFixed(0)+'%':''):'')+'<br><span style="color:#ffffff">Source: '+_esc(p.roleRiskSource||'ESPN roster')+'</span></div></div>'
     :'';
     
   var probHtml = (p.baseProbability!=null||p.adjustedProbability!=null)
@@ -18263,7 +18284,7 @@ function buildNormTable(picks, startNum){
 }
 
 // ── NFL Game Predictor ────────────────────────────────────────────────────────
-function _nflGpConfClr(c){return({STRONG:'#7c3aed',MODERATE:'#2563eb',LEAN:'#64748b'})[c]||'#64748b';}
+function _nflGpConfClr(c){return({STRONG:'#7c3aed',MODERATE:'#2563eb',LEAN:'#ffffff'})[c]||'#ffffff';}
 function _nflGpFix(v){return(v==null||v==='')?'&#8212;':(Math.round(Number(v)*10)/10).toFixed(1);}
 function _nflGpBetPanel(g,idx){
   var _gd=g.slate_date||window.__NFL_DATE__||'';
@@ -18285,10 +18306,10 @@ function _nflGpBetPanel(g,idx){
   }
   function _row(label,od,book,k,isPick){
     if(od==null||!k) return '';
-    var star=isPick?'&#9733; ':''; var lc=isPick?'#e9d5ff':'#94a3b8';
+    var star=isPick?'&#9733; ':''; var lc=isPick?'#ffffff':'#ffffff';
     return '<div style="display:flex;align-items:center;gap:6px;padding:5px 12px;border-top:1px solid #111c2e">'
       +'<div style="flex:1;font-size:.7rem;font-weight:800;color:'+lc+'">'+star+label+'</div>'
-      +'<div style="font-family:monospace;font-size:.7rem;font-weight:700;color:#fbbf24;min-width:36px;text-align:right">'+_od(od)+'<br><small style="color:#64748b">'+_esc(book||'Book unavailable')+'</small></div>'
+      +'<div style="font-family:monospace;font-size:.7rem;font-weight:700;color:#fbbf24;min-width:36px;text-align:right">'+_od(od)+'<br><small style="color:#ffffff">'+_esc(book||'Book unavailable')+'</small></div>'
       +'<button onclick="event.stopPropagation();_nflGpBetForm(&#39;'+k+'&#39;)" style="background:#1a1740;color:#a5b4fc;border:none;border-radius:5px 0 0 5px;padding:4px 9px;font-size:.65rem;font-weight:800;cursor:pointer;white-space:nowrap">Track</button>'
       +'</div>';
   }
@@ -18323,7 +18344,7 @@ function _nflGpTeamRank(g,abbr){
   if(_nflLiveRanksOk()&&_nflTeamRanksData&&_nflTeamRanksData.teams)return _nflTeamRanksData.teams[abbr]||null;
   return null;
 }
-function _nflRankColor(rank,n){n=n||32;if(rank==null)return '#94a3b8';return rank<=10?'#4ade80':rank>=n-7?'#f87171':'#e2e8f0';}
+function _nflRankColor(rank,n){n=n||32;if(rank==null)return '#ffffff';return rank<=10?'#4ade80':rank>=n-7?'#f87171':'#ffffff';}
 function _nflRankChips(r){
   var k=(r&&r.ranks)||{};
   function chip(label,v,cls){return '<span class="nfl-gp-rank '+cls+'" style="color:'+_nflRankColor(v)+'">'+label+' #'+(v!=null?v:'—')+'</span>';}
@@ -18404,31 +18425,31 @@ function _nflHcCard(r,i){
     var v=Number(g.v),line=Number(r.realLine);
     var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
     var bg=res==='hit'?'rgba(74,222,128,.16)':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
-    var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#cbd5e1');
-    return '<span title="'+_esc(g.d+' vs '+g.opp)+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:40px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#94a3b8;font-weight:700;font-size:.54rem">'+_esc(g.d)+' '+_esc(g.opp)+'</small></span>';
+    var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#ffffff');
+    return '<span title="'+_esc(g.d+' vs '+g.opp)+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:40px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#ffffff;font-weight:700;font-size:.54rem">'+_esc(g.d)+' '+_esc(g.opp)+'</small></span>';
   }).join('');
   function hcChips(list){
     return (list||[]).map(function(g){
       var v=Number(g.v),line=Number(r.realLine);
       var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
       var bg=res==='hit'?'rgba(74,222,128,.16)':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
-      var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#cbd5e1');
+      var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#ffffff');
       var where=g.ha==='H'?'vs':(g.ha==='A'?'@':'vs');
-      return '<span title="'+_esc(g.d+' '+where+' '+g.opp)+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:46px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#94a3b8;font-weight:700;font-size:.54rem">'+_esc(g.d)+'</small><small style="color:#94a3b8;font-weight:700;font-size:.54rem">'+_esc(where+' '+g.opp)+'</small></span>';
+      return '<span title="'+_esc(g.d+' '+where+' '+g.opp)+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:46px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#ffffff;font-weight:700;font-size:.54rem">'+_esc(g.d)+'</small><small style="color:#ffffff;font-weight:700;font-size:.54rem">'+_esc(where+' '+g.opp)+'</small></span>';
     }).join('');
   }
   var hcHaTxt=r.homeRoad==='H'?'HOME':(r.homeRoad==='R'?'AWAY':'');
   var extra='';
   if(Array.isArray(r.hcOppGames)){
     extra+='<div style="margin-top:8px;font-size:.68rem;font-weight:900;color:'+col+';letter-spacing:.04em">&#127386; VS '+_esc(r.opponent)+(r.hcOppTotal?' &middot; '+r.hcOppHits+'/'+r.hcOppTotal+' '+sideWord+' &middot; avg '+_esc(String(r.hcOppAvg)):'')+'</div>'
-      +(r.hcOppGames.length?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+hcChips(r.hcOppGames)+'</div>':'<div style="color:#64748b;font-size:.66rem;margin-top:2px">No meetings with '+_esc(r.opponent)+' in the data.</div>');
+      +(r.hcOppGames.length?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+hcChips(r.hcOppGames)+'</div>':'<div style="color:#ffffff;font-size:.66rem;margin-top:2px">No meetings with '+_esc(r.opponent)+' in the data.</div>');
   }
   if(r.hcVenue){
     extra+='<div style="margin-top:8px;font-size:.68rem;font-weight:900;color:'+col+';letter-spacing:.04em">&#127967;&#65039; '+(r.hcVenue==='HOME'?'AT HOME':'ON THE ROAD')+' (TODAY)'
       +(r.hcVenueSeasonTotal?' &middot; this season '+r.hcVenueSeasonHits+'/'+r.hcVenueSeasonTotal+' '+sideWord+' &middot; avg '+_esc(String(r.hcVenueSeasonAvg)):' &middot; no '+(r.hcVenue==='HOME'?'home':'road')+' games this season yet')+'</div>'
-      +(r.hcVenueTotal?'<div style="color:#94a3b8;font-size:.64rem;margin-top:2px">Last '+r.hcVenueTotal+' '+(r.hcVenue==='HOME'?'home':'road')+' games: '+r.hcVenueHits+'/'+r.hcVenueTotal+' '+sideWord+' &middot; avg '+_esc(String(r.hcVenueAvg))+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+hcChips(r.hcVenueGames)+'</div>':'');
+      +(r.hcVenueTotal?'<div style="color:#ffffff;font-size:.64rem;margin-top:2px">Last '+r.hcVenueTotal+' '+(r.hcVenue==='HOME'?'home':'road')+' games: '+r.hcVenueHits+'/'+r.hcVenueTotal+' '+sideWord+' &middot; avg '+_esc(String(r.hcVenueAvg))+'</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+hcChips(r.hcVenueGames)+'</div>':'');
   }else if(hcHaTxt&&!Array.isArray(r.hcOppGames)){
-    extra+='<div style="color:#64748b;font-size:.66rem;margin-top:6px">Run the slate again to see vs-opponent and home/away game logs on this card.</div>';
+    extra+='<div style="color:#ffffff;font-size:.66rem;margin-top:6px">Run the slate again to see vs-opponent and home/away game logs on this card.</div>';
   }
   var li=[];
   li.push((hot?'&#128293; ':'&#10052;&#65039; ')+sideWord+' in <b>'+r.hcHits+' of last '+r.hcTotal+'</b> games this season &middot; avg <b>'+_esc(String(r.hcAvg))+'</b>'+(Number(r.hcPushes)?' &middot; '+r.hcPushes+' push':''));
@@ -18480,10 +18501,10 @@ function _nflHotColdBoard(){
   var emptyM=[];
   function btn(kind,val,label,cur){
     var on=cur===val;
-    return '<button type="button" onclick="_nflHcSet(&#39;'+kind+'&#39;,&#39;'+val+'&#39;)" aria-pressed="'+on+'" style="background:'+(on?'#ea580c':'#111827')+';color:'+(on?'#fff':'#cbd5e1')+';border:1px solid '+(on?'#ea580c':'#374151')+';border-radius:8px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer">'+label+'</button>';
+    return '<button type="button" onclick="_nflHcSet(&#39;'+kind+'&#39;,&#39;'+val+'&#39;)" aria-pressed="'+on+'" style="background:'+(on?'#ea580c':'#111827')+';color:'+(on?'#fff':'#ffffff')+';border:1px solid '+(on?'#ea580c':'#374151')+';border-radius:8px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer">'+label+'</button>';
   }
   var counts={};rows.forEach(function(r){if(r.hcForm===_nflHcForm){var m=_nflHcKey(r);counts[m]=(counts[m]||0)+1;}});
-  var sel='<select onchange="_nflHcSet(&#39;m&#39;,this.value)" style="background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700">'
+  var sel='<select onchange="_nflHcSet(&#39;m&#39;,this.value)" style="background:#111827;color:#ffffff;border:1px solid #374151;border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700">'
     +'<option value=""'+(_nflHcMarket===''?' selected':'')+'>All categories</option>'
     +markets.map(function(m){return '<option value="'+_esc(m)+'"'+(_nflHcMarket===m?' selected':'')+'>'+_esc(m)+' ('+(counts[m]||0)+')</option>';}).join('')+'</select>';
   var h='<ul class="nfw-intro" style="background:rgba(251,146,60,.06);border-color:rgba(251,146,60,.28)">'
@@ -18493,9 +18514,9 @@ function _nflHotColdBoard(){
     +'<li>&#128293;&#128293; <b style="color:#ef4444">Double Hot</b>: Hot plus matchup support (70%+ Over in 2+ meetings, or a bottom-10 soft pass/run D); also shows in Hot</li>'
     +'<li>&#9989; Genuine sportsbook lines only &middot; Top 10 per category (offense split by QB / RB / WR / TE), ranks 11&#8211;20 are Overflow &middot; pushes are not wins &middot; Anytime TD excluded</li></ul>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">'
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800">Form</span>'+btn('f','HOT','&#128293; Hot',_nflHcForm)+btn('f','COLD','&#10052;&#65039; Cold',_nflHcForm)+btn('f','DOUBLE','&#129482; Double Cold',_nflHcForm)+btn('f','DHOT','&#128293;&#128293; Double Hot',_nflHcForm)
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Category</span>'+sel
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">View</span>'+btn('e','ALL','All qualifying',_nflHcEdge)+btn('e','POS','Positive Edge Only',_nflHcEdge)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800">Form</span>'+btn('f','HOT','&#128293; Hot',_nflHcForm)+btn('f','COLD','&#10052;&#65039; Cold',_nflHcForm)+btn('f','DOUBLE','&#129482; Double Cold',_nflHcForm)+btn('f','DHOT','&#128293;&#128293; Double Hot',_nflHcForm)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">Category</span>'+sel
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">View</span>'+btn('e','ALL','All qualifying',_nflHcEdge)+btn('e','POS','Positive Edge Only',_nflHcEdge)
     +'</div>';
   var list=(_nflHcMarket?[_nflHcMarket]:markets);
   var any=false;
@@ -18507,11 +18528,11 @@ function _nflHotColdBoard(){
     any=true;
     var top=picked.filter(function(r){return (r.hcRank||99)<=10;}),ovf=picked.filter(function(r){return (r.hcRank||99)>10;});
     h+='<div style="font-size:.74rem;font-weight:900;color:#fb923c;letter-spacing:.06em;margin:14px 0 6px">'+_esc((_NFL_HC_FORM_LBL[_nflHcForm]||'')+' '+m).toUpperCase()+' &middot; TOP 10 ('+top.length+')</div>';
-    h+=top.length?'<div class="picks-grid">'+top.map(function(r){return _nflHcCard(r,r.hcRank);}).join('')+'</div>':'<div style="color:#64748b;font-size:.72rem">No Top 10 plays in this view.</div>';
+    h+=top.length?'<div class="picks-grid">'+top.map(function(r){return _nflHcCard(r,r.hcRank);}).join('')+'</div>':'<div style="color:#ffffff;font-size:.72rem">No Top 10 plays in this view.</div>';
     if(ovf.length)h+='<details style="margin:10px 0"><summary style="cursor:pointer;color:#fdba74;font-weight:800;font-size:.74rem">Overflow &middot; ranks 11&#8211;20 ('+ovf.length+')</summary><div class="picks-grid" style="margin-top:10px">'+ovf.map(function(r){return _nflHcCard(r,r.hcRank);}).join('')+'</div></details>';
   });
   if(!any)h+='<div class="no-picks" style="padding:20px">No '+(_NFL_HC_FORM_LBL[_nflHcForm]||'')+' plays'+(_nflHcEdge==='POS'?' with positive edge':'')+' on this slate'+(_nflHcMarket?' for '+_esc(_nflHcMarket):'')+'.</div>';
-  else if(emptyM.length)h+='<div style="margin:14px 0 4px;padding:9px 12px;border:1px dashed #374151;border-radius:9px;color:#94a3b8;font-size:.72rem"><b style="color:#cbd5e1">No '+_esc(_NFL_HC_FORM_LBL[_nflHcForm]||'')+' plays qualified today in:</b> '+emptyM.map(_esc).join(' &middot; ')+'</div>';
+  else if(emptyM.length)h+='<div style="margin:14px 0 4px;padding:9px 12px;border:1px dashed #374151;border-radius:9px;color:#ffffff;font-size:.72rem"><b style="color:#ffffff">No '+_esc(_NFL_HC_FORM_LBL[_nflHcForm]||'')+' plays qualified today in:</b> '+emptyM.map(_esc).join(' &middot; ')+'</div>';
   return h;
 }
 // ── Streaks vs Opponent board (home/away, 100% only, 2+ games, every market) ──
@@ -18545,8 +18566,8 @@ function _nflStCard(r,i){
     var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
     var inStreak=k<r.streak;
     var bg=res==='hit'?'rgba(74,222,128,'+(inStreak?'.22':'.1')+')':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
-    var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#cbd5e1');
-    return '<span title="'+_esc((g.d||'')+' '+(home?'vs':'@')+' '+(g.opp||''))+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800;border:1px solid '+(inStreak?'rgba(251,113,133,.55)':'transparent')+'">'+_esc(String(g.v))+'<small style="color:#94a3b8;font-weight:700;font-size:.56rem">'+_esc(g.d||'')+'</small></span>';
+    var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#ffffff');
+    return '<span title="'+_esc((g.d||'')+' '+(home?'vs':'@')+' '+(g.opp||''))+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800;border:1px solid '+(inStreak?'rgba(251,113,133,.55)':'transparent')+'">'+_esc(String(g.v))+'<small style="color:#ffffff;font-weight:700;font-size:.56rem">'+_esc(g.d||'')+'</small></span>';
   }).join('');
   var li=[];
   li.push('&#128293; <b>'+r.streak+' straight</b> '+sideWord+' '+_esc(String(r.realLine))+' '+venueWord.toLowerCase()+' vs '+_esc(r.opponent)+' &middot; avg <b>'+_esc(String(r.hcAvg))+'</b> in the streak');
@@ -18590,10 +18611,10 @@ function _nflStBoard(){
   markets.sort(function(a,b){var x=order.indexOf(a),y=order.indexOf(b);return (x<0?99:x)-(y<0?99:y)||a.localeCompare(b);});
   function btn(kind,val,label,cur){
     var on=String(cur)===String(val);
-    return '<button type="button" onclick="_nflStSet(&#39;'+kind+'&#39;,&#39;'+val+'&#39;)" aria-pressed="'+on+'" style="background:'+(on?'#e11d48':'#111827')+';color:'+(on?'#fff':'#cbd5e1')+';border:1px solid '+(on?'#e11d48':'#374151')+';border-radius:8px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer">'+label+'</button>';
+    return '<button type="button" onclick="_nflStSet(&#39;'+kind+'&#39;,&#39;'+val+'&#39;)" aria-pressed="'+on+'" style="background:'+(on?'#e11d48':'#111827')+';color:'+(on?'#fff':'#ffffff')+';border:1px solid '+(on?'#e11d48':'#374151')+';border-radius:8px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer">'+label+'</button>';
   }
   var counts={};rows.forEach(function(r){var m=r.mkt||r.label||'';counts[m]=(counts[m]||0)+1;});
-  var sel='<select onchange="_nflStSet(&#39;m&#39;,this.value)" style="background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700">'
+  var sel='<select onchange="_nflStSet(&#39;m&#39;,this.value)" style="background:#111827;color:#ffffff;border:1px solid #374151;border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700">'
     +'<option value=""'+(_nflStMarket===''?' selected':'')+'>All markets ('+rows.length+')</option>'
     +markets.map(function(m){return '<option value="'+_esc(m)+'"'+(_nflStMarket===m?' selected':'')+'>'+_esc(m)+' ('+(counts[m]||0)+')</option>';}).join('')+'</select>';
   var longest=all.reduce(function(a,r){return Math.max(a,r.streak||0);},0);
@@ -18603,10 +18624,10 @@ function _nflStBoard(){
     +'<li><b>Top 10 Overs and Top 10 Unders in every market</b> (Anytime TD = Over only) &middot; <b>priced plays only</b> &#8212; a streak with no sportsbook price is skipped and the next priced one moves up &middot; odds never shorter than -1000</li>'
     +'<li>&#128203; Every Top 10 play is saved before kickoff to its own Streaks Record &middot; regular-season games only during the regular season</li></ul>'
     +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">'
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800">Side</span>'+btn('s','ALL','All',_nflStSide)+btn('s','OVER','Overs',_nflStSide)+btn('s','UNDER','Unders',_nflStSide)
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Market</span>'+sel
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Streak</span>'+btn('n',2,'2+',_nflStMin)+btn('n',3,'3+',_nflStMin)+btn('n',4,'4+',_nflStMin)+btn('n',5,'5+',_nflStMin)
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Position</span>'+btn('p','','All',_nflStPos)+btn('p','QB','QB',_nflStPos)+btn('p','RB','RB',_nflStPos)+btn('p','WR','WR',_nflStPos)+btn('p','TE','TE',_nflStPos)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800">Side</span>'+btn('s','ALL','All',_nflStSide)+btn('s','OVER','Overs',_nflStSide)+btn('s','UNDER','Unders',_nflStSide)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">Market</span>'+sel
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">Streak</span>'+btn('n',2,'2+',_nflStMin)+btn('n',3,'3+',_nflStMin)+btn('n',4,'4+',_nflStMin)+btn('n',5,'5+',_nflStMin)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">Position</span>'+btn('p','','All',_nflStPos)+btn('p','QB','QB',_nflStPos)+btn('p','RB','RB',_nflStPos)+btn('p','WR','WR',_nflStPos)+btn('p','TE','TE',_nflStPos)
     +'<span style="color:#fda4af;font-size:.74rem;font-weight:900;margin-left:6px">'+all.length+' Top 10 plays &middot; longest '+longest+'</span>'
     +'</div>';
   var list=(_nflStMarket?[_nflStMarket]:markets),any=false;
@@ -18621,7 +18642,7 @@ function _nflStBoard(){
         +'<div class="picks-grid">'+arr.map(function(r,k){return _nflStCard(r,k+1);}).join('')+'</div>';
     };
     h+='<details'+(mi<3||_nflStMarket?' open':'')+' style="margin:12px 0;border:1px solid #1e293b;border-radius:10px;padding:6px 10px;background:#0a101c">'
-      +'<summary style="cursor:pointer;font-size:.76rem;font-weight:900;color:#fb7185;letter-spacing:.06em">STREAKS &middot; '+_esc(m).toUpperCase()+' <span style="color:#94a3b8;font-weight:700">('+ov.length+' Over / '+un.length+' Under &middot; longest '+picked[0].streak+')</span></summary>'
+      +'<summary style="cursor:pointer;font-size:.76rem;font-weight:900;color:#fb7185;letter-spacing:.06em">STREAKS &middot; '+_esc(m).toUpperCase()+' <span style="color:#ffffff;font-weight:700">('+ov.length+' Over / '+un.length+' Under &middot; longest '+picked[0].streak+')</span></summary>'
       +sub(ov,'OVERS','#4ade80')+sub(un,'UNDERS','#60a5fa')+'</details>';
   });
   if(!any)h+='<div class="no-picks" style="padding:20px">No unbroken '+_nflStMin+'+ game streaks match this view on the slate.</div>';
@@ -18651,9 +18672,9 @@ function _nflPfCard(r,i){
       var v=Number(g.v),line=Number(r.realLine);
       var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
       var bg=res==='hit'?'rgba(74,222,128,.16)':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
-      var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#cbd5e1');
+      var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#ffffff');
       var where=g.ha==='A'?'@':'vs';
-      return '<span title="'+_esc((g.d||'')+' '+where+' '+(g.opp||''))+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#94a3b8;font-weight:700;font-size:.54rem">'+_esc(g.d||'')+'</small>'+(g.opp?'<small style="color:#94a3b8;font-weight:700;font-size:.54rem">'+_esc(where+' '+g.opp)+'</small>':'')+'</span>';
+      return '<span title="'+_esc((g.d||'')+' '+where+' '+(g.opp||''))+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#ffffff;font-weight:700;font-size:.54rem">'+_esc(g.d||'')+'</small>'+(g.opp?'<small style="color:#ffffff;font-weight:700;font-size:.54rem">'+_esc(where+' '+g.opp)+'</small>':'')+'</span>';
     }).join('');
   }
   var posLbl={QB:'QBs',RB:'RBs',WR:'WRs',TE:'TEs'}[pos]||pos;
@@ -18674,7 +18695,7 @@ function _nflPfCard(r,i){
   var why='<div class="nfw-box" style="background:rgba('+rgb+',.07);border-color:rgba('+rgb+',.35)">'
     +'<div class="nfw-head" style="color:'+col+'"><span>Why '+_esc(r.pick)+' '+_esc(String(r.realLine))+(r.pfElite?' <span class="nfw-strong" style="background:'+col+'">ELITE</span>':'')+'</span><span class="nfw-score" style="color:'+col+'">'+tag+'</span></div>'
     +'<ul class="nfw-list">'+li.map(function(x){return '<li style="border-top-color:rgba('+rgb+',.15)">'+x+'</li>';}).join('')+'</ul>'
-    +((r.pfTierGames||[]).length?'<div style="margin-top:6px;font-size:.68rem;font-weight:900;color:'+col+';letter-spacing:.04em">GAMES VS '+(over?'SOFT':'TOUGH')+' '+_esc(String(r.pfPhase||'').toUpperCase())+' DEFENSES</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+chips(r.pfTierGames)+'</div>':'<div style="color:#64748b;font-size:.66rem;margin-top:4px">No games yet vs this tier of defense.</div>')
+    +((r.pfTierGames||[]).length?'<div style="margin-top:6px;font-size:.68rem;font-weight:900;color:'+col+';letter-spacing:.04em">GAMES VS '+(over?'SOFT':'TOUGH')+' '+_esc(String(r.pfPhase||'').toUpperCase())+' DEFENSES</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+chips(r.pfTierGames)+'</div>':'<div style="color:#ffffff;font-size:.66rem;margin-top:4px">No games yet vs this tier of defense.</div>')
     +((r.hcGames||[]).length?'<div style="margin-top:6px;font-size:.68rem;font-weight:900;color:'+col+';letter-spacing:.04em">LAST '+(r.hcGames||[]).length+' GAMES</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">'+chips(r.hcGames)+'</div>':'')
     +'</div>';
   var prob=r.score!=null?Number(r.score).toFixed(1)+'%':'&#8212;';
@@ -18710,11 +18731,11 @@ function _nflPfDvpTable(){
     teams.sort(function(a,b){return a.rank-b.rank;});
     var n=teams.length,tier=Math.min(dvp.tier||10,Math.floor(n/3))||1;
     function pill(x,soft){
-      return '<span title="Home '+(x.home!=null?x.home:'-')+' / Away '+(x.away!=null?x.away:'-')+' &middot; '+x.g+' games" style="display:inline-flex;gap:4px;align-items:center;padding:2px 7px;border-radius:999px;font-size:.64rem;font-weight:800;background:'+(soft?'rgba(45,212,191,.14)':'rgba(244,114,182,.14)')+';color:'+(soft?'#5eead4':'#f9a8d4')+'">#'+x.rank+' '+_esc(x.t)+' <small style="color:#cbd5e1">'+x.avg+'</small></span>';
+      return '<span title="Home '+(x.home!=null?x.home:'-')+' / Away '+(x.away!=null?x.away:'-')+' &middot; '+x.g+' games" style="display:inline-flex;gap:4px;align-items:center;padding:2px 7px;border-radius:999px;font-size:.64rem;font-weight:800;background:'+(soft?'rgba(45,212,191,.14)':'rgba(244,114,182,.14)')+';color:'+(soft?'#5eead4':'#f9a8d4')+'">#'+x.rank+' '+_esc(x.t)+' <small style="color:#ffffff">'+x.avg+'</small></span>';
     }
     var tough=teams.slice(0,tier),soft=teams.slice(n-tier).reverse();
     h+='<div style="margin:8px 0;padding:8px 10px;border:1px solid #1e293b;border-radius:10px;background:#0a101c">'
-      +'<div style="font-size:.7rem;font-weight:900;color:#e2e8f0;margin-bottom:5px">'+_esc(g[2])+' <span style="color:#64748b;font-weight:700">&middot; league avg '+cell.league+'</span></div>'
+      +'<div style="font-size:.7rem;font-weight:900;color:#ffffff;margin-bottom:5px">'+_esc(g[2])+' <span style="color:#ffffff;font-weight:700">&middot; league avg '+cell.league+'</span></div>'
       +'<div style="font-size:.62rem;color:#f9a8d4;font-weight:900;margin:2px 0">TOUGHEST 10 &#8594; UNDER</div><div style="display:flex;gap:4px;flex-wrap:wrap">'+tough.map(function(x){return pill(x,false);}).join('')+'</div>'
       +'<div style="font-size:.62rem;color:#5eead4;font-weight:900;margin:6px 0 2px">SOFTEST 10 &#8594; OVER</div><div style="display:flex;gap:4px;flex-wrap:wrap">'+soft.map(function(x){return pill(x,true);}).join('')+'</div></div>';
   });
@@ -18732,10 +18753,10 @@ function _nflPfBoard(){
   if(_nflPfMarket&&markets.indexOf(_nflPfMarket)<0)_nflPfMarket='';
   function btn(kind,val,label,cur){
     var on=cur===val;
-    return '<button type="button" onclick="_nflPfSet(&#39;'+kind+'&#39;,&#39;'+val+'&#39;)" aria-pressed="'+on+'" style="background:'+(on?'#0d9488':'#111827')+';color:'+(on?'#fff':'#cbd5e1')+';border:1px solid '+(on?'#0d9488':'#374151')+';border-radius:8px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer">'+label+'</button>';
+    return '<button type="button" onclick="_nflPfSet(&#39;'+kind+'&#39;,&#39;'+val+'&#39;)" aria-pressed="'+on+'" style="background:'+(on?'#0d9488':'#111827')+';color:'+(on?'#fff':'#ffffff')+';border:1px solid '+(on?'#0d9488':'#374151')+';border-radius:8px;padding:5px 10px;font-size:.72rem;font-weight:800;cursor:pointer">'+label+'</button>';
   }
   var counts={};rows.forEach(function(r){if(r.pick===_nflPfSide){var m=r.mkt||r.label||'';counts[m]=(counts[m]||0)+1;}});
-  var sel='<select onchange="_nflPfSet(&#39;m&#39;,this.value)" style="background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700">'
+  var sel='<select onchange="_nflPfSet(&#39;m&#39;,this.value)" style="background:#111827;color:#ffffff;border:1px solid #374151;border-radius:8px;padding:5px 8px;font-size:.74rem;font-weight:700">'
     +'<option value=""'+(_nflPfMarket===''?' selected':'')+'>All markets</option>'
     +markets.map(function(m){return '<option value="'+_esc(m)+'"'+(_nflPfMarket===m?' selected':'')+'>'+_esc(m)+' ('+(counts[m]||0)+')</option>';}).join('')+'</select>';
   var h='<ul class="nfw-intro" style="background:rgba(45,212,191,.06);border-color:rgba(45,212,191,.28)">'
@@ -18745,10 +18766,10 @@ function _nflPfBoard(){
     +'<li>&#127919; Funnel score = 35% matchup size + 25% last 10 + 20% combined tier split + 20% today&#39;s venue tier split &middot; genuine sportsbook lines only &middot; Top 10 per market and side, 11&#8211;20 are Overflow</li></ul>'
     +_nflPfDvpTable()
     +'<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">'
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800">Side</span>'+btn('s','OVER','&#128208; Over &middot; soft D',_nflPfSide)+btn('s','UNDER','&#128737;&#65039; Under &middot; tough D',_nflPfSide)
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Market</span>'+sel
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">Position</span>'+btn('p','','All',_nflPfPos)+btn('p','QB','QB',_nflPfPos)+btn('p','RB','RB',_nflPfPos)+btn('p','WR','WR',_nflPfPos)+btn('p','TE','TE',_nflPfPos)
-    +'<span style="font-size:.7rem;color:#94a3b8;font-weight:800;margin-left:6px">View</span>'+btn('e','ALL','All qualifying',_nflPfEdge)+btn('e','POS','Positive Edge Only',_nflPfEdge)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800">Side</span>'+btn('s','OVER','&#128208; Over &middot; soft D',_nflPfSide)+btn('s','UNDER','&#128737;&#65039; Under &middot; tough D',_nflPfSide)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">Market</span>'+sel
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">Position</span>'+btn('p','','All',_nflPfPos)+btn('p','QB','QB',_nflPfPos)+btn('p','RB','RB',_nflPfPos)+btn('p','WR','WR',_nflPfPos)+btn('p','TE','TE',_nflPfPos)
+    +'<span style="font-size:.7rem;color:#ffffff;font-weight:800;margin-left:6px">View</span>'+btn('e','ALL','All qualifying',_nflPfEdge)+btn('e','POS','Positive Edge Only',_nflPfEdge)
     +'</div>';
   var list=(_nflPfMarket?[_nflPfMarket]:markets),any=false;
   list.forEach(function(m){
@@ -18761,7 +18782,7 @@ function _nflPfBoard(){
     var top=picked.filter(function(r){return (r.hcRank||99)<=10;}),ovf=picked.filter(function(r){return (r.hcRank||99)>10;});
     var col=_nflPfSide==='OVER'?'#2dd4bf':'#f472b6';
     h+='<div style="font-size:.74rem;font-weight:900;color:'+col+';letter-spacing:.06em;margin:14px 0 6px">POSITION FUNNEL '+_esc(m).toUpperCase()+' &middot; '+_nflPfSide+' &middot; TOP 10 ('+top.length+')</div>';
-    h+=top.length?'<div class="picks-grid">'+top.map(function(r){return _nflPfCard(r,r.hcRank);}).join('')+'</div>':'<div style="color:#64748b;font-size:.72rem">No Top 10 plays in this view.</div>';
+    h+=top.length?'<div class="picks-grid">'+top.map(function(r){return _nflPfCard(r,r.hcRank);}).join('')+'</div>':'<div style="color:#ffffff;font-size:.72rem">No Top 10 plays in this view.</div>';
     if(ovf.length)h+='<details style="margin:10px 0"><summary style="cursor:pointer;color:'+col+';font-weight:800;font-size:.74rem">Overflow &middot; ranks 11&#8211;20 ('+ovf.length+')</summary><div class="picks-grid" style="margin-top:10px">'+ovf.map(function(r){return _nflPfCard(r,r.hcRank);}).join('')+'</div></details>';
   });
   if(!any)h+='<div class="no-picks" style="padding:20px">No Position Funnel '+(_nflPfSide==='OVER'?'Over':'Under')+' plays'+(_nflPfPos?' for '+_nflPfPos+'s':'')+(_nflPfEdge==='POS'?' with positive edge':'')+' on this slate.</div>';
@@ -18779,7 +18800,7 @@ function openNflTeamRanks(){
   ov.innerHTML='<div style="margin:auto;background:#080b12;border:1px solid #26334a;border-radius:16px;max-width:1180px;width:100%;padding:clamp(14px,2.5vw,24px);box-sizing:border-box;position:relative">'
     +'<button onclick="document.getElementById(&#39;nfl-teamrank-modal&#39;).style.display=&#39;none&#39;" aria-label="Close" style="position:absolute;top:14px;right:14px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap">&#10005; Close</button>'
     +'<div style="font-size:1.15rem;font-weight:950;color:#fff">&#128202; NFL Team Rankings</div>'
-    +'<div id="nflTeamRankBody" style="margin-top:12px;color:#94a3b8;font-size:.8rem">Loading team rankings&#8230;</div></div>';
+    +'<div id="nflTeamRankBody" style="margin-top:12px;color:#ffffff;font-size:.8rem">Loading team rankings&#8230;</div></div>';
   _nflLoadTeamRanks(true).then(_nflTeamRanksRender).catch(function(e){
     var b=document.getElementById('nflTeamRankBody');
     if(b)b.innerHTML='<div style="color:#f87171">Could not load team rankings: '+_esc(e.message||'request failed')+'. Please retry.</div>';
@@ -18805,20 +18826,20 @@ function _nflTeamRanksMatchup(d,away,home,l4){
     var v=(r[x[1]]||{})[x[2]],rk=x[3]?(r.ranks||{})[x[3]]:null;
     return (v==null?'—':Number(v).toFixed(1)+(x[2]==='passRate'?'%':''))+(x[3]?' <span style="font-size:.66rem;font-weight:900;color:'+_nflRankColor(rk,n)+'">#'+(rk!=null?rk:'—')+'</span>':'');
   }
-  var td='padding:6px 10px;border-bottom:1px solid #1f2937;color:#e2e8f0;white-space:nowrap';
+  var td='padding:6px 10px;border-bottom:1px solid #1f2937;color:#ffffff;white-space:nowrap';
   var html='<div style="margin-bottom:12px;border:1px solid #334155;border-radius:12px;overflow:hidden;background:#0b1220">'
     +'<table style="width:100%;border-collapse:collapse;font-size:.78rem"><thead><tr>'
     +'<th style="'+td+';text-align:right;color:#fff;font-size:.95rem;font-weight:950">'+_esc(away)+'</th>'
-    +'<th style="'+td+';text-align:center;color:#94a3b8;font-size:.64rem">'+(l4?'LAST 4 GAMES':'SEASON')+' &middot; '+a.games+' / '+h.games+' GP</th>'
+    +'<th style="'+td+';text-align:center;color:#ffffff;font-size:.64rem">'+(l4?'LAST 4 GAMES':'SEASON')+' &middot; '+a.games+' / '+h.games+' GP</th>'
     +'<th style="'+td+';text-align:left;color:#fff;font-size:.95rem;font-weight:950">'+_esc(home)+'</th></tr></thead><tbody>';
   rows.forEach(function(x){
-    html+='<tr><td style="'+td+';text-align:right">'+cell(a,x)+'</td><td style="'+td+';text-align:center;color:#94a3b8;font-size:.68rem;font-weight:800">'+x[0]+'</td><td style="'+td+'">'+cell(h,x)+'</td></tr>';
+    html+='<tr><td style="'+td+';text-align:right">'+cell(a,x)+'</td><td style="'+td+';text-align:center;color:#ffffff;font-size:.68rem;font-weight:800">'+x[0]+'</td><td style="'+td+'">'+cell(h,x)+'</td></tr>';
   });
   html+='</tbody></table></div>';
   var sa=d.teams[away],sh=d.teams[home];
   var f1=_nflFunnelJs(sa,sh,away,home,n),f2=_nflFunnelJs(sh,sa,home,away,n);
   html+=(f1||f2)?_nflFunnelLine(f1)+_nflFunnelLine(f2)
-    :'<div style="color:#94a3b8;font-size:.72rem;margin-bottom:6px">No pass/run funnel in this matchup (season ranks).</div>';
+    :'<div style="color:#ffffff;font-size:.72rem;margin-bottom:6px">No pass/run funnel in this matchup (season ranks).</div>';
   return '<div style="margin-bottom:12px">'+html+'</div>';
 }
 function _nflTeamRanksSortBy(k){
@@ -18850,17 +18871,17 @@ function _nflTeamRanksRender(){
     var rk=(r.rec.ranks||{})[col.k];return rk==null?1e9:rk;
   }
   rows.sort(function(a,b){var x=sortVal(a),y=sortVal(b);return (x<y?-1:x>y?1:0)*dir||a.team.localeCompare(b.team);});
-  var th='padding:7px 8px;color:#94a3b8;font-size:.64rem;text-align:left;border-bottom:1px solid #334155;cursor:pointer;white-space:nowrap;position:sticky;top:0;background:#0b1220';
+  var th='padding:7px 8px;color:#ffffff;font-size:.64rem;text-align:left;border-bottom:1px solid #334155;cursor:pointer;white-space:nowrap;position:sticky;top:0;background:#0b1220';
   var html='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">'
     +['season','l4'].map(function(m){var on=_nflTeamRanksMode===m;return '<button onclick="_nflTeamRanksSetMode(&#39;'+m+'&#39;)" style="padding:6px 12px;border-radius:8px;border:1px solid '+(on?'#6366f1':'#334155')+';background:'+(on?'#4f46e5':'#111827')+';color:#fff;font-weight:800;font-size:.75rem;cursor:pointer">'+(m==='season'?'Season':'Last 4 games')+'</button>';}).join('')
     +(games.length?'<select onchange="_nflTeamRanksSetGame(this.value)" style="background:#111827;color:#fff;border:1px solid '+(pick?'#be185d':'#334155')+';border-radius:8px;padding:6px 10px;font-weight:800;font-size:.75rem;cursor:pointer"><option value="">All teams &middot; Week '+_esc(games[0].week)+' games &#9662;</option>'
       +games.map(function(g){var v=g.away+'@'+g.home;return '<option value="'+_esc(v)+'"'+(v===_nflTeamRanksGame?' selected':'')+'>'+_esc(_nflTeamRanksGameLabel(g))+'</option>';}).join('')+'</select>':'')
-    +'<span style="color:#94a3b8;font-size:.72rem">'+_esc(d.basis||'')+' &middot; Offense #1 = most yards/points; Defense #1 = fewest allowed. <span style="color:#4ade80">Green = top 10</span>, <span style="color:#f87171">red = bottom 8</span>. Tap a column to sort.</span></div>';
+    +'<span style="color:#ffffff;font-size:.72rem">'+_esc(d.basis||'')+' &middot; Offense #1 = most yards/points; Defense #1 = fewest allowed. <span style="color:#4ade80">Green = top 10</span>, <span style="color:#f87171">red = bottom 8</span>. Tap a column to sort.</span></div>';
   if(pick)html+=_nflTeamRanksMatchup(d,pick.away,pick.home,l4);
   html+='<div style="overflow:auto;max-height:65vh;border:1px solid #1e293b;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr>'
     +cols.map(function(c){return '<th style="'+th+'" onclick="_nflTeamRanksSortBy(&#39;'+c.k+'&#39;)">'+c.label+(c.k===sk?(dir>0?' &#9650;':' &#9660;'):'')+'</th>';}).join('')+'</tr></thead><tbody>';
   rows.forEach(function(r){
-    var td='padding:6px 8px;border-bottom:1px solid #1f2937;white-space:nowrap;color:#e2e8f0';
+    var td='padding:6px 8px;border-bottom:1px solid #1f2937;white-space:nowrap;color:#ffffff';
     html+='<tr>'+cols.map(function(c){
       if(c.k==='team')return '<td style="'+td+';font-weight:900;color:#fff">'+_esc(r.team)+'</td>';
       if(c.k==='games')return '<td style="'+td+'">'+r.rec.games+'</td>';
@@ -18895,13 +18916,13 @@ function _nflGpCard(g,i){
   } else {
     var ov=g.total_pick==='OVER'; var ec=(g.total_edge>0?'+':'')+_nflGpFix(g.total_edge);
     totalBook=ov?g.total_over_book:g.total_under_book;
-    totValue='<span style="color:'+(ov?'#4ade80':'#fca5a5')+'">'+g.total_pick+' '+_nflGpFix(g.total_line)+'</span> &middot; proj '+_nflGpFix(g.proj_total)+' &middot; '+ec+' pts<br><span style="color:#64748b;font-size:.65rem;font-weight:600">'+_esc(totalBook||'Book unavailable')+'</span>';
+    totValue='<span style="color:'+(ov?'#4ade80':'#fca5a5')+'">'+g.total_pick+' '+_nflGpFix(g.total_line)+'</span> &middot; proj '+_nflGpFix(g.proj_total)+' &middot; '+ec+' pts<br><span style="color:#ffffff;font-size:.65rem;font-weight:600">'+_esc(totalBook||'Book unavailable')+'</span>';
   }
   var mktValue='No moneyline edge';
   if(g.mkt_edge!=null){
     var mp=(g.pick_home?g.mkt_home_pct:g.mkt_away_pct), md=(g.pick_home?g.win_home:g.win_away);
     var sign=(g.mkt_edge>0?'+':'');
-    mktValue='<span style="color:#818cf8">'+_esc(g.pick_abbr)+' '+md+'%</span> vs mkt '+mp+'%<br><span style="color:'+(g.mkt_edge>0?'#4ade80':g.mkt_edge<0?'#f87171':'#64748b')+';font-size:.65rem;font-weight:600">'+sign+g.mkt_edge+'% edge</span>';
+    mktValue='<span style="color:#818cf8">'+_esc(g.pick_abbr)+' '+md+'%</span> vs mkt '+mp+'%<br><span style="color:'+(g.mkt_edge>0?'#4ade80':g.mkt_edge<0?'#f87171':'#ffffff')+';font-size:.65rem;font-weight:600">'+sign+g.mkt_edge+'% edge</span>';
   }
   return '<div class="nfl-gp-game" role="button" tabindex="0" onclick="_openNflGamePred('+i+')" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\'){event.preventDefault();_openNflGamePred('+i+')}">'
     +'<div class="nfl-gp-head"><div><div class="nfl-gp-matchup">'+_esc(g.away_abbr)+' @ '+_esc(g.home_abbr)+'</div><span class="nfl-gp-date">'+_esc(g.slate_date||'Today')+'</span></div>'
@@ -18926,12 +18947,12 @@ function _nflGpHistoryRow(m,home,away){
   var type=m.season_type==='POST'?'PLAYOFF':'REG';
   return '<div style="padding:13px 0;border-top:1px solid #1e293b">'
     +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">'
-    +'<span style="font-size:.72rem;font-weight:900;color:#e2e8f0">'+_esc(m.date_label||m.date||'—')+'</span>'
-    +'<span style="font-size:.58rem;padding:3px 7px;border-radius:5px;background:'+(type==='PLAYOFF'?'rgba(167,139,250,.18)':'rgba(148,163,184,.12)')+';color:'+(type==='PLAYOFF'?'#c4b5fd':'#94a3b8')+';font-weight:900;letter-spacing:.05em">'+type+'</span></div>'
+    +'<span style="font-size:.72rem;font-weight:900;color:#ffffff">'+_esc(m.date_label||m.date||'—')+'</span>'
+    +'<span style="font-size:.58rem;padding:3px 7px;border-radius:5px;background:'+(type==='PLAYOFF'?'rgba(167,139,250,.18)':'rgba(148,163,184,.12)')+';color:'+(type==='PLAYOFF'?'#c4b5fd':'#ffffff')+';font-weight:900;letter-spacing:.05em">'+type+'</span></div>'
     +'<div style="display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:.76rem;align-items:center">'
     +'<span style="color:#4ade80;font-weight:900">'+_esc(winner)+'</span>'
-    +'<span style="color:#fbbf24;font-weight:900;font-family:monospace">'+score+' <small style="color:#94a3b8;font-family:inherit">TOTAL '+total+'</small></span></div>'
-    +'<div style="margin-top:5px;color:#94a3b8;font-size:.64rem">'+_esc(venueSide)+' · '+_esc(m.venue||'Stadium unavailable')
+    +'<span style="color:#fbbf24;font-weight:900;font-family:monospace">'+score+' <small style="color:#ffffff;font-family:inherit">TOTAL '+total+'</small></span></div>'
+    +'<div style="margin-top:5px;color:#ffffff;font-size:.64rem">'+_esc(venueSide)+' · '+_esc(m.venue||'Stadium unavailable')
     +(m.city_state?' · '+_esc(m.city_state):'')+'</div>'
     +'</div>';
 }
@@ -18954,7 +18975,7 @@ function _nflGpLoadHistory(g){
       if(d.error){box.innerHTML='<div style="color:#f87171">'+_esc(d.error)+'</div>';return;}
       var games=d.games||[];
       if(!games.length){
-        box.innerHTML='<div style="color:#64748b">No completed meetings found in the available schedule history.</div>';
+        box.innerHTML='<div style="color:#ffffff">No completed meetings found in the available schedule history.</div>';
         return;
       }
        var winsHome=0,winsAway=0,ties=0,totalSum=0,exactVenue=0;
@@ -18966,9 +18987,9 @@ function _nflGpLoadHistory(g){
        var avgTotal=games.length?(totalSum/games.length).toFixed(1):'—';
        box.innerHTML='<div style="font-size:.68rem;color:#c4b5fd;font-weight:900;letter-spacing:.08em;margin-bottom:10px;text-transform:uppercase">Last '+games.length+' meetings · display only</div>'
          +'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px">'
-         +'<div style="background:#111827;border:1px solid #243047;border-radius:8px;padding:9px"><div style="font-size:.58rem;color:#64748b;font-weight:800">SERIES WINS</div><div style="margin-top:3px;color:#e2e8f0;font-weight:900">'+_esc(home)+' '+winsHome+' · '+_esc(away)+' '+winsAway+(ties?' · '+ties+' TIE':'')+'</div></div>'
-         +'<div style="background:#111827;border:1px solid #243047;border-radius:8px;padding:9px"><div style="font-size:.58rem;color:#64748b;font-weight:800">AVG COMBINED</div><div style="margin-top:3px;color:#fbbf24;font-weight:900">'+avgTotal+' PTS</div></div>'
-         +'<div style="background:#111827;border:1px solid #243047;border-radius:8px;padding:9px"><div style="font-size:.58rem;color:#64748b;font-weight:800">VENUE SPLIT</div><div style="margin-top:3px;color:#c4b5fd;font-weight:900">'+exactVenue+' EXACT HOME</div></div></div>'
+         +'<div style="background:#111827;border:1px solid #243047;border-radius:8px;padding:9px"><div style="font-size:.58rem;color:#ffffff;font-weight:800">SERIES WINS</div><div style="margin-top:3px;color:#ffffff;font-weight:900">'+_esc(home)+' '+winsHome+' · '+_esc(away)+' '+winsAway+(ties?' · '+ties+' TIE':'')+'</div></div>'
+         +'<div style="background:#111827;border:1px solid #243047;border-radius:8px;padding:9px"><div style="font-size:.58rem;color:#ffffff;font-weight:800">AVG COMBINED</div><div style="margin-top:3px;color:#fbbf24;font-weight:900">'+avgTotal+' PTS</div></div>'
+         +'<div style="background:#111827;border:1px solid #243047;border-radius:8px;padding:9px"><div style="font-size:.58rem;color:#ffffff;font-weight:800">VENUE SPLIT</div><div style="margin-top:3px;color:#c4b5fd;font-weight:900">'+exactVenue+' EXACT HOME</div></div></div>'
          +games.map(function(m){return _nflGpHistoryRow(m,home,away);}).join('');
     })
     .catch(function(){
@@ -18987,15 +19008,15 @@ function _openNflGamePred(i){
     document.body.appendChild(ov);
   }
   ov.style.display='flex';
-  ov.innerHTML='<div style="margin:auto;background:#09090b;border:1px solid #27272a;border-radius:16px;padding:24px;color:#94a3b8;font-size:.85rem;font-weight:700">Loading game breakdown...</div>';
+  ov.innerHTML='<div style="margin:auto;background:#09090b;border:1px solid #27272a;border-radius:16px;padding:24px;color:#ffffff;font-size:.85rem;font-weight:700">Loading game breakdown...</div>';
   try{
   function val(v,fix){return v==null||v===''?'—':(fix?_nflGpFix(v):_esc(v));}
   function team(abbr,sp,proj,win,pick,off,def,ml){
     var c=pick?'#22c55e':'#ef4444',logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(abbr)+'.png';
     return '<div style="min-width:0;flex:1 1 260px;background:linear-gradient(145deg,'+(pick?'rgba(34,197,94,.12)':'rgba(239,68,68,.07)')+',rgba(15,23,42,.45));border:1px solid '+(pick?'rgba(34,197,94,.45)':'rgba(239,68,68,.3)')+';border-radius:14px;padding:16px;box-sizing:border-box">'
-      +'<div style="display:flex;align-items:center;gap:11px"><img src="'+_esc(logo)+'" style="width:42px;height:42px;object-fit:contain" alt="" onerror="this.style.visibility=&#39;hidden&#39;"/><div style="min-width:0"><div style="font-size:1.25rem;font-weight:950;color:#fff">'+_esc(abbr)+'</div><div style="font-size:.65rem;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+_esc(sp||'Starter unavailable')+'</div></div><span style="margin-left:auto;font-size:.58rem;color:'+c+';font-weight:900">'+(pick?'MODEL WINNER':'CHALLENGER')+'</span></div>'
+      +'<div style="display:flex;align-items:center;gap:11px"><img src="'+_esc(logo)+'" style="width:42px;height:42px;object-fit:contain" alt="" onerror="this.style.visibility=&#39;hidden&#39;"/><div style="min-width:0"><div style="font-size:1.25rem;font-weight:950;color:#fff">'+_esc(abbr)+'</div><div style="font-size:.65rem;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+_esc(sp||'Starter unavailable')+'</div></div><span style="margin-left:auto;font-size:.58rem;color:'+c+';font-weight:900">'+(pick?'MODEL WINNER':'CHALLENGER')+'</span></div>'
       +'<div style="display:flex;gap:6px;margin-top:13px;flex-wrap:wrap">'+_nflRankChips(_nflGpTeamRank(gp,abbr))+'<span style="padding:4px 7px;border-radius:5px;background:#172033;color:#fbbf24;font-size:.6rem;font-weight:800">ML '+val(ml)+'</span></div>'
-      +'<div style="display:flex;justify-content:space-between;align-items:end;margin-top:16px"><div><div style="font-size:.58rem;color:#64748b;font-weight:800;letter-spacing:.08em">PROJECTED POINTS</div><div style="font-size:2.25rem;line-height:1;color:#fff;font-weight:950">'+val(proj,true)+'</div></div><div style="text-align:right"><div style="font-size:1.3rem;color:'+c+';font-weight:950">'+val(win)+'%</div><div style="font-size:.58rem;color:#94a3b8;font-weight:800">WIN PROBABILITY</div></div></div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:end;margin-top:16px"><div><div style="font-size:.58rem;color:#ffffff;font-weight:800;letter-spacing:.08em">PROJECTED POINTS</div><div style="font-size:2.25rem;line-height:1;color:#fff;font-weight:950">'+val(proj,true)+'</div></div><div style="text-align:right"><div style="font-size:1.3rem;color:'+c+';font-weight:950">'+val(win)+'%</div><div style="font-size:.58rem;color:#ffffff;font-weight:800">WIN PROBABILITY</div></div></div>'
       +'<div style="height:8px;border-radius:5px;background:#172033;overflow:hidden;margin-top:12px"><div style="height:100%;width:'+Math.max(0,Math.min(100,Number(win)||0))+'%;background:'+c+';border-radius:5px"></div></div></div>';
   }
   var pick=_esc(gp.pick_abbr||'—'), modelWin=gp.pick_home?gp.win_home:gp.win_away;
@@ -19003,33 +19024,33 @@ function _openNflGamePred(i){
   var totalCall=gp.total_pick?gp.total_pick+' '+totalLine:'No total call';
   var totalEdge=gp.total_edge!=null?((gp.total_edge>0?'+':'')+_nflGpFix(gp.total_edge)+' pts'):'—';
   var market=gp.mkt_edge!=null?((gp.mkt_edge>0?'+':'')+gp.mkt_edge+'% '+(gp.value_flag?'value':'edge')):'No market edge';
-  var marketColor=gp.mkt_edge>0?'#4ade80':gp.mkt_edge<0?'#f87171':'#94a3b8';
-  var tile=function(label,a,b){return '<div style="background:#111827;border:1px solid #243047;border-radius:9px;padding:11px;min-width:0"><div style="font-size:.57rem;color:#64748b;font-weight:900;letter-spacing:.07em;text-transform:uppercase">'+label+'</div><div style="margin-top:5px;color:#e2e8f0;font-size:.72rem;font-weight:800;line-height:1.5">'+a+' <span style="color:#64748b">·</span> '+b+'</div></div>';};
+  var marketColor=gp.mkt_edge>0?'#4ade80':gp.mkt_edge<0?'#f87171':'#ffffff';
+  var tile=function(label,a,b){return '<div style="background:#111827;border:1px solid #243047;border-radius:9px;padding:11px;min-width:0"><div style="font-size:.57rem;color:#ffffff;font-weight:900;letter-spacing:.07em;text-transform:uppercase">'+label+'</div><div style="margin-top:5px;color:#ffffff;font-size:.72rem;font-weight:800;line-height:1.5">'+a+' <span style="color:#ffffff">·</span> '+b+'</div></div>';};
   var inputs=tile('Recent L5 adjusted',_esc(gp.away_abbr)+' '+val(gp.recent_away,true),_esc(gp.home_abbr)+' '+val(gp.recent_home,true))
     +tile('Last-season anchor',_esc(String(gp.reference_season||'Last season').toUpperCase()),_esc(gp.away_abbr)+' '+val(gp.last_away,true)+' · '+_esc(gp.home_abbr)+' '+val(gp.last_home,true))
     +tile('Blended stats baseline','45% L5 / 55% season',_esc(gp.away_abbr)+' '+val(gp.stat_away,true)+' · '+_esc(gp.home_abbr)+' '+val(gp.stat_home,true))
     +tile('Exact venue split',_esc(gp.away_abbr)+' AWAY '+val(gp.away_venue_off_pts,true),_esc(gp.home_abbr)+' HOME '+val(gp.home_venue_off_pts,true))
     +tile('H2H blend',val(gp.h2h_weight_pct,true)+'% adjustment',val(gp.h2h_exact_venue_games)+' exact · '+val(gp.h2h_reversed_venue_games)+' reversed');
-  var drivers=(gp.drivers||[]).map(function(d){d=_nflRound1(d);return '<li style="display:flex;gap:9px;align-items:flex-start;margin:0 0 9px;color:#cbd5e1"><span style="width:6px;height:6px;border-radius:50%;background:#818cf8;margin-top:6px;flex:none"></span><span>'+_esc(d)+'</span></li>';}).join('');
-  if(!drivers)drivers='<li style="color:#64748b;list-style:none">No model drivers were supplied.</li>';
-  var marketBlock=gp.mkt_edge!=null?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">'+tile('Model probability',val(modelWin)+'%','on '+pick)+tile('No-vig market',val(gp.pick_home?gp.mkt_home_pct:gp.mkt_away_pct)+'%','derived from book')+tile('Moneyline',val(gp.pick_home?gp.home_ml_odds:gp.away_ml_odds),_esc(gp.pick_home?gp.home_ml_book:gp.away_ml_book))+ '</div>':'<div style="color:#64748b;font-size:.75rem">No moneyline market data was supplied for this game.</div>';
+  var drivers=(gp.drivers||[]).map(function(d){d=_nflRound1(d);return '<li style="display:flex;gap:9px;align-items:flex-start;margin:0 0 9px;color:#ffffff"><span style="width:6px;height:6px;border-radius:50%;background:#818cf8;margin-top:6px;flex:none"></span><span>'+_esc(d)+'</span></li>';}).join('');
+  if(!drivers)drivers='<li style="color:#ffffff;list-style:none">No model drivers were supplied.</li>';
+  var marketBlock=gp.mkt_edge!=null?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">'+tile('Model probability',val(modelWin)+'%','on '+pick)+tile('No-vig market',val(gp.pick_home?gp.mkt_home_pct:gp.mkt_away_pct)+'%','derived from book')+tile('Moneyline',val(gp.pick_home?gp.home_ml_odds:gp.away_ml_odds),_esc(gp.pick_home?gp.home_ml_book:gp.away_ml_book))+ '</div>':'<div style="color:#ffffff;font-size:.75rem">No moneyline market data was supplied for this game.</div>';
   ov.innerHTML='<div style="background:#080b12;border:1px solid #26334a;border-radius:20px;max-width:920px;width:100%;max-height:calc(100vh - 28px);overflow-y:auto;overflow-x:hidden;box-sizing:border-box;margin:auto;padding:clamp(16px,3vw,28px);box-shadow:0 28px 100px rgba(0,0,0,.85);position:relative">'
     +'<button onclick="document.getElementById(&#39;nfl-gp-modal&#39;).style.display=&#39;none&#39;" aria-label="Close" style="position:absolute;top:18px;right:18px;background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:9px;padding:6px 13px;font-size:.78rem;font-weight:800;cursor:pointer;line-height:1.1;white-space:nowrap">&#10005; Close</button>'
-    +'<div style="font-size:.6rem;color:#818cf8;font-weight:900;letter-spacing:.14em">MONEY PICKS ARENA · NFL GAME PREDICTOR</div><div style="display:flex;align-items:start;gap:12px;margin-top:8px;padding-right:42px"><div style="min-width:0"><div style="font-size:clamp(1.5rem,4vw,2.2rem);font-weight:950;color:#fff;letter-spacing:-.04em">'+_esc(gp.away_abbr)+' <span style="color:#64748b">@</span> '+_esc(gp.home_abbr)+'</div><div style="font-size:.72rem;color:#94a3b8;margin-top:5px">'+_esc(gp.slate_date||'Date unavailable')+' · Blended matchup model</div></div><div style="margin-left:auto;white-space:nowrap;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.4);color:#4ade80;border-radius:8px;padding:7px 10px;font-size:.65rem;font-weight:900">'+(gp.value_flag?'VALUE ':'PICK ') +pick+'</div></div>'
+    +'<div style="font-size:.6rem;color:#818cf8;font-weight:900;letter-spacing:.14em">MONEY PICKS ARENA · NFL GAME PREDICTOR</div><div style="display:flex;align-items:start;gap:12px;margin-top:8px;padding-right:42px"><div style="min-width:0"><div style="font-size:clamp(1.5rem,4vw,2.2rem);font-weight:950;color:#fff;letter-spacing:-.04em">'+_esc(gp.away_abbr)+' <span style="color:#ffffff">@</span> '+_esc(gp.home_abbr)+'</div><div style="font-size:.72rem;color:#ffffff;margin-top:5px">'+_esc(gp.slate_date||'Date unavailable')+' · Blended matchup model</div></div><div style="margin-left:auto;white-space:nowrap;background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.4);color:#4ade80;border-radius:8px;padding:7px 10px;font-size:.65rem;font-weight:900">'+(gp.value_flag?'VALUE ':'PICK ') +pick+'</div></div>'
      +_nflWeatherHtml(gp.weather)
      +'<div style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px">'+team(gp.away_abbr,gp.away_sp,gp.proj_away,gp.win_away,!gp.pick_home,gp.away_off_rank,gp.away_def_rank,gp.away_ml_odds)+team(gp.home_abbr,gp.home_sp,gp.proj_home,gp.win_home,gp.pick_home,gp.home_off_rank,gp.home_def_rank,gp.home_ml_odds)+'</div>'+_nflGpFunnelHtml(gp)
-    +'<div style="margin-top:14px;background:linear-gradient(90deg,rgba(129,140,248,.16),rgba(34,197,94,.1));border:1px solid #334155;border-radius:12px;padding:15px"><div style="font-size:.58rem;color:#a5b4fc;font-weight:900;letter-spacing:.1em">MODEL VERDICT</div><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;margin-top:7px"><div><div style="font-size:.62rem;color:#94a3b8">PROJECTED FINAL</div><strong style="font-size:1.5rem;color:#fff">'+_esc(gp.away_abbr)+' '+val(gp.proj_away,true)+' — '+_esc(gp.home_abbr)+' '+val(gp.proj_home,true)+'</strong></div><div><div style="font-size:.62rem;color:#94a3b8">WINNER</div><strong style="font-size:1.15rem;color:#4ade80">'+pick+' · '+val(modelWin)+'%</strong></div><div><div style="font-size:.62rem;color:#94a3b8">TOTAL</div><strong style="font-size:1.05rem;color:#fbbf24">'+totalCall+' · '+totalEdge+'</strong><div style="font-size:.62rem;color:#94a3b8">Model '+projTotal+' vs book '+totalLine+'</div></div></div></div>'
+    +'<div style="margin-top:14px;background:linear-gradient(90deg,rgba(129,140,248,.16),rgba(34,197,94,.1));border:1px solid #334155;border-radius:12px;padding:15px"><div style="font-size:.58rem;color:#a5b4fc;font-weight:900;letter-spacing:.1em">MODEL VERDICT</div><div style="display:flex;flex-wrap:wrap;gap:18px;align-items:end;margin-top:7px"><div><div style="font-size:.62rem;color:#ffffff">PROJECTED FINAL</div><strong style="font-size:1.5rem;color:#fff">'+_esc(gp.away_abbr)+' '+val(gp.proj_away,true)+' — '+_esc(gp.home_abbr)+' '+val(gp.proj_home,true)+'</strong></div><div><div style="font-size:.62rem;color:#ffffff">WINNER</div><strong style="font-size:1.15rem;color:#4ade80">'+pick+' · '+val(modelWin)+'%</strong></div><div><div style="font-size:.62rem;color:#ffffff">TOTAL</div><strong style="font-size:1.05rem;color:#fbbf24">'+totalCall+' · '+totalEdge+'</strong><div style="font-size:.62rem;color:#ffffff">Model '+projTotal+' vs book '+totalLine+'</div></div></div></div>'
     +'<section style="margin-top:18px"><div style="font-size:.62rem;color:#a78bfa;font-weight:900;letter-spacing:.12em;margin-bottom:9px">MARKET VALUE</div>'+marketBlock+'<div style="margin-top:10px;color:'+marketColor+';font-weight:900;font-size:.82rem">'+market+'</div></section>'
     +'<section style="margin-top:18px"><div style="font-size:.62rem;color:#a78bfa;font-weight:900;letter-spacing:.12em;margin-bottom:9px">MODEL INPUTS</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">'+inputs+'</div></section>'
     +'<section style="margin-top:18px;background:#0d1422;border:1px solid #1e2b40;border-radius:12px;padding:15px"><div style="font-size:.62rem;color:#a78bfa;font-weight:900;letter-spacing:.12em;margin-bottom:11px">WHY THIS PICK</div><ul style="padding:0;margin:0;list-style:none">'+drivers+'</ul></section>'
-    +'<div id="nfl-gp-history" style="margin-top:18px;background:#0d1422;border:1px solid #1e2b40;border-radius:12px;padding:15px;font-size:.75rem;color:#94a3b8"><div style="color:#64748b;text-align:center;font-weight:700">Loading last five meetings...</div></div>'
-    +'<div style="color:#475569;font-size:.6rem;margin-top:16px;text-align:center;text-transform:uppercase;letter-spacing:.08em;font-weight:800">Display only · Not tracked · No additional sportsbook requests</div></div>';
+    +'<div id="nfl-gp-history" style="margin-top:18px;background:#0d1422;border:1px solid #1e2b40;border-radius:12px;padding:15px;font-size:.75rem;color:#ffffff"><div style="color:#ffffff;text-align:center;font-weight:700">Loading last five meetings...</div></div>'
+    +'<div style="color:#ffffff;font-size:.6rem;margin-top:16px;text-align:center;text-transform:uppercase;letter-spacing:.08em;font-weight:800">Display only · Not tracked · No additional sportsbook requests</div></div>';
   _nflGpLoadHistory(gp);
   }catch(err){
     console.error('Game Predictor breakdown failed',err);
-    ov.innerHTML='<div style="margin:auto;background:#09090b;border:1px solid #ef4444;border-radius:16px;max-width:520px;padding:24px;color:#e2e8f0">'
+    ov.innerHTML='<div style="margin:auto;background:#09090b;border:1px solid #ef4444;border-radius:16px;max-width:520px;padding:24px;color:#ffffff">'
       +'<div style="font-weight:900;color:#f87171;margin-bottom:8px">Game breakdown could not open</div>'
-      +'<div style="font-size:.82rem;color:#94a3b8">Close this window and try the card again.</div>'
+      +'<div style="font-size:.82rem;color:#ffffff">Close this window and try the card again.</div>'
       +'<button onclick="document.getElementById(&#39;nfl-gp-modal&#39;).style.display=&#39;none&#39;" style="margin-top:16px;background:#1e293b;border:0;border-radius:8px;padding:9px 14px;color:#fff;font-weight:800;cursor:pointer">Close</button></div>';
   }
 }
@@ -19045,20 +19066,20 @@ function _nflGpBetForm(key){
   }
   var pickTxt=src.side+(src.line!=null?' '+src.line:'')+' '+(src.stat_label||'');
   ov.innerHTML=`<div style="background:#161616;border:1px solid #0e7490;border-radius:16px;max-width:360px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.7)">
-    <div style="font-weight:900;color:#e2e8f0;font-size:1rem;margin-bottom:4px">Track Game Predictor Bet</div>
+    <div style="font-weight:900;color:#ffffff;font-size:1rem;margin-bottom:4px">Track Game Predictor Bet</div>
     <div style="color:#7c3aed;font-weight:800;font-size:.85rem;margin-bottom:14px">${_esc(src.name)}</div>
-    <div style="background:#0a1120;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.8rem;color:#94a3b8">
-      Pick: <b style="color:#e2e8f0">${_esc(pickTxt)}</b>
+    <div style="background:#0a1120;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.8rem;color:#ffffff">
+      Pick: <b style="color:#ffffff">${_esc(pickTxt)}</b>
     </div>
-    <label style="font-size:.72rem;color:#9ca3af;font-weight:600">Odds (American)
+    <label style="font-size:.72rem;color:#ffffff;font-weight:600">Odds (American)
       <input id="nfl-gp-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem">
     </label>
-    <label style="font-size:.72rem;color:#9ca3af;font-weight:600;margin-top:10px;display:block">Bet size ($)
+    <label style="font-size:.72rem;color:#ffffff;font-weight:600;margin-top:10px;display:block">Bet size ($)
       <input id="nfl-gp-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem">
     </label>
     <div id="nfl-gp-bet-msg" style="font-size:.76rem;color:#f87171;min-height:1em;margin-top:6px"></div>
     <div style="display:flex;gap:10px;margin-top:14px">
-      <button onclick="document.getElementById('nfl-bet-modal').style.display='none'" style="flex:1;background:#1e293b;color:#94a3b8;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer">Cancel</button>
+      <button onclick="document.getElementById('nfl-bet-modal').style.display='none'" style="flex:1;background:#1e293b;color:#ffffff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer">Cancel</button>
       <button onclick="_nflGpSaveBet()" style="flex:2;background:#0e7490;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer;font-size:.92rem">Log Bet</button>
     </div>
   </div>`;
@@ -19293,7 +19314,7 @@ function _nflCoachLineMovement(p){
   }
   var open=Number(s.openingLine),current=Number(s.currentLine),move=Number(s.lineMove||0);
   var direction=move>0?'UP':(move<0?'DOWN':'UNCHANGED');
-  var color=move===0?'#9ca3af':'#fbbf24';
+  var color=move===0?'#ffffff':'#fbbf24';
   var impact=move===0
     ?'The book line has not moved.'
     :(move>0
@@ -19306,8 +19327,8 @@ function _nflCoachLineMovement(p){
     +'<div class="nfl-coach-stat"><div class="k">Current game-day line</div><div class="v">'+current+'</div></div>'
     +'<div class="nfl-coach-stat"><div class="k">Line move</div><div class="v" style="color:'+color+'">'+direction+' '+_nflCoachSigned(move)+' pts</div></div>'
     +'<div class="nfl-coach-stat"><div class="k">Selected-side odds</div><div class="v">'+openOdds+' → '+_nflCoachOdds(p.odds)+'</div></div>'
-    +'</div><div style="margin-top:9px;color:#cbd5e1">'+impact+'</div>'
-    +'<div style="margin-top:7px;color:#6b7280;font-size:.68rem">Opening snapshot: '+_esc(captured)+'. Line movement can reflect betting pressure, injuries, limits, or sportsbook adjustment; it does not by itself prove whether public or sharp bettors caused the move.</div>';
+    +'</div><div style="margin-top:9px;color:#ffffff">'+impact+'</div>'
+    +'<div style="margin-top:7px;color:#ffffff;font-size:.68rem">Opening snapshot: '+_esc(captured)+'. Line movement can reflect betting pressure, injuries, limits, or sportsbook adjustment; it does not by itself prove whether public or sharp bettors caused the move.</div>';
 }
 function _nflCoachAccordions(p){
   var s=p.source||{},opp=_nflCoachNum(p.oppositeOdds),oppImp=opp!=null?_nflCoachImplied(opp):null;
@@ -19354,8 +19375,8 @@ function _nflCoachAccordions(p){
     +'<div class="nfl-coach-stat"><div class="k">Game time</div><div class="v">'+_esc(gameTime)+'</div></div>'
     +'<div class="nfl-coach-stat"><div class="k">Player injury status</div><div class="v" style="color:'+injuryColor+'">'+injuryStatus+'</div></div>'
     +'<div class="nfl-coach-stat"><div class="k">Status checked</div><div class="v">'+_esc(injuryUpdated)+'</div></div>'
-    +'</div><div style="margin-top:9px;color:#cbd5e1">'+injuryText+'</div>'
-    +(s.injuryNote?'<div style="margin-top:7px;color:#94a3b8">'+_esc(s.injuryNote)+'</div>':'')
+    +'</div><div style="margin-top:9px;color:#ffffff">'+injuryText+'</div>'
+    +(s.injuryNote?'<div style="margin-top:7px;color:#ffffff">'+_esc(s.injuryNote)+'</div>':'')
     +'</div></details></div>';
 }
 var __nflPerfectParlayPool=[],__nflPerfectParlayLegs=[],__nflPerfectParlayBoard=null;
@@ -19378,7 +19399,7 @@ function _nflPerfectParlayCommit(html){
       var close=document.createElement('button');
       close.type='button';close.textContent='Close';
       close.setAttribute('aria-label','Close Perfect Parlay');
-      close.style.cssText='background:#1e293b;color:#cbd5e1;border:1px solid #475569;border-radius:7px;padding:5px 10px;font-size:.7rem;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0';
+      close.style.cssText='background:#1e293b;color:#ffffff;border:1px solid #475569;border-radius:7px;padding:5px 10px;font-size:.7rem;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0';
       close.onclick=closeNflPerfectParlay;heading.appendChild(close);
     }
   }
@@ -19434,18 +19455,18 @@ function showNflPerfectParlayBuilder(){
   var selected=(saved.categories&&saved.categories.length)?saved.categories.slice():_MORDER.slice();
   var cats=_MORDER.map(function(label){
     var count=counts[label]||0,checked=selected.indexOf(label)>=0,disabled=!count;
-    return '<label style="display:flex;align-items:center;gap:6px;padding:7px 9px;background:'+(checked&&!disabled?'rgba(14,165,233,.14)':'#020617')+';border:1px solid '+(checked&&!disabled?'#0ea5e9':'#334155')+';border-radius:7px;color:'+(disabled?'#475569':'#e2e8f0')+';font-size:.68rem;font-weight:800;cursor:'+(disabled?'not-allowed':'pointer')+'"><input type="checkbox" name="nflPerfectParlayCat" value="'+_esc(label)+'"'+(checked&&!disabled?' checked':'')+(disabled?' disabled':'')+' style="accent-color:#0ea5e9"> '+_esc(label)+' <span style="color:#64748b">('+count+')</span></label>';
+    return '<label style="display:flex;align-items:center;gap:6px;padding:7px 9px;background:'+(checked&&!disabled?'rgba(14,165,233,.14)':'#020617')+';border:1px solid '+(checked&&!disabled?'#0ea5e9':'#ffffff')+';border-radius:7px;color:'+(disabled?'#ffffff':'#ffffff')+';font-size:.68rem;font-weight:800;cursor:'+(disabled?'not-allowed':'pointer')+'"><input type="checkbox" name="nflPerfectParlayCat" value="'+_esc(label)+'"'+(checked&&!disabled?' checked':'')+(disabled?' disabled':'')+' style="accent-color:#0ea5e9"> '+_esc(label)+' <span style="color:#ffffff">('+count+')</span></label>';
   }).join('');
   var sizes='';for(var i=2;i<=10;i++)sizes+='<option value="'+i+'"'+(i===savedLegs?' selected':'')+'>'+i+' legs</option>';
   var field='margin-top:5px;min-width:150px;background:#020617;color:#fff;border:1px solid #475569;border-radius:7px;padding:9px 10px;font-weight:800';
   _nflPerfectParlayCommit('<div><div class="nfl-coach-question">&#10024; Perfect Parlay</div>'
     +'<div class="nfl-coach-summary">Build a display-only parlay from the currently loaded NFL market boards. Legs require the exact displayed player, standard market, side, line, slate date, sportsbook, and price; alternate or borrowed quotes never qualify.</div>'
     +'<div style="margin-top:12px;padding:12px;background:#0f172a;border:1px solid #334155;border-radius:10px">'
-    +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="color:#94a3b8;font-size:.68rem">CATEGORIES — SELECT ONE OR MORE</b><span><button onclick="setNflPerfectParlayCategories(true)" style="background:#1e293b;color:#bae6fd;border:1px solid #334155;border-radius:6px;padding:5px 8px;font-weight:800;cursor:pointer">Select all</button> <button onclick="setNflPerfectParlayCategories(false)" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:6px;padding:5px 8px;font-weight:800;cursor:pointer">Clear</button></span></div>'
+    +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b style="color:#ffffff;font-size:.68rem">CATEGORIES — SELECT ONE OR MORE</b><span><button onclick="setNflPerfectParlayCategories(true)" style="background:#1e293b;color:#bae6fd;border:1px solid #334155;border-radius:6px;padding:5px 8px;font-weight:800;cursor:pointer">Select all</button> <button onclick="setNflPerfectParlayCategories(false)" style="background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:6px;padding:5px 8px;font-weight:800;cursor:pointer">Clear</button></span></div>'
     +'<div style="display:flex;flex-wrap:wrap;gap:7px">'+cats+'</div>'
     +'<div style="display:flex;align-items:end;gap:9px;flex-wrap:wrap;margin-top:13px">'
-    +'<label style="color:#94a3b8;font-size:.68rem;font-weight:800">PARLAY SIZE<br><select id="nflPerfectParlayLegCount" style="'+field+'">'+sizes+'</select></label>'
-    +'<label style="color:#94a3b8;font-size:.68rem;font-weight:800">SIDE<br><select id="nflPerfectParlaySide" style="'+field+'"><option value="ALL"'+(side==='ALL'?' selected':'')+'>Best available</option><option value="OVER"'+(side==='OVER'?' selected':'')+'>Overs only</option><option value="UNDER"'+(side==='UNDER'?' selected':'')+'>Unders only</option></select></label>'
+    +'<label style="color:#ffffff;font-size:.68rem;font-weight:800">PARLAY SIZE<br><select id="nflPerfectParlayLegCount" style="'+field+'">'+sizes+'</select></label>'
+    +'<label style="color:#ffffff;font-size:.68rem;font-weight:800">SIDE<br><select id="nflPerfectParlaySide" style="'+field+'"><option value="ALL"'+(side==='ALL'?' selected':'')+'>Best available</option><option value="OVER"'+(side==='OVER'?' selected':'')+'>Overs only</option><option value="UNDER"'+(side==='UNDER'?' selected':'')+'>Unders only</option></select></label>'
     +'<button onclick="buildNflPerfectParlay()" style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;border:0;border-radius:8px;padding:10px 15px;font-weight:950;cursor:pointer">BUILD PERFECT PARLAY</button></div></div></div>');
 }
 function _nflPerfectParlayAmerican(decimalOdds){
@@ -19489,7 +19510,7 @@ function updateNflPerfectParlayStake(input){
 }
 function openNflPerfectParlayDetail(index){
   var p=__nflPerfectParlayLegs[index];if(!p||!_nflPerfectParlayCurrent())return;
-  var why='<div style="background:rgba(14,165,233,.08);border:1px solid rgba(14,165,233,.3);border-radius:10px;padding:11px 12px;margin:10px 0 14px;color:#cbd5e1;font-size:.78rem;line-height:1.5"><b style="color:#7dd3fc">Why this leg:</b> Exact displayed standard-line pick with '+Number(p.appProb).toFixed(1)+'% app probability, '+Number(p.implied).toFixed(1)+'% implied probability, and '+_nflCoachSigned(p.edge)+' Coach Edge points.</div>';
+  var why='<div style="background:rgba(14,165,233,.08);border:1px solid rgba(14,165,233,.3);border-radius:10px;padding:11px 12px;margin:10px 0 14px;color:#ffffff;font-size:.78rem;line-height:1.5"><b style="color:#7dd3fc">Why this leg:</b> Exact displayed standard-line pick with '+Number(p.appProb).toFixed(1)+'% app probability, '+Number(p.implied).toFixed(1)+'% implied probability, and '+_nflCoachSigned(p.edge)+' Coach Edge points.</div>';
   _openModal(_esc(p.player),_esc(p.market)+' · '+_esc(p.team)+' vs '+_esc(p.opponent)+' · '+_esc(p.side)+' '+_esc(String(p.line))+' · '+_esc(_nflCoachOdds(p.odds))+' · '+_esc(p.book),why+_nflCoachAccordions(p));
 }
 function renderNflPerfectParlay(){
@@ -19499,20 +19520,20 @@ function renderNflPerfectParlay(){
   var fresh=__nflPerfectParlayPool.filter(function(p){return !used[_nflPerfectParlayPlayerKey(p)];}).length;
   var rows=legs.map(function(p,i){
     var key=_nflPerfectParlayPlayerKey(p),canSwap=__nflPerfectParlayPool.some(function(x){var k=_nflPerfectParlayPlayerKey(x);return k!==key&&!used[k];});
-    return '<tr><td style="padding:9px;border-top:1px solid #263244">'+(i+1)+'</td><td style="padding:9px;border-top:1px solid #263244"><button onclick="openNflPerfectParlayDetail('+i+')" style="background:none;border:0;color:#fff;text-decoration:underline;text-decoration-style:dotted;font-weight:900;cursor:pointer;padding:0">'+_esc(p.player)+'</button><br><small style="color:#64748b">'+_esc(p.team)+' vs '+_esc(p.opponent)+(p.slate_date?' · '+_esc(p.slate_date):'')+(Number(p.appProb)>=99.95?' · 100% APP PLAY':'')+'</small></td>'
-      +'<td style="padding:9px;border-top:1px solid #263244">'+_esc(p.market)+'<br><b style="color:'+(p.side==='OVER'?'#4ade80':'#f87171')+'">'+_esc(p.side)+' '+_esc(String(p.line))+'</b></td><td style="padding:9px;border-top:1px solid #263244">'+_esc(_nflCoachOdds(p.odds))+'<br><small style="color:#64748b">'+_esc(p.book)+'</small></td>'
-      +'<td style="padding:9px;border-top:1px solid #263244;font-weight:900;color:'+(Number(p.appProb)>=99.95?'#fbbf24':'#e5e7eb')+'">'+Number(p.appProb).toFixed(1)+'%</td><td style="padding:9px;border-top:1px solid #263244;color:#4ade80;font-weight:900">+'+Number(p.edge).toFixed(2)+' pts</td>'
-      +'<td style="padding:9px;border-top:1px solid #263244;text-align:center">'+(canSwap?'<button aria-label="Change '+_esc(p.player)+' leg" onclick="changeNflPerfectParlayLeg('+i+')" style="width:32px;height:32px;border-radius:50%;background:#1e3a8a;color:#bfdbfe;border:1px solid #3b82f6;font-size:1rem;font-weight:900;cursor:pointer">&#8635;</button>':'<span style="color:#475569">&#8212;</span>')+'</td></tr>';
+    return '<tr><td style="padding:9px;border-top:1px solid #263244">'+(i+1)+'</td><td style="padding:9px;border-top:1px solid #263244"><button onclick="openNflPerfectParlayDetail('+i+')" style="background:none;border:0;color:#fff;text-decoration:underline;text-decoration-style:dotted;font-weight:900;cursor:pointer;padding:0">'+_esc(p.player)+'</button><br><small style="color:#ffffff">'+_esc(p.team)+' vs '+_esc(p.opponent)+(p.slate_date?' · '+_esc(p.slate_date):'')+(Number(p.appProb)>=99.95?' · 100% APP PLAY':'')+'</small></td>'
+      +'<td style="padding:9px;border-top:1px solid #263244">'+_esc(p.market)+'<br><b style="color:'+(p.side==='OVER'?'#4ade80':'#f87171')+'">'+_esc(p.side)+' '+_esc(String(p.line))+'</b></td><td style="padding:9px;border-top:1px solid #263244">'+_esc(_nflCoachOdds(p.odds))+'<br><small style="color:#ffffff">'+_esc(p.book)+'</small></td>'
+      +'<td style="padding:9px;border-top:1px solid #263244;font-weight:900;color:'+(Number(p.appProb)>=99.95?'#fbbf24':'#ffffff')+'">'+Number(p.appProb).toFixed(1)+'%</td><td style="padding:9px;border-top:1px solid #263244;color:#4ade80;font-weight:900">+'+Number(p.edge).toFixed(2)+' pts</td>'
+      +'<td style="padding:9px;border-top:1px solid #263244;text-align:center">'+(canSwap?'<button aria-label="Change '+_esc(p.player)+' leg" onclick="changeNflPerfectParlayLeg('+i+')" style="width:32px;height:32px;border-radius:50%;background:#1e3a8a;color:#bfdbfe;border:1px solid #3b82f6;font-size:1rem;font-weight:900;cursor:pointer">&#8635;</button>':'<span style="color:#ffffff">&#8212;</span>')+'</td></tr>';
   }).join('');
   var stake=__nflPerfectParlayStake,settings=__nflPerfectParlaySettings,labels=(settings.categories||[]).join(', ');
   var hundredNote=hundred?hundred+' exact 100% app-probability play'+(hundred===1?' is':'s are')+' included.':'No exact 100% play is available in these legs; all selections still have positive Coach Edge.';
   var newDisabled=!fresh,button='<button onclick="generateNewNflPerfectParlay()"'+(newDisabled?' disabled':'')+' style="background:linear-gradient(135deg,#0284c7,#7c3aed);color:#fff;border:1px solid #7dd3fc;border-radius:8px;padding:10px 14px;font-weight:900;cursor:'+(newDisabled?'not-allowed':'pointer')+';opacity:'+(newDisabled?'.5':'1')+'">&#8635; Generate New</button>';
   _nflPerfectParlayCommit('<div><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div class="nfl-coach-question">&#10024; Perfect Parlay · '+legs.length+' Legs</div>'+button+'</div>'
-    +'<div style="margin-top:11px;padding:11px 12px;background:linear-gradient(135deg,rgba(2,132,199,.16),rgba(124,58,237,.16));border:1px solid rgba(125,211,252,.35);border-radius:10px;color:#e5e7eb;font-size:.74rem;line-height:1.5">'+hundredNote+' Every leg is from the loaded displayed NFL boards, uses one player once, and is display-only.<br><b style="color:#bae6fd">'+_esc(labels)+' · '+_esc(settings.side==='ALL'?'Best available side':settings.side+' only')+'</b>'
-    +'<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #475569"><div><small style="color:#94a3b8">COMBINED ODDS</small><br><b style="color:#fbbf24;font-size:1.25rem">'+_nflPerfectParlayAmerican(combined)+'</b><br><small style="color:#94a3b8">'+combined.toFixed(2)+' decimal</small></div><label style="color:#cbd5e1;font-size:.7rem">BET AMOUNT ($)<br><input type="number" min="0.01" step="0.01" value="'+stake+'" oninput="updateNflPerfectParlayStake(this)" style="margin-top:5px;width:105px;padding:9px;background:#020617;border:1px solid #64748b;border-radius:7px;color:#fff;font-size:1rem"></label><div><small style="color:#94a3b8">POTENTIAL PROFIT</small><br><b id="nflPerfectParlayProfit" style="color:#4ade80;font-size:1.25rem">$'+(stake*(combined-1)).toFixed(2)+'</b></div><div><small style="color:#94a3b8">TOTAL RETURN · INCLUDES STAKE</small><br><b id="nflPerfectParlayReturn" style="color:#fff;font-size:1.25rem">$'+(stake*combined).toFixed(2)+'</b></div></div></div>'
-    +'<div id="nflPerfectParlayNotice" role="status" aria-live="polite" style="margin:10px 0;color:#cbd5e1;font-size:.72rem">'+_esc(__nflPerfectParlayNotice||(__nflPerfectParlayPool.length+' unique qualifying players · '+fresh+' unused alternatives. Generate New maximizes fresh players.'))+'</div>'
-    +'<div style="overflow-x:auto;border:1px solid #263244;border-radius:10px"><table style="width:100%;min-width:900px;border-collapse:collapse;color:#e5e7eb;font-size:.7rem"><thead><tr style="background:#111827;color:#94a3b8;text-align:left"><th style="padding:9px">#</th><th style="padding:9px">Player</th><th style="padding:9px">Play</th><th style="padding:9px">Odds</th><th style="padding:9px">App Prob</th><th style="padding:9px">Coach Edge</th><th style="padding:9px">Change Leg</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+button+'<button onclick="showNflPerfectParlayBuilder()" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:8px;padding:10px 14px;font-weight:900;cursor:pointer">Edit parlay options</button></div><div style="margin-top:10px;color:#94a3b8;font-size:.65rem;line-height:1.5">Estimated payout if every leg wins. Prices can come from different books, so a sportsbook may offer different combined odds. App probabilities are not guarantees. Perfect Parlay never writes to tracking or saved picks.</div></div>');
+    +'<div style="margin-top:11px;padding:11px 12px;background:linear-gradient(135deg,rgba(2,132,199,.16),rgba(124,58,237,.16));border:1px solid rgba(125,211,252,.35);border-radius:10px;color:#ffffff;font-size:.74rem;line-height:1.5">'+hundredNote+' Every leg is from the loaded displayed NFL boards, uses one player once, and is display-only.<br><b style="color:#bae6fd">'+_esc(labels)+' · '+_esc(settings.side==='ALL'?'Best available side':settings.side+' only')+'</b>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid #475569"><div><small style="color:#ffffff">COMBINED ODDS</small><br><b style="color:#fbbf24;font-size:1.25rem">'+_nflPerfectParlayAmerican(combined)+'</b><br><small style="color:#ffffff">'+combined.toFixed(2)+' decimal</small></div><label style="color:#ffffff;font-size:.7rem">BET AMOUNT ($)<br><input type="number" min="0.01" step="0.01" value="'+stake+'" oninput="updateNflPerfectParlayStake(this)" style="margin-top:5px;width:105px;padding:9px;background:#020617;border:1px solid #64748b;border-radius:7px;color:#fff;font-size:1rem"></label><div><small style="color:#ffffff">POTENTIAL PROFIT</small><br><b id="nflPerfectParlayProfit" style="color:#4ade80;font-size:1.25rem">$'+(stake*(combined-1)).toFixed(2)+'</b></div><div><small style="color:#ffffff">TOTAL RETURN · INCLUDES STAKE</small><br><b id="nflPerfectParlayReturn" style="color:#fff;font-size:1.25rem">$'+(stake*combined).toFixed(2)+'</b></div></div></div>'
+    +'<div id="nflPerfectParlayNotice" role="status" aria-live="polite" style="margin:10px 0;color:#ffffff;font-size:.72rem">'+_esc(__nflPerfectParlayNotice||(__nflPerfectParlayPool.length+' unique qualifying players · '+fresh+' unused alternatives. Generate New maximizes fresh players.'))+'</div>'
+    +'<div style="overflow-x:auto;border:1px solid #263244;border-radius:10px"><table style="width:100%;min-width:900px;border-collapse:collapse;color:#ffffff;font-size:.7rem"><thead><tr style="background:#111827;color:#ffffff;text-align:left"><th style="padding:9px">#</th><th style="padding:9px">Player</th><th style="padding:9px">Play</th><th style="padding:9px">Odds</th><th style="padding:9px">App Prob</th><th style="padding:9px">Coach Edge</th><th style="padding:9px">Change Leg</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+button+'<button onclick="showNflPerfectParlayBuilder()" style="background:#1e293b;color:#fff;border:1px solid #475569;border-radius:8px;padding:10px 14px;font-weight:900;cursor:pointer">Edit parlay options</button></div><div style="margin-top:10px;color:#ffffff;font-size:.65rem;line-height:1.5">Estimated payout if every leg wins. Prices can come from different books, so a sportsbook may offer different combined odds. App probabilities are not guarantees. Perfect Parlay never writes to tracking or saved picks.</div></div>');
 }
 function buildNflPerfectParlay(){
   var countEl=document.getElementById('nflPerfectParlayLegCount'),sideEl=document.getElementById('nflPerfectParlaySide');
@@ -19570,10 +19591,10 @@ function _nflCoachRender(question,rows,total,mode,isAlternate,target){
       ?'<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">ALT</span>'
       :'<span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">STD</span>';
     var extra='';
-    if(p.position)extra+=' <span style="background:#1e293b;color:#cbd5e1;padding:1px 5px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+_esc(p.position)+'</span>';
-    if(p.isRookie)extra+=' <span style="background:#4c1d95;color:#ddd6fe;padding:1px 5px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">ROOKIE</span>';
+    if(p.position)extra+=' <span style="background:#1e293b;color:#ffffff;padding:1px 5px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+_esc(p.position)+'</span>';
+    if(p.isRookie)extra+=' <span style="background:#4c1d95;color:#ffffff;padding:1px 5px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">ROOKIE</span>';
     if(mode==='hc'&&p.hcForm)extra+=' <span style="background:'+(p.hcForm==='HOT'||p.hcForm==='DHOT'?'#7c2d12':'#0c4a6e')+';color:'+(p.hcForm==='HOT'||p.hcForm==='DHOT'?'#fdba74':'#7dd3fc')+';padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+({HOT:'HOT',COLD:'COLD',DOUBLE:'DOUBLE COLD',DHOT:'DOUBLE HOT'}[p.hcForm]||p.hcForm)+' '+p.hcHits+'/'+p.hcTotal+' L'+p.hcTotal+'</span>';
-    if(mode==='funnel'&&p.funnel)extra+=' <span style="background:#831843;color:#fbcfe8;padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+(p.funnel.type==='PASS'?'PASS':'RUN')+' FUNNEL</span>';
+    if(mode==='funnel'&&p.funnel)extra+=' <span style="background:#831843;color:#ffffff;padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+(p.funnel.type==='PASS'?'PASS':'RUN')+' FUNNEL</span>';
     var stats=[];
     stats.push('<span>App Prob: <b style="color:'+accent+'">'+Number(p.appProb||0).toFixed(1)+'%</b></span>');
     stats.push('<span>Implied: <b>'+Number(p.implied||0).toFixed(1)+'%</b></span>');
@@ -19585,10 +19606,10 @@ function _nflCoachRender(question,rows,total,mode,isAlternate,target){
     return '<details style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
       +'<summary style="list-style:none;cursor:pointer">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-      +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+')</span>'+bdg+extra+'</div>'
-      +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_nflCoachOdds(p.odds)+(bookTxt?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
+      +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+')</span>'+bdg+extra+'</div>'
+      +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_nflCoachOdds(p.odds)+(bookTxt?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
       +'</div>'
-      +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'+stats.join('')+'</div>'
+      +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'+stats.join('')+'</div>'
       +'</summary>'
       +'<div style="margin-top:10px;padding-top:8px;border-top:1px solid #1e293b">'+_nflCoachAccordions(p)+'</div>'
       +'</details>';
@@ -19601,7 +19622,7 @@ function generateNflCoachCategories(){
   window.__NFL_COACH_VIEW_SEQ__=(window.__NFL_COACH_VIEW_SEQ__||0)+1;
   window.__NFL_COACH_CAPTURE_SEQ__=(window.__NFL_COACH_CAPTURE_SEQ__||0)+1;
   var status=document.getElementById('nflCoachCaptureStatus');
-  if(status){status.textContent='Display-only category lists; existing Coach records are unchanged.';status.style.color='#94a3b8';}
+  if(status){status.textContent='Display-only category lists; existing Coach records are unchanged.';status.style.color='#ffffff';}
   answer.style.display='block';
   try{
     _nflCoachSaveFilterPrefs();
@@ -19659,7 +19680,7 @@ function _nflCoachAutomaticStatus(){
   var kept=values.filter(function(v){return v==='refused';}).length;
   var empty=values.filter(function(v){return v==='empty'||v==='not_pregame'||v==='invalid_date';}).length;
   var errors=values.filter(function(v){return v==='error';}).length;
-  status.style.color=errors?'#f87171':(saved||kept?'#86efac':'#94a3b8');
+  status.style.color=errors?'#f87171':(saved||kept?'#86efac':'#ffffff');
   status.textContent=values.length
     ?'Automatic Coach capture: '+saved+' preset snapshot'+(saved===1?'':'s')+' saved/updated'
       +(kept?' · '+kept+' frozen/newer snapshots preserved':'')
@@ -19977,7 +19998,7 @@ async function askNflAltCoach(){
     }else{
       var autoStatus=data.coach_tracking_status;
       if(captureStatus){
-        captureStatus.style.color=autoStatus==='error'?'#f87171':'#94a3b8';
+        captureStatus.style.color=autoStatus==='error'?'#f87171':'#ffffff';
         captureStatus.textContent=autoStatus==='saved'||autoStatus==='updated'
           ?'Alternate Coach preset was captured automatically by the server. This button only displays picks.'
           :autoStatus==='refused'
@@ -20123,7 +20144,7 @@ function _nflCoachTrackAwaitingSelection(){
   _nflCoachTrackData=null;
   var sum=document.getElementById('nflCoachTrackSummary'),out=document.getElementById('nflCoachTrackBody');
   if(sum)sum.innerHTML='';
-  if(out)out.innerHTML='<p style="color:#94a3b8">Select the record, period, and date, then click Get Results.</p>';
+  if(out)out.innerHTML='<p style="color:#ffffff">Select the record, period, and date, then click Get Results.</p>';
 }
 function openNflCoachTrack(){
   _nflRecOpen('nfl-coach-track-section');
@@ -20131,7 +20152,7 @@ function openNflCoachTrack(){
   _nflCoachTrackAwaitingSelection();
 }
 function loadNflCoachTrack(){
-  var out=document.getElementById('nflCoachTrackBody'),token=localStorage.getItem('__mpa_token')||'';if(out)out.innerHTML='<p style="color:#94a3b8">Loading Coach record…</p>';
+  var out=document.getElementById('nflCoachTrackBody'),token=localStorage.getItem('__mpa_token')||'';if(out)out.innerHTML='<p style="color:#ffffff">Loading Coach record…</p>';
   var requestedSystem=_nflSystem(),requestGeneration=_nflSystemGeneration,
       requestSeq=++_nflCoachTrackLoadSeq,
       requestController=_nflTrackController(new AbortController());
@@ -20200,18 +20221,18 @@ function _nflCoachTrackSummary(rows,stake,label){
   var net=priced.reduce(function(v,r){return v+(_nflCoachTrackProfit(r,stake)||0);},0);
   var roi=priced.length?net/(priced.length*stake)*100:null,rate=graded?wins/graded*100:null;
   var color=net>=0?'#4ade80':'#f87171';
-  if(!rows.length){sum.innerHTML='<p style="color:#9ca3af;padding:12px;text-align:center">No AI Coach recommendations for '+_esc(label)+'.</p>';return;}
+  if(!rows.length){sum.innerHTML='<p style="color:#ffffff;padding:12px;text-align:center">No AI Coach recommendations for '+_esc(label)+'.</p>';return;}
   sum.innerHTML='<div class="nfl-trk-sum">'
-    +'<span style="color:#9ca3af;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
+    +'<span style="color:#ffffff;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
     +'<span style="font-size:1.05rem;font-weight:900;color:#fff"><span style="color:#4ade80">'+wins+'</span>/<span style="color:#f87171">'+graded+'</span>'
-    +(rate!=null?' <span style="color:#9ca3af;font-size:.85rem;font-weight:600">('+rate.toFixed(1)+'%)</span>':'')+'</span>'
+    +(rate!=null?' <span style="color:#ffffff;font-size:.85rem;font-weight:600">('+rate.toFixed(1)+'%)</span>':'')+'</span>'
     +(pushes?'<span style="color:#fbbf24;font-weight:800">'+pushes+' PUSH</span>':'')
-    +(voids?'<span style="color:#94a3b8;font-weight:800">'+voids+' VOID</span>':'')
+    +(voids?'<span style="color:#ffffff;font-weight:800">'+voids+' VOID</span>':'')
     +(pending?'<span style="color:#fbbf24;font-weight:800">'+pending+' pending</span>':'')
     +(observations?'<span style="color:#fbbf24;font-weight:800">'+observations+' TD observation'+(observations===1?'':'s')+'</span>':'')
      +'<span style="font-family:monospace;font-weight:800;color:'+color+'">Primary Net '+(net>=0?'+$':'-$')+Math.abs(net).toFixed(0)+'</span>'
     +(roi!=null?'<span style="font-family:monospace;font-weight:700;color:'+color+'">ROI '+(roi>=0?'+':'')+roi.toFixed(1)+'%</span>':'')
-    +'<span style="color:#6b7280;font-size:.8rem">$'+stake+'/play · ROI uses WIN/LOSS priced plays only</span></div>';
+    +'<span style="color:#ffffff;font-size:.8rem">$'+stake+'/play · ROI uses WIN/LOSS priced plays only</span></div>';
 }
 function _nflCoachTrackCategoryHtml(rows,stake,cats){
   var categories=cats||Object.keys(_NFL_COACH_TRACK_LABELS).filter(function(c){return !_NFL_COACH_HC_KEYS[c];});
@@ -20241,14 +20262,14 @@ function _nflCoachTrackRowsTable(rows,stake,showCategory){
   var sorted=rows.slice().sort(function(a,b){return String(b.record_date).localeCompare(String(a.record_date))||Object.keys(_NFL_COACH_TRACK_LABELS).indexOf(a.category)-Object.keys(_NFL_COACH_TRACK_LABELS).indexOf(b.category)||String(a.player).localeCompare(String(b.player));});
   var body=sorted.map(function(r){
     var result=(r.result||'PENDING').toUpperCase(),profit=_nflCoachTrackProfit(r,stake),edge=Number(r.coach_edge);
-     var metrics='<small style="display:block;color:#94a3b8;margin-top:4px">Model '+Number(r.model_probability||0).toFixed(1)+'% · Implied '+Number(r.implied_probability||0).toFixed(1)+'% · <b style="color:'+(edge>=0?'#4ade80':'#f87171')+'">'+(edge>=0?'+':'')+edge.toFixed(2)+' pts</b></small>';
-    return '<tr><td class="trk-date" data-label="Date" style="color:#94a3b8;font-family:monospace">'+_esc(r.record_date||'')+'</td>'
+     var metrics='<small style="display:block;color:#ffffff;margin-top:4px">Model '+Number(r.model_probability||0).toFixed(1)+'% · Implied '+Number(r.implied_probability||0).toFixed(1)+'% · <b style="color:'+(edge>=0?'#4ade80':'#f87171')+'">'+(edge>=0?'+':'')+edge.toFixed(2)+' pts</b></small>';
+    return '<tr><td class="trk-date" data-label="Date" style="color:#ffffff;font-family:monospace">'+_esc(r.record_date||'')+'</td>'
       +(showCategory?'<td class="trk-category" data-label="Category" style="color:#7dd3fc;font-weight:900">'+_esc(r.category_label)+'</td>':'')
-      +'<td class="trk-player" data-label="Player" style="color:#fff;font-weight:900">'+_esc(r.player||'')+'<br><small style="color:#94a3b8">'+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</small></td>'
-      +'<td class="trk-play" data-label="Play" style="color:#e2e8f0;font-weight:800">'+_esc(r.market_label||r.market||'')+'<br>'+_esc((r.side||'')+' '+r.line)+metrics+'</td>'
-       +'<td class="trk-odds" data-label="Odds / Book" style="font-family:monospace">'+_nflCoachOdds(r.odds)+'<br><small style="color:#94a3b8">'+_esc(r.book||'')+'</small></td>'
-       +'<td class="trk-actual" data-label="Actual" style="color:#cbd5e1">'+(r.actual==null?'—':_esc(String(r.actual)))+'</td>'
-       +'<td class="trk-result" data-label="Result / P&L"><span class="nfl-trk-result '+result.toLowerCase()+'">'+_esc(result)+'</span><br><small style="font-family:monospace;font-weight:900;color:'+(r.observation_only?'#fbbf24':profit==null?'#94a3b8':profit>=0?'#4ade80':'#f87171')+'">'+(r.observation_only?'OBSERVATION':profit==null?'—':(profit>=0?'+$':'-$')+Math.abs(profit).toFixed(2))+'</small></td></tr>';
+      +'<td class="trk-player" data-label="Player" style="color:#fff;font-weight:900">'+_esc(r.player||'')+'<br><small style="color:#ffffff">'+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</small></td>'
+      +'<td class="trk-play" data-label="Play" style="color:#ffffff;font-weight:800">'+_esc(r.market_label||r.market||'')+'<br>'+_esc((r.side||'')+' '+r.line)+metrics+'</td>'
+       +'<td class="trk-odds" data-label="Odds / Book" style="font-family:monospace">'+_nflCoachOdds(r.odds)+'<br><small style="color:#ffffff">'+_esc(r.book||'')+'</small></td>'
+       +'<td class="trk-actual" data-label="Actual" style="color:#ffffff">'+(r.actual==null?'—':_esc(String(r.actual)))+'</td>'
+       +'<td class="trk-result" data-label="Result / P&L"><span class="nfl-trk-result '+result.toLowerCase()+'">'+_esc(result)+'</span><br><small style="font-family:monospace;font-weight:900;color:'+(r.observation_only?'#fbbf24':profit==null?'#ffffff':profit>=0?'#4ade80':'#f87171')+'">'+(r.observation_only?'OBSERVATION':profit==null?'—':(profit>=0?'+$':'-$')+Math.abs(profit).toFixed(2))+'</small></td></tr>';
   }).join('');
   return '<div class="nfl-trk-table-scroll"><table class="nfl-trk-tbl nfl-trk-compact"><thead><tr><th class="trk-date">Date</th>'
     +(showCategory?'<th class="trk-category">Coach Category</th>':'')+'<th class="trk-player">Player</th><th class="trk-play">Play / Probabilities</th><th class="trk-odds">Odds / Book</th><th class="trk-actual">Actual</th><th class="trk-result">Result / P&L</th></tr></thead><tbody>'+body+'</tbody></table></div>';
@@ -20282,7 +20303,7 @@ function _nflTdPositionButtons(source){
   source.forEach(function(p){var pos=_nflTdPositionOf(p);if(counts[pos]!=null)counts[pos]++;});
   box.innerHTML=['ALL','QB','RB','WR','TE'].map(function(pos){
     var active=_nflTdPosition===pos,disabled=pos!=='ALL'&&!counts[pos];
-    return '<button type="button" aria-pressed="'+(active?'true':'false')+'" onclick="setNflTdPosition(\\''+pos+'\\')"'+(disabled?' disabled':'')+' style="padding:7px 13px;border-radius:999px;border:1px solid '+(active?'#fbbf24':'#3f3f32')+';background:'+(active?'rgba(245,158,11,.2)':'#151510')+';color:'+(disabled?'#57574c':active?'#fde68a':'#d6d3c5')+';font-size:.68rem;font-weight:900;cursor:'+(disabled?'not-allowed':'pointer')+';opacity:'+(disabled?'.55':'1')+'">'+(pos==='ALL'?'ALL':pos)+' <span style="color:'+(active?'#fbbf24':'#77776a')+'">'+counts[pos]+'</span></button>';
+    return '<button type="button" aria-pressed="'+(active?'true':'false')+'" onclick="setNflTdPosition(\\''+pos+'\\')"'+(disabled?' disabled':'')+' style="padding:7px 13px;border-radius:999px;border:1px solid '+(active?'#fbbf24':'#3f3f32')+';background:'+(active?'rgba(245,158,11,.2)':'#151510')+';color:'+(disabled?'#ffffff':active?'#fde68a':'#ffffff')+';font-size:.68rem;font-weight:900;cursor:'+(disabled?'not-allowed':'pointer')+';opacity:'+(disabled?'.55':'1')+'">'+(pos==='ALL'?'ALL':pos)+' <span style="color:'+(active?'#fbbf24':'#ffffff')+'">'+counts[pos]+'</span></button>';
   }).join('');
 }
 function _renderNflTdPredictor(d){
@@ -20318,7 +20339,7 @@ function _renderNflTdPredictor(d){
     card.style.display='block';
     var emptyCount=document.getElementById('nflTdPredictorCount');
     if(emptyCount)emptyCount.textContent=(selectedGame?'TOP 5':'TOP 10')+' · 0 '+(_nflTdPosition==='ALL'?'':' '+_nflTdPosition)+' SCORERS';
-    body.innerHTML='<div style="margin-top:14px;border:1px solid #2d2d22;border-radius:12px;padding:18px;text-align:center;color:#a3a38d;font-size:.76rem">No '+(_nflTdPosition==='ALL'?'':_esc(_nflTdPosition)+' ')+'priced Anytime TD scorer with enough recent history is available'+(selectedGame?' for this matchup':'')+'.</div>';
+    body.innerHTML='<div style="margin-top:14px;border:1px solid #2d2d22;border-radius:12px;padding:18px;text-align:center;color:#ffffff;font-size:.76rem">No '+(_nflTdPosition==='ALL'?'':_esc(_nflTdPosition)+' ')+'priced Anytime TD scorer with enough recent history is available'+(selectedGame?' for this matchup':'')+'.</div>';
     return;
   }
   card.style.display='block';
@@ -20334,9 +20355,9 @@ function _renderNflTdPredictor(d){
     var versus=p.totA?Number(p.hitsA||0)+'/'+Number(p.totA||0)+' ('+Number(p.rateA||0).toFixed(0)+'%)':'—';
     var defense=p.defRank!=null?'#'+p.defRank+' '+_esc(p.defLbl||'defense'):(p.defLbl?_esc(p.defLbl):'—');
     return '<tr><td><span class="nfl-td-rank">'+(i+1)+'</span></td>'
-      +'<td><button type="button" class="nfl-td-player" onclick="openNflLadder(\\''+key+'\\')">'+_esc(p.name)+'</button><br><small style="color:#6b7280">'+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+(p.slate_date?' · '+_esc(p.slate_date):'')+'</small></td>'
+      +'<td><button type="button" class="nfl-td-player" onclick="openNflLadder(\\''+key+'\\')">'+_esc(p.name)+'</button><br><small style="color:#ffffff">'+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+(p.slate_date?' · '+_esc(p.slate_date):'')+'</small></td>'
       +'<td style="font-weight:900;color:#fde68a">OVER 0.5 TD</td>'
-      +'<td style="font-family:monospace;color:#fbbf24;font-weight:900">'+(_fmtOdds(odds)||'—')+'<br><small style="color:#6b7280">'+_esc(p.over_book||'')+'</small></td>'
+      +'<td style="font-family:monospace;color:#fbbf24;font-weight:900">'+(_fmtOdds(odds)||'—')+'<br><small style="color:#ffffff">'+_esc(p.over_book||'')+'</small></td>'
       +'<td class="nfl-td-prob">'+rankRate.toFixed(0)+'%</td>'
       +'<td>'+(implied==null?'—':implied.toFixed(1)+'%')+'</td>'
       +'<td style="font-family:monospace;font-weight:900;color:#c4b5fd">'+prob.toFixed(1)+'%</td>'
@@ -20353,7 +20374,7 @@ function renderResults(d){
   if(d.error){
     var failed=(d.skipped_matchups||[]);
     var failedDetail=failed.length?('<div style="font-size:13px;color:#fbbf24;margin-top:8px;font-weight:700">Skipped matchups: '+failed.map(_esc).join(', ')+'</div>'):'';
-    res.innerHTML='<div class="err-box">'+_esc(d.error)+failedDetail+'<div style="font-size:13px;color:#9ca3af;margin-top:6px;font-weight:400">NFL season runs September through February</div></div>';
+    res.innerHTML='<div class="err-box">'+_esc(d.error)+failedDetail+'<div style="font-size:13px;color:#ffffff;margin-top:6px;font-weight:400">NFL season runs September through February</div></div>';
     return;
   }
   window._nflState={d:d, all:(d.all||[])};
@@ -20364,7 +20385,7 @@ function renderResults(d){
   window.__NFL_DATE__=d.anchor_date||d.date||'';
   _renderNflParlayFilters();
   _nflCoachAutomaticStatus();
-  var weekNotice=d.week_notice?('<div style="margin-bottom:10px;padding:11px 14px;border:1px solid '+(d.incomplete?'#b45309':'#6d28d9')+';background:'+(d.incomplete?'rgba(180,83,9,.16)':'rgba(109,40,217,.12)')+';border-radius:10px;color:'+(d.incomplete?'#fde68a':'#ddd6fe')+';font-size:.82rem;font-weight:'+(d.incomplete?'700':'400')+'">'+_esc(d.week_notice)+'</div>'):'';
+  var weekNotice=d.week_notice?('<div style="margin-bottom:10px;padding:11px 14px;border:1px solid '+(d.incomplete?'#b45309':'#6d28d9')+';background:'+(d.incomplete?'rgba(180,83,9,.16)':'rgba(109,40,217,.12)')+';border-radius:10px;color:'+(d.incomplete?'#fde68a':'#ffffff')+';font-size:.82rem;font-weight:'+(d.incomplete?'700':'400')+'">'+_esc(d.week_notice)+'</div>'):'';
   var note=d.data_note?('<div style="margin-bottom:10px;padding:11px 14px;border:1px solid #24506b;background:#0b2230;border-radius:10px;color:#9bd5f5;font-size:.82rem">'+d.data_note+'</div>'):'';
   var warn=d.data_warning?('<div class="err-box" style="margin-bottom:10px">'+d.data_warning+'</div>'):'';
   var legacyWarn=d.defense_legacy_warning?('<div class="err-box" style="margin-bottom:10px">'+_esc(d.defense_legacy_warning)+'</div>'):'';
@@ -20479,7 +20500,7 @@ function _nflPaint(q){
       +'<span style="font-size:1.4rem;flex-shrink:0">&#128274;</span>'
       +'<div style="flex:1;min-width:0">'
       +'<div style="font-weight:900;font-size:1rem;color:#f59e0b;letter-spacing:.03em">80–100% Locks</div>'
-      +'<div style="font-size:.72rem;color:#9ca3af;margin-top:2px">All tracked samples hit at 80%+ across all markets — sorted highest % first</div>'
+      +'<div style="font-size:.72rem;color:#ffffff;margin-top:2px">All tracked samples hit at 80%+ across all markets — sorted highest % first</div>'
       +'</div>'
       +'<div style="background:rgba(245,158,11,.2);border:1px solid rgba(245,158,11,.5);border-radius:20px;padding:3px 12px;font-size:.73rem;font-weight:900;color:#f59e0b;flex-shrink:0">'+lockPicks.length+' lock'+(lockPicks.length!==1?'s':'')+'</div>'
       +'<span id="car_lock8100" style="color:#f59e0b;font-size:1rem;flex-shrink:0">&#9660;</span>'
@@ -20574,14 +20595,14 @@ function _nflBetForm(key){
       <div>
         <div style="font-weight:800;color:#fff;font-size:1.02rem">${_nflEsc(src.name)}</div>
         <div style="color:#67e8f9;font-size:.82rem;font-weight:800;margin-top:2px">${_nflEsc(pickTxt)}</div>
-        <div style="color:#9ca3af;font-size:.72rem;margin-top:2px">${_nflEsc(src.category||'')}${src.opp?' &middot; vs '+_nflEsc(src.opp):''}${src.date?' &middot; '+src.date:''}</div>
+        <div style="color:#ffffff;font-size:.72rem;margin-top:2px">${_nflEsc(src.category||'')}${src.opp?' &middot; vs '+_nflEsc(src.opp):''}${src.date?' &middot; '+src.date:''}</div>
       </div>
-      <button onclick="document.getElementById('nfl-bet-modal').style.display='none'" style="background:#1f2937;border:none;color:#cbd5e1;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem">&#215;</button>
+      <button onclick="document.getElementById('nfl-bet-modal').style.display='none'" style="background:#1f2937;border:none;color:#ffffff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem">&#215;</button>
     </div>
     <div style="padding:16px 18px;display:grid;gap:12px">
-      <label style="font-size:.72rem;color:#9ca3af;font-weight:600">Odds (American)<input id="nfl-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem"></label>
-      <label style="font-size:.72rem;color:#9ca3af;font-weight:600">Bet size ($)<input id="nfl-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem"></label>
-      <div id="nfl-bet-payout" style="font-size:.78rem;color:#6b7280;min-height:1em"></div>
+      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Odds (American)<input id="nfl-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem"></label>
+      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Bet size ($)<input id="nfl-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem"></label>
+      <div id="nfl-bet-payout" style="font-size:.78rem;color:#ffffff;min-height:1em"></div>
       <div id="nfl-bet-msg" style="font-size:.76rem;color:#f87171;min-height:1em"></div>
       <button id="nfl-bet-save" onclick="_nflSaveBet()" style="background:#0e7490;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer;font-size:.92rem">Log Bet</button>
     </div>
@@ -20593,7 +20614,7 @@ function _nflBetForm(key){
     var pay=document.getElementById('nfl-bet-payout');
     if(!isFinite(o)||!isFinite(s)||s<=0){pay.textContent='';return;}
     var win=o>0?s*(o/100):s*(100/Math.abs(o));
-    pay.innerHTML='To win <strong style="color:#4ade80">$'+win.toFixed(2)+'</strong> &middot; total payout <strong style="color:#cbd5e1">$'+(s+win).toFixed(2)+'</strong>';
+    pay.innerHTML='To win <strong style="color:#4ade80">$'+win.toFixed(2)+'</strong> &middot; total payout <strong style="color:#ffffff">$'+(s+win).toFixed(2)+'</strong>';
   }
   so.oninput=_calc;ss.oninput=_calc;_calc();
   setTimeout(function(){ss.focus();},50);
@@ -20620,7 +20641,7 @@ async function openNflMyBets(scroll){
   var card=document.getElementById('nfl-mybets-card');if(!card) return;
   card.style.display='block';
   if(scroll!==false) card.scrollIntoView({behavior:'smooth',block:'start'});
-  document.getElementById('nfl-mybets-body').innerHTML='<p style="color:#9ca3af;font-size:.85rem">Loading\u2026</p>';
+  document.getElementById('nfl-mybets-body').innerHTML='<p style="color:#ffffff;font-size:.85rem">Loading\u2026</p>';
   try{
     var res=await fetch('/api/bets'+_nflBetAuthQS());
     if(!res.ok){
@@ -20635,33 +20656,33 @@ async function openNflMyBets(scroll){
   }
 }
 function _nflBetOddsDisp(o){return o!=null?((o>0?'+':'')+o):'\u2014';}
-function _nflResColor(r){return r==='WIN'?'#4ade80':(r==='LOSS'?'#f87171':(r==='PUSH'?'#facc15':'#9ca3af'));}
+function _nflResColor(r){return r==='WIN'?'#4ade80':(r==='LOSS'?'#f87171':(r==='PUSH'?'#facc15':'#ffffff'));}
 function _nflStatBox(lbl,val,clr){
   return '<div style="background:#0e0e0e;border-radius:10px;padding:10px 14px;min-width:92px">'
-    +'<div style="font-size:.64rem;color:#6b7280;text-transform:uppercase;letter-spacing:.08em">'+lbl+'</div>'
-    +'<div style="font-size:1.12rem;font-weight:800;color:'+(clr||'#e5e7eb')+'">'+val+'</div></div>';
+    +'<div style="font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.08em">'+lbl+'</div>'
+    +'<div style="font-size:1.12rem;font-weight:800;color:'+(clr||'#ffffff')+'">'+val+'</div></div>';
 }
 function renderNflMyBets(d){
   var s=d.summary||{};var bets=d.bets||[];
   var roiTxt=s.roi!=null?((s.roi>0?'+':'')+s.roi+'%'):'\u2014';
-  var roiClr=s.roi==null?'#9ca3af':(s.roi>0?'#4ade80':(s.roi<0?'#f87171':'#facc15'));
-  var netClr=(s.profit||0)>0?'#4ade80':((s.profit||0)<0?'#f87171':'#cbd5e1');
+  var roiClr=s.roi==null?'#ffffff':(s.roi>0?'#4ade80':(s.roi<0?'#f87171':'#facc15'));
+  var netClr=(s.profit||0)>0?'#4ade80':((s.profit||0)<0?'#f87171':'#ffffff');
   var recTxt=(s.wins||0)+'-'+(s.losses||0)+(s.push?('-'+s.push+'P'):'');
   var head='<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px">'
-    +_nflStatBox('Record',recTxt,'#e5e7eb')
-    +_nflStatBox('Pending',(s.pending||0),'#9ca3af')
-    +_nflStatBox('Staked',_nflMoney(s.staked||0),'#cbd5e1')
+    +_nflStatBox('Record',recTxt,'#ffffff')
+    +_nflStatBox('Pending',(s.pending||0),'#ffffff')
+    +_nflStatBox('Staked',_nflMoney(s.staked||0),'#ffffff')
     +_nflStatBox('Net',_nflMoney(s.profit||0),netClr)
-    +_nflStatBox('Returned',_nflMoney(s.returned||0),'#cbd5e1')
+    +_nflStatBox('Returned',_nflMoney(s.returned||0),'#ffffff')
     +_nflStatBox('ROI',roiTxt,roiClr)
     +'<div style="margin-left:auto"><button onclick="downloadNflMyBetsCSV()" style="background:#0e7490;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.78rem;font-weight:700;cursor:pointer">&#11015; CSV</button></div>'
     +'</div>';
   var bc=_nflWinOrder(s.by_category||[],function(c){return {w:c.wins,l:c.losses};}).map(function(c){
     var croi=c.roi!=null?((c.roi>0?'+':'')+c.roi+'%'):'\u2014';
-    var cclr=c.roi==null?'#9ca3af':(c.roi>0?'#4ade80':(c.roi<0?'#f87171':'#facc15'));
+    var cclr=c.roi==null?'#ffffff':(c.roi>0?'#4ade80':(c.roi<0?'#f87171':'#facc15'));
     return '<tr><td style="font-weight:600">'+_nflEsc(c.category)+'</td>'
       +'<td style="font-family:monospace">'+c.wins+'-'+c.losses+(c.push?('-'+c.push+'P'):'')+'</td>'
-      +'<td style="font-family:monospace;color:#9ca3af">'+(c.pending||0)+'</td>'
+      +'<td style="font-family:monospace;color:#ffffff">'+(c.pending||0)+'</td>'
       +'<td style="font-family:monospace">'+_nflMoney(c.staked)+'</td>'
       +'<td style="font-family:monospace;color:'+((c.profit||0)>=0?'#4ade80':'#f87171')+'">'+_nflMoney(c.profit)+'</td>'
       +'<td style="font-family:monospace;font-weight:700;color:'+cclr+'">'+croi+'</td></tr>';
@@ -20669,12 +20690,12 @@ function renderNflMyBets(d){
   var bcHtml=bc?'<div style="overflow-x:auto;margin-bottom:18px"><table class="nfl-bets-tbl"><thead><tr><th>Category</th><th>W-L</th><th>Pend</th><th>Staked</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+bc+'</tbody></table></div>':'';
   var rows=bets.map(function(b){
     var res=b.result||'pending';
-    var delBtn='<button data-delid="'+b.id+'" onclick="_nflDeleteBet(this.dataset.delid)" title="Remove" style="background:none;border:none;color:#6b7280;cursor:pointer;font-size:1rem">&#10006;</button>';
+    var delBtn='<button data-delid="'+b.id+'" onclick="_nflDeleteBet(this.dataset.delid)" title="Remove" style="background:none;border:none;color:#ffffff;cursor:pointer;font-size:1rem">&#10006;</button>';
     var pk=b.side+' '+b.line+' '+(b.stat_label||'');
-    var actTxt=b.actual!=null?(' <span style="color:#6b7280;font-weight:400;font-size:.72rem">('+b.actual+')</span>'):'';
+    var actTxt=b.actual!=null?(' <span style="color:#ffffff;font-weight:400;font-size:.72rem">('+b.actual+')</span>'):'';
     return '<tr>'
-      +'<td style="white-space:nowrap;color:#9ca3af;font-family:monospace;font-size:.76rem">'+(b.date||'')+'</td>'
-      +'<td style="font-weight:600">'+_nflEsc(b.name||'')+'<div style="font-size:.68rem;color:#6b7280">'+_nflEsc(b.category||'')+'</div></td>'
+      +'<td style="white-space:nowrap;color:#ffffff;font-family:monospace;font-size:.76rem">'+(b.date||'')+'</td>'
+      +'<td style="font-weight:600">'+_nflEsc(b.name||'')+'<div style="font-size:.68rem;color:#ffffff">'+_nflEsc(b.category||'')+'</div></td>'
       +'<td style="font-size:.82rem">'+_nflEsc(pk)+'</td>'
       +'<td style="font-family:monospace">'+_nflBetOddsDisp(b.odds)+'</td>'
       +'<td style="font-family:monospace">'+_nflMoney(b.stake)+'</td>'
@@ -20684,7 +20705,7 @@ function renderNflMyBets(d){
   }).join('');
   var rowsHtml=bets.length
     ?'<div style="overflow-x:auto"><table class="nfl-bets-tbl"><thead><tr><th>Date</th><th>Player</th><th>Pick</th><th>Odds</th><th>Stake</th><th>Result</th><th>Profit</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    :'<p style="color:#9ca3af;padding:16px">No bets logged yet. Click <strong style="color:#67e8f9">Track Bet</strong> on any pick card to start.</p>';
+    :'<p style="color:#ffffff;padding:16px">No bets logged yet. Click <strong style="color:#67e8f9">Track Bet</strong> on any pick card to start.</p>';
   document.getElementById('nfl-mybets-body').innerHTML=head+bcHtml+rowsHtml;
 }
 async function _nflDeleteBet(id){
@@ -20756,7 +20777,7 @@ async function loadNflOverflowRecord(){
   var loadSeq=++_nflOvfLoadSeq;
   var requestedSystem=_nflSystem(),requestGeneration=_nflSystemGeneration,
       requestController=_nflTrackController(new AbortController());
-  if(body)body.innerHTML='<p style="color:#9ca3af;padding:24px">Loading Overflow record\u2026</p>';
+  if(body)body.innerHTML='<p style="color:#ffffff;padding:24px">Loading Overflow record\u2026</p>';
   try{
     var r=await fetch('/api/track-record?grade=true&date_str='+encodeURIComponent(dp?dp.value:'')+'&system='+encodeURIComponent(requestedSystem),{signal:requestController.signal});
     if(!r.ok)throw new Error(await r.text());
@@ -20905,7 +20926,7 @@ async function loadNflTrackRecord(forceOfficial){
   var requestedSystem=_nflSystem(),requestGeneration=_nflSystemGeneration,
       requestController=_nflTrackController(new AbortController());
   var body=document.getElementById('nflTrkBody');
-  if(body) body.innerHTML='<p style="color:#9ca3af;padding:24px">Loading\u2026</p>';
+  if(body) body.innerHTML='<p style="color:#ffffff;padding:24px">Loading\u2026</p>';
   try{
     var qs=forceOfficial?'?grade=true&date_str='+encodeURIComponent(dp?dp.value:'')+'&system='+encodeURIComponent(requestedSystem):'?system='+encodeURIComponent(requestedSystem);
     var r=await fetch('/api/track-record'+qs,{signal:requestController.signal});
@@ -20931,7 +20952,7 @@ async function loadNflGpRecord(){
   var requestedSystem=_nflSystem(),requestGeneration=_nflSystemGeneration,
       requestSeq=++_nflGpRecordLoadSeq,
       requestController=_nflTrackController(new AbortController());
-  if(body) body.innerHTML='<p style="color:#9ca3af;padding:18px 0">Loading Game Predictor results\u2026</p>';
+  if(body) body.innerHTML='<p style="color:#ffffff;padding:18px 0">Loading Game Predictor results\u2026</p>';
   try{
     var selected=dateEl&&dateEl.value&&dateEl.value!=='all'?dateEl.value:'';
     var r=await fetch('/api/gp-record?grade=true&date_str='+encodeURIComponent(selected)+'&system='+encodeURIComponent(requestedSystem),{signal:requestController.signal});
@@ -21063,7 +21084,7 @@ function renderNflGpRecord(){
   if(!daily.length){
     _nflGpPopulateControls([]);
     sumEl.innerHTML='';
-    bodyEl.innerHTML='<p style="color:#6b7280;padding:18px 0;text-align:center">No saved Game Predictor forecasts yet. New pre-game winner and total calls will appear here after games finish.</p>';
+    bodyEl.innerHTML='<p style="color:#ffffff;padding:18px 0;text-align:center">No saved Game Predictor forecasts yet. New pre-game winner and total calls will appear here after games finish.</p>';
     return;
   }
   _nflGpPopulateControls(daily);
@@ -21090,18 +21111,18 @@ function renderNflGpRecord(){
   function statCard(title,r,color){
     var plColor=r.net>=0?'#4ade80':'#f87171';
     return '<div style="flex:1;min-width:210px;background:#111827;border:1px solid #293548;border-radius:12px;padding:14px">'
-      +'<div style="font-size:.68rem;color:#94a3b8;font-weight:900;letter-spacing:.1em;text-transform:uppercase">'+title+'</div>'
+      +'<div style="font-size:.68rem;color:#ffffff;font-weight:900;letter-spacing:.1em;text-transform:uppercase">'+title+'</div>'
       +'<div style="font-size:1.45rem;color:#fff;font-weight:900;margin-top:4px"><span style="color:#4ade80">'+r.w+'</span>-<span style="color:#f87171">'+r.l+'</span>'
-      +(r.p?' <span style="font-size:.72rem;color:#94a3b8">('+r.p+' push)</span>':'')+'</div>'
+      +(r.p?' <span style="font-size:.72rem;color:#ffffff">('+r.p+' push)</span>':'')+'</div>'
       +'<div style="font-size:.82rem;color:'+color+';font-weight:800;margin-top:3px">'+(r.rate==null?'Pending':r.rate.toFixed(1)+'% hit rate')+'</div>'
       +'<div style="display:grid;grid-template-columns:repeat(2,minmax(92px,1fr));gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #293548;font-family:monospace;font-size:.72rem">'
-      +'<span style="color:#94a3b8">Risked<br><b style="color:#fff">$'+r.risk.toFixed(2)+'</b></span>'
-      +'<span style="color:#94a3b8">Net P/L<br><b style="color:'+plColor+'">'+_nflGpMoney(r.net)+'</b></span>'
-      +'<span style="color:#94a3b8">ROI<br><b style="color:'+plColor+'">'+(r.roi==null?'—':(r.roi>=0?'+':'')+r.roi.toFixed(1)+'%')+'</b></span>'
-      +'<span style="color:#94a3b8">Units<br><b style="color:'+plColor+'">'+(r.units==null?'—':(r.units>=0?'+':'')+r.units.toFixed(2)+'u')+'</b></span>'
-      +'<span style="color:#94a3b8">Return<br><b style="color:#fff">$'+r.returned.toFixed(2)+'</b></span>'
-      +'<span style="color:#94a3b8">Avg break-even<br><b style="color:#fff">'+(r.breakEven==null?'—':r.breakEven.toFixed(1)+'%')+'</b></span>'
-      +'</div><div style="color:#64748b;font-size:.63rem;margin-top:9px">'+r.priced+' priced settled bet'+(r.priced===1?'':'s')+' · flat $'+_nflGpStake().toFixed(2)+'/pick</div></div>';
+      +'<span style="color:#ffffff">Risked<br><b style="color:#fff">$'+r.risk.toFixed(2)+'</b></span>'
+      +'<span style="color:#ffffff">Net P/L<br><b style="color:'+plColor+'">'+_nflGpMoney(r.net)+'</b></span>'
+      +'<span style="color:#ffffff">ROI<br><b style="color:'+plColor+'">'+(r.roi==null?'—':(r.roi>=0?'+':'')+r.roi.toFixed(1)+'%')+'</b></span>'
+      +'<span style="color:#ffffff">Units<br><b style="color:'+plColor+'">'+(r.units==null?'—':(r.units>=0?'+':'')+r.units.toFixed(2)+'u')+'</b></span>'
+      +'<span style="color:#ffffff">Return<br><b style="color:#fff">$'+r.returned.toFixed(2)+'</b></span>'
+      +'<span style="color:#ffffff">Avg break-even<br><b style="color:#fff">'+(r.breakEven==null?'—':r.breakEven.toFixed(1)+'%')+'</b></span>'
+      +'</div><div style="color:#ffffff;font-size:.63rem;margin-top:9px">'+r.priced+' priced settled bet'+(r.priced===1?'':'s')+' · flat $'+_nflGpStake().toFixed(2)+'/pick</div></div>';
   }
   var seasonEl=document.getElementById('nflGpSeason'),weekEl=document.getElementById('nflGpWeek'),dateEl=document.getElementById('nflGpDate');
   var season=seasonEl?seasonEl.value:'',week=weekEl?weekEl.value:'all',sel=dateEl?dateEl.value:'all';
@@ -21114,16 +21135,16 @@ function renderNflGpRecord(){
   var wr=rec('winner_result',scopeGames),tr=rec('total_result',scopeGames);
   sumEl.innerHTML=replay+'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'
     +_nflWinOrder([['Game Winners',wr,'#a78bfa'],['Point Totals',tr,'#38bdf8']],function(c){return c[1];}).map(function(c){return statCard(c[0],c[1],c[2]);}).join('')+'</div>'
-    +'<div style="color:#64748b;font-size:.68rem;line-height:1.5;margin:-4px 2px 13px">ROI = net profit ÷ amount risked. Units = net profit ÷ selected bet amount. Pushes return the stake. Predictions without captured odds stay in the win/loss record but are excluded from financial results.</div>';
+    +'<div style="color:#ffffff;font-size:.68rem;line-height:1.5;margin:-4px 2px 13px">ROI = net profit ÷ amount risked. Units = net profit ÷ selected bet amount. Pushes return the stake. Predictions without captured odds stay in the win/loss record but are excluded from financial results.</div>';
   function badge(result){
-    if(!result)return '<span style="color:#64748b;font-weight:800">PENDING</span>';
+    if(!result)return '<span style="color:#ffffff;font-weight:800">PENDING</span>';
     var color=result==='WIN'?'#4ade80':result==='LOSS'?'#f87171':'#fbbf24';
     return '<span style="color:'+color+';font-weight:900">'+result+'</span>';
   }
   var label=(sel!=='all'?'Results for '+sel:'Results for '+(season||'selected season')+(week!=='all'?' · Week '+week:' · All Weeks'));
   if(!shown.length){
-    bodyEl.innerHTML='<div style="color:#94a3b8;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;margin:2px 0 8px">'+label+'</div>'
-      +'<p style="color:#6b7280;padding:18px 0;text-align:center">No saved Game Predictor forecast exists for this selection. Run Full Week before kickoff to capture every game in that week.</p>';
+    bodyEl.innerHTML='<div style="color:#ffffff;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;margin:2px 0 8px">'+label+'</div>'
+      +'<p style="color:#ffffff;padding:18px 0;text-align:center">No saved Game Predictor forecast exists for this selection. Run Full Week before kickoff to capture every game in that week.</p>';
     return;
   }
   function gpGroup(title,key,pickKey,actualKey,accent,record){
@@ -21136,13 +21157,13 @@ function renderNflGpRecord(){
       var profit=_nflGpProfit(g[key],odds,stake);
       var oddsLabel=odds==null?'—':(Number(odds)>0?'+':'')+Number(odds);
       var implied=_nflGpImplied(odds);
-      return '<tr><td class="trk-date" data-label="Date" style="color:#94a3b8">'+_esc(g.record_date||'')+'</td>'
+      return '<tr><td class="trk-date" data-label="Date" style="color:#ffffff">'+_esc(g.record_date||'')+'</td>'
         +'<td data-label="Matchup" style="color:#fff;font-weight:800">'+_esc(g.away_abbr)+' @ '+_esc(g.home_abbr)
         +(g.weather_applied?'<br><small style="color:#fde68a">'+_esc(g.weather_label||'Weather')+' · '+_esc(g.weather_summary||'weather adjustment saved')+'</small>':'')+'</td>'
         +'<td data-label="Pick" style="color:'+accent+';font-weight:900">'+_esc(pick)+'</td>'
-        +'<td data-label="Odds / Book" style="font-family:monospace;color:#fff;font-weight:800">'+_esc(oddsLabel)+'<br><small style="color:#94a3b8">'+_esc(book||'Book unavailable')+'</small></td>'
-        +'<td data-label="Implied / Bet" style="font-family:monospace;color:#cbd5e1">'+(implied==null?'—':implied.toFixed(1)+'%')+'<br><small style="color:#94a3b8">$'+stake.toFixed(2)+' risk</small></td>'
-        +'<td data-label="Actual" style="color:#cbd5e1">'+actual+'</td>'
+        +'<td data-label="Odds / Book" style="font-family:monospace;color:#fff;font-weight:800">'+_esc(oddsLabel)+'<br><small style="color:#ffffff">'+_esc(book||'Book unavailable')+'</small></td>'
+        +'<td data-label="Implied / Bet" style="font-family:monospace;color:#ffffff">'+(implied==null?'—':implied.toFixed(1)+'%')+'<br><small style="color:#ffffff">$'+stake.toFixed(2)+' risk</small></td>'
+        +'<td data-label="Actual" style="color:#ffffff">'+actual+'</td>'
         +'<td data-label="Result / P&L">'+badge(g[key])+'<br><small style="font-family:monospace;color:'+(profit!=null&&profit>=0?'#4ade80':'#f87171')+'">'+_nflGpMoney(profit)+'</small></td></tr>';
     }).join('');
     return '<details class="nfl-trk-group" style="--trk-accent:'+accent+'"><summary class="nfl-trk-group-head">'
@@ -21153,7 +21174,7 @@ function renderNflGpRecord(){
       +'<span class="nfl-trk-group-toggle" aria-hidden="true"></span></div></summary>'
       +'<div class="nfl-trk-table-scroll"><table class="nfl-trk-tbl nfl-trk-compact"><thead><tr><th>Date</th><th>Matchup</th><th>Pick</th><th>Odds / Book</th><th>Implied / Bet</th><th>Actual</th><th>Result / P&L</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
   }
-  bodyEl.innerHTML='<div style="color:#94a3b8;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;margin:2px 0 8px">'+label+'</div>'
+  bodyEl.innerHTML='<div style="color:#ffffff;font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;margin:2px 0 8px">'+label+'</div>'
     +_nflWinOrder([['Game Winners','winner_result','pick_abbr','final','#a78bfa',wr],['Point Totals','total_result','total_pick','actual_total','#38bdf8',tr]],function(g){return g[5];}).map(function(g){return gpGroup(g[0],g[1],g[2],g[3],g[4],g[5]);}).join('');
 }
 function renderNflTrackDay(){
@@ -21208,12 +21229,12 @@ function _nflRoiFocusSummary(decided,stake){
     +'<span style="color:'+color+'">'+(net>=0?'+$':'-$')+Math.abs(net).toFixed(0)+'</span>'
     +'<span style="color:'+color+'">ROI '+(roi>=0?'+':'')+roi.toFixed(1)+'%</span>'
     +'</div></div>'
-    +'<div style="color:#6b7280;font-size:.68rem;margin-top:7px">A positive historical filter is not a guarantee of future profit.</div></div>';
+    +'<div style="color:#ffffff;font-size:.68rem;margin-top:7px">A positive historical filter is not a guarantee of future profit.</div></div>';
 }
 function _nflRenderRecordBook(decided,stake,label,sumEl,bodyEl,isOverflow,source,tabMode){
   if(!sumEl||!bodyEl) return;
   if(!decided.length){
-    sumEl.innerHTML='<p style="color:#9ca3af;padding:12px;text-align:center">No '
+    sumEl.innerHTML='<p style="color:#ffffff;padding:12px;text-align:center">No '
       +(source==='historical'?'saved historical':'saved official')+' '
       +(isOverflow?'overflow ':'')+'picks for '+label+'.</p>';
     bodyEl.innerHTML='';return;
@@ -21237,20 +21258,20 @@ function _nflRenderRecordBook(decided,stake,label,sumEl,bodyEl,isOverflow,source
     :'';
   var roiFocusNotice=isOverflow?'':_nflRoiFocusSummary(decided.filter(function(r){return r.result==='WIN'||r.result==='LOSS';}),stake);
   sumEl.innerHTML=replayNotice+roiFocusNotice+'<div class="nfl-trk-sum">'
-    +'<span style="color:#9ca3af;font-size:.78rem;font-weight:800">'+label+'</span>'
+    +'<span style="color:#ffffff;font-size:.78rem;font-weight:800">'+label+'</span>'
     +'<span style="font-size:1.05rem;font-weight:900;color:#fff"><span style="color:#4ade80">'+wins+'</span>/<span style="color:#f87171">'+(wins+losses)+'</span>'
-    +(rate!=null?' <span style="color:#9ca3af;font-size:.85rem;font-weight:600">('+rate.toFixed(1)+'%)</span>':'')+'</span>'
+    +(rate!=null?' <span style="color:#ffffff;font-size:.85rem;font-weight:600">('+rate.toFixed(1)+'%)</span>':'')+'</span>'
     +'<span style="font-family:monospace;font-weight:800;color:'+plColor+'">Net '+plSign+Math.abs(netPL).toFixed(0)+'</span>'
     +(roi!=null?'<span style="font-family:monospace;font-weight:700;color:'+plColor+'">ROI '+(roi>=0?'+':'')+roi.toFixed(1)+'%</span>':'')
-    +(pending?'<span style="color:#9ca3af;font-weight:800">'+pending+' pending</span>':'')
+    +(pending?'<span style="color:#ffffff;font-weight:800">'+pending+' pending</span>':'')
     +(observations?'<span style="color:#fbbf24;font-weight:800">'+observations+' TD observation'+(observations===1?'':'s')+'</span>':'')
-    +'<span style="color:#6b7280;font-size:.8rem">$'+stake+'/play \u00b7 ROI uses priced plays only</span>'
+    +'<span style="color:#ffffff;font-size:.8rem">$'+stake+'/play \u00b7 ROI uses priced plays only</span>'
     +'</div>';
   bodyEl.innerHTML=(tabMode||'cat')==='cat'
     ?_nflTrkCatHtml(decided,stake):_nflTrkListHtml(decided,stake);
 }
 function _nflTrkCatHtml(decided,stake){
-  if(!decided.length) return '<p style="color:#6b7280;padding:20px;text-align:center">No saved picks yet.</p>';
+  if(!decided.length) return '<p style="color:#ffffff;padding:20px;text-align:center">No saved picks yet.</p>';
   var cats={};
   decided.forEach(function(r){
     var c=cats[r.category]=cats[r.category]||{w:0,l:0,pending:0,obs:0,pl:0,staked:0};
@@ -21264,7 +21285,7 @@ function _nflTrkCatHtml(decided,stake){
     var rate=total?(c.w/total*100):0;
     var roi=c.staked?(c.pl/c.staked*100):null;
     var plColor=c.pl>=0?'#4ade80':'#f87171';
-    var barColor=total?(rate>=70?'#4ade80':rate>=55?'#facc15':'#f87171'):'#94a3b8';
+    var barColor=total?(rate>=70?'#4ade80':rate>=55?'#facc15':'#f87171'):'#ffffff';
     var list=decided.filter(function(r){return r.category===cat;}).slice().sort(function(a,b){
       return String(b.record_date||'').localeCompare(String(a.record_date||''))||Number(a.rank||999)-Number(b.rank||999)||String(a.name||'').localeCompare(String(b.name||''));
     });
@@ -21272,11 +21293,11 @@ function _nflTrkCatHtml(decided,stake){
       var result=(r.result||'PENDING').toUpperCase(),profit=_nflTrkProfit(r,stake);
       var odds=r.odds!=null?(Number(r.odds)>0?'+':'')+r.odds:'—';
       var book=r.book||(String(r.side||'').toUpperCase()==='UNDER'?r.under_book:r.over_book)||'Book unavailable';
-      return '<tr><td class="trk-date" data-label="Date" style="color:#94a3b8;font-family:monospace">'+_nflEsc(r.record_date||'')+'</td>'
+      return '<tr><td class="trk-date" data-label="Date" style="color:#ffffff;font-family:monospace">'+_nflEsc(r.record_date||'')+'</td>'
         +'<td class="trk-player" data-label="Player" style="color:#fff;font-weight:900">'+_nflEsc(r.name||'')+'</td>'
         +'<td data-label="Team" style="color:#c4b5fd;font-weight:800">'+_nflEsc(r.team||'')+'</td>'
-        +'<td class="trk-play" data-label="Pick" style="color:#e2e8f0;font-weight:800">'+_nflEsc((r.side||'')+(r.line!=null?' '+r.line:''))+'</td>'
-        +'<td class="trk-odds" data-label="Odds / Book" style="font-family:monospace">'+odds+'<br><small style="color:#64748b">'+_nflEsc(book)+'</small></td>'
+        +'<td class="trk-play" data-label="Pick" style="color:#ffffff;font-weight:800">'+_nflEsc((r.side||'')+(r.line!=null?' '+r.line:''))+'</td>'
+        +'<td class="trk-odds" data-label="Odds / Book" style="font-family:monospace">'+odds+'<br><small style="color:#ffffff">'+_nflEsc(book)+'</small></td>'
         +'<td class="trk-actual" data-label="Actual">'+(r.actual!=null?_nflEsc(String(r.actual)):'—')+'</td>'
         +'<td class="trk-result" data-label="Result / P&L"><span class="nfl-trk-result '+result.toLowerCase()+'">'+_nflEsc(result)+'</span><br><small style="font-family:monospace;color:'+(r.observation_only?'#fbbf24':profit!=null&&profit>=0?'#4ade80':'#f87171')+'">'+(r.observation_only?'OBSERVATION':profit==null?'—':(profit>=0?'+$':'-$')+Math.abs(profit).toFixed(2))+'</small></td></tr>';
     }).join('');
@@ -21323,7 +21344,7 @@ async function loadNflHcTrack(){
       requestController=_nflTrackController(new AbortController());
   var selected=_nflHcTrkVal('nflHcTrkDate','');
   var source=_nflHcTrkVal('nflHcTrkSource','official')==='historical'?'historical':'official';
-  if(body)body.innerHTML='<p style="color:#9ca3af;padding:24px">Loading Hot / Cold record…</p>';
+  if(body)body.innerHTML='<p style="color:#ffffff;padding:24px">Loading Hot / Cold record…</p>';
   if(sum)sum.innerHTML='';if(secs)secs.innerHTML='';
   var token=localStorage.getItem('__mpa_token')||'';
   var y=selected?Number(selected.slice(0,4)):new Date().getFullYear();
@@ -21409,38 +21430,38 @@ function renderNflHcTrack(){
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+_nflWinOrder(tiers,function(t){var r=_nflHcTrkRows(t[0]);return r?_nflWlOf(r):{};}).map(function(t){
       var rows=_nflHcTrkRows(t[0]),on=t[0]===tier;
       var inner;
-      if(rows==null)inner='<span style="color:#94a3b8;font-size:.72rem">'+_esc(_nflHcCoachErr||'Not loaded')+'</span>';
+      if(rows==null)inner='<span style="color:#ffffff;font-size:.72rem">'+_esc(_nflHcCoachErr||'Not loaded')+'</span>';
       else{
         var x=_nflHcTrkTotals(rows,stake),col=x.net>=0?'#4ade80':'#f87171';
         inner='<span style="color:#fff;font-weight:900">'+x.w+'-'+x.l+'</span>'
-          +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+          +'<span style="color:#ffffff">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
           +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
           +(x.roi!=null?'<span style="font-family:monospace;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
           +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'');
       }
-      return '<button type="button" onclick="var s=document.getElementById(&#39;nflHcTrkTier&#39;);if(s){s.value=&#39;'+t[0]+'&#39;;renderNflHcTrack();}" aria-pressed="'+on+'" style="flex:1;min-width:190px;text-align:left;background:'+(on?'rgba(194,65,12,.22)':'#111827')+';border:1px solid '+(on?'#ea580c':'#293548')+';border-radius:10px;padding:9px 11px;cursor:pointer;color:#e2e8f0">'
+      return '<button type="button" onclick="var s=document.getElementById(&#39;nflHcTrkTier&#39;);if(s){s.value=&#39;'+t[0]+'&#39;;renderNflHcTrack();}" aria-pressed="'+on+'" style="flex:1;min-width:190px;text-align:left;background:'+(on?'rgba(194,65,12,.22)':'#111827')+';border:1px solid '+(on?'#ea580c':'#293548')+';border-radius:10px;padding:9px 11px;cursor:pointer;color:#ffffff">'
         +'<div style="font-size:.66rem;color:#fdba74;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">'+t[1]+'</div>'
         +'<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;font-size:.78rem">'+inner+'</div></button>';
     }).join('')+'</div>';
   var rows=_nflHcTrkRows(tier);
   if(rows==null){
     sum.innerHTML='';
-    body.innerHTML='<p style="color:'+(_nflHcCoachErr.indexOf('Loading')===0?'#9ca3af':'#f87171')+';padding:14px">'+_esc(_nflHcCoachErr||'Coach presets could not be loaded.')+'</p>';
+    body.innerHTML='<p style="color:'+(_nflHcCoachErr.indexOf('Loading')===0?'#ffffff':'#f87171')+';padding:14px">'+_esc(_nflHcCoachErr||'Coach presets could not be loaded.')+'</p>';
     return;
   }
   if(!rows.length){
-    sum.innerHTML='<p style="color:#9ca3af;padding:12px;text-align:center">No '+(hist?'historical':'official')+' Hot / Cold '+(tier==='coach'?'Coach preset':(tier==='overflow'?'Overflow':'Top 10'))+' picks for '+_esc(label)+'.</p>';
+    sum.innerHTML='<p style="color:#ffffff;padding:12px;text-align:center">No '+(hist?'historical':'official')+' Hot / Cold '+(tier==='coach'?'Coach preset':(tier==='overflow'?'Overflow':'Top 10'))+' picks for '+_esc(label)+'.</p>';
     body.innerHTML='';return;
   }
   var x=_nflHcTrkTotals(rows,stake),col=x.net>=0?'#4ade80':'#f87171';
   sum.innerHTML='<div class="nfl-trk-sum">'
-    +'<span style="color:#9ca3af;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
+    +'<span style="color:#ffffff;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
     +'<span style="font-size:1.05rem;font-weight:900;color:#fff"><span style="color:#4ade80">'+x.w+'</span>/<span style="color:#f87171">'+(x.w+x.l)+'</span>'
-    +(x.rate!=null?' <span style="color:#9ca3af;font-size:.85rem;font-weight:600">('+x.rate.toFixed(1)+'%)</span>':'')+'</span>'
+    +(x.rate!=null?' <span style="color:#ffffff;font-size:.85rem;font-weight:600">('+x.rate.toFixed(1)+'%)</span>':'')+'</span>'
     +'<span style="font-family:monospace;font-weight:800;color:'+col+'">Net '+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
     +(x.roi!=null?'<span style="font-family:monospace;font-weight:700;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
-    +(x.pending?'<span style="color:#9ca3af;font-weight:800">'+x.pending+' pending</span>':'')
-    +'<span style="color:#6b7280;font-size:.8rem">$'+stake+'/play &middot; ROI uses priced plays only &middot; pushes are not wins</span></div>';
+    +(x.pending?'<span style="color:#ffffff;font-weight:800">'+x.pending+' pending</span>':'')
+    +'<span style="color:#ffffff;font-size:.8rem">$'+stake+'/play &middot; ROI uses priced plays only &middot; pushes are not wins</span></div>';
   if(tier==='coach'){
     body.innerHTML=_nflCoachTrackCategoryHtml(rows,stake,Object.keys(_NFL_COACH_HC_KEYS));
   }else{
@@ -21471,7 +21492,7 @@ async function loadNflPfTrack(){
   var requestedSystem=_nflSystem(),requestGeneration=_nflSystemGeneration,
       requestController=_nflTrackController(new AbortController());
   var selected=_nflPfTrkVal('nflPfTrkDate','');
-  if(body)body.innerHTML='<p style="color:#9ca3af;padding:24px">Loading Position Funnel record&#8230;</p>';
+  if(body)body.innerHTML='<p style="color:#ffffff;padding:24px">Loading Position Funnel record&#8230;</p>';
   if(sum)sum.innerHTML='';if(secs)secs.innerHTML='';
   try{
     var r=await fetch('/api/track-record?grade=true&date_str='+encodeURIComponent(selected)+'&system='+encodeURIComponent(requestedSystem),{signal:requestController.signal});
@@ -21514,28 +21535,28 @@ function renderNflPfTrack(){
     +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+tiers.map(function(t){
       var rows=_nflPfTrkRows(t[0]),on=t[0]===tier,x=_nflHcTrkTotals(rows,stake),col=x.net>=0?'#4ade80':'#f87171';
       var inner='<span style="color:#fff;font-weight:900">'+x.w+'-'+x.l+'</span>'
-        +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+        +'<span style="color:#ffffff">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
         +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
         +(x.roi!=null?'<span style="font-family:monospace;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
         +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'');
-      return '<button type="button" onclick="var s=document.getElementById(&#39;nflPfTrkTier&#39;);if(s){s.value=&#39;'+t[0]+'&#39;;renderNflPfTrack();}" aria-pressed="'+on+'" style="flex:1;min-width:190px;text-align:left;background:'+(on?'rgba(13,148,136,.22)':'#111827')+';border:1px solid '+(on?'#14b8a6':'#293548')+';border-radius:10px;padding:9px 11px;cursor:pointer;color:#e2e8f0">'
+      return '<button type="button" onclick="var s=document.getElementById(&#39;nflPfTrkTier&#39;);if(s){s.value=&#39;'+t[0]+'&#39;;renderNflPfTrack();}" aria-pressed="'+on+'" style="flex:1;min-width:190px;text-align:left;background:'+(on?'rgba(13,148,136,.22)':'#111827')+';border:1px solid '+(on?'#14b8a6':'#293548')+';border-radius:10px;padding:9px 11px;cursor:pointer;color:#ffffff">'
         +'<div style="font-size:.66rem;color:#5eead4;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">'+t[1]+'</div>'
         +'<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;font-size:.78rem">'+inner+'</div></button>';
     }).join('')+'</div>';
   var rows=_nflPfTrkRows(tier);
   if(!rows.length){
-    sum.innerHTML='<p style="color:#9ca3af;padding:12px;text-align:center">No '+(hist?'historical':'official')+' Position Funnel '+(tier==='overflow'?'Overflow':'Top 10')+' picks for '+_esc(label)+'.</p>';
+    sum.innerHTML='<p style="color:#ffffff;padding:12px;text-align:center">No '+(hist?'historical':'official')+' Position Funnel '+(tier==='overflow'?'Overflow':'Top 10')+' picks for '+_esc(label)+'.</p>';
     body.innerHTML='';return;
   }
   var x=_nflHcTrkTotals(rows,stake),col=x.net>=0?'#4ade80':'#f87171';
   sum.innerHTML='<div class="nfl-trk-sum">'
-    +'<span style="color:#9ca3af;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
+    +'<span style="color:#ffffff;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
     +'<span style="font-size:1.05rem;font-weight:900;color:#fff"><span style="color:#4ade80">'+x.w+'</span>/<span style="color:#f87171">'+(x.w+x.l)+'</span>'
-    +(x.rate!=null?' <span style="color:#9ca3af;font-size:.85rem;font-weight:600">('+x.rate.toFixed(1)+'%)</span>':'')+'</span>'
+    +(x.rate!=null?' <span style="color:#ffffff;font-size:.85rem;font-weight:600">('+x.rate.toFixed(1)+'%)</span>':'')+'</span>'
     +'<span style="font-family:monospace;font-weight:800;color:'+col+'">Net '+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
     +(x.roi!=null?'<span style="font-family:monospace;font-weight:700;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
-    +(x.pending?'<span style="color:#9ca3af;font-weight:800">'+x.pending+' pending</span>':'')
-    +'<span style="color:#6b7280;font-size:.8rem">$'+stake+'/play &middot; ROI uses priced plays only &middot; pushes are not wins</span></div>';
+    +(x.pending?'<span style="color:#ffffff;font-weight:800">'+x.pending+' pending</span>':'')
+    +'<span style="color:#ffffff;font-size:.8rem">$'+stake+'/play &middot; ROI uses priced plays only &middot; pushes are not wins</span></div>';
   body.innerHTML=_nflPfTrkTabMode==='cat'?_nflTrkCatHtml(rows,stake):_nflTrkListHtml(rows,stake);
 }
 function _nflIsStCat(cat){return String(cat||'').indexOf('Streaks ')===0;}
@@ -21562,7 +21583,7 @@ async function loadNflStTrack(){
   var requestedSystem=_nflSystem(),requestGeneration=_nflSystemGeneration,
       requestController=_nflTrackController(new AbortController());
   var selected=_nflStTrkVal('nflStTrkDate','');
-  if(body)body.innerHTML='<p style="color:#9ca3af;padding:24px">Loading Streaks record&#8230;</p>';
+  if(body)body.innerHTML='<p style="color:#ffffff;padding:24px">Loading Streaks record&#8230;</p>';
   if(sum)sum.innerHTML='';if(secs)secs.innerHTML='';
   try{
     var r=await fetch('/api/track-record?grade=true&date_str='+encodeURIComponent(selected)+'&system='+encodeURIComponent(requestedSystem),{signal:requestController.signal});
@@ -21607,26 +21628,26 @@ function renderNflStTrack(){
       var part=rows.filter(function(r){var n=Number(r.streak);return isFinite(n)&&n>=t[0]&&n<=t[1];});
       if(!part.length)return '';
       var x=_nflHcTrkTotals(part,stake),col=x.net>=0?'#4ade80':'#f87171';
-      return '<div style="flex:1;min-width:170px;background:#111827;border:1px solid #3f1d2b;border-radius:10px;padding:9px 11px;color:#e2e8f0">'
+      return '<div style="flex:1;min-width:170px;background:#111827;border:1px solid #3f1d2b;border-radius:10px;padding:9px 11px;color:#ffffff">'
         +'<div style="font-size:.66rem;color:#fda4af;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">'+t[2]+'</div>'
         +'<div style="display:flex;gap:9px;flex-wrap:wrap;align-items:center;font-size:.78rem"><span style="color:#fff;font-weight:900">'+x.w+'-'+x.l+'</span>'
-        +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+        +'<span style="color:#ffffff">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
         +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
         +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'')+'</div></div>';
     }).join('')+'</div>';
   if(!rows.length){
-    sum.innerHTML='<p style="color:#9ca3af;padding:12px;text-align:center">No '+(hist?'historical':'official')+' Streaks picks for '+_esc(label)+'.</p>';
+    sum.innerHTML='<p style="color:#ffffff;padding:12px;text-align:center">No '+(hist?'historical':'official')+' Streaks picks for '+_esc(label)+'.</p>';
     body.innerHTML='';return;
   }
   var x=_nflHcTrkTotals(rows,stake),col=x.net>=0?'#4ade80':'#f87171';
   sum.innerHTML='<div class="nfl-trk-sum">'
-    +'<span style="color:#9ca3af;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
+    +'<span style="color:#ffffff;font-size:.78rem;font-weight:800">'+_esc(label)+'</span>'
     +'<span style="font-size:1.05rem;font-weight:900;color:#fff"><span style="color:#4ade80">'+x.w+'</span>/<span style="color:#f87171">'+(x.w+x.l)+'</span>'
-    +(x.rate!=null?' <span style="color:#9ca3af;font-size:.85rem;font-weight:600">('+x.rate.toFixed(1)+'%)</span>':'')+'</span>'
+    +(x.rate!=null?' <span style="color:#ffffff;font-size:.85rem;font-weight:600">('+x.rate.toFixed(1)+'%)</span>':'')+'</span>'
     +'<span style="font-family:monospace;font-weight:800;color:'+col+'">Net '+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
     +(x.roi!=null?'<span style="font-family:monospace;font-weight:700;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
-    +(x.pending?'<span style="color:#9ca3af;font-weight:800">'+x.pending+' pending</span>':'')
-    +'<span style="color:#6b7280;font-size:.8rem">$'+stake+'/play &middot; ROI uses priced plays only &middot; pushes are not wins</span></div>';
+    +(x.pending?'<span style="color:#ffffff;font-weight:800">'+x.pending+' pending</span>':'')
+    +'<span style="color:#ffffff;font-size:.8rem">$'+stake+'/play &middot; ROI uses priced plays only &middot; pushes are not wins</span></div>';
   body.innerHTML=_nflStTrkTabMode==='cat'?_nflTrkCatHtml(rows,stake):_nflTrkListHtml(rows,stake);
 }
 function _nflSpotlightCat(cat){
@@ -21634,7 +21655,7 @@ function _nflSpotlightCat(cat){
   return cat.indexOf('Matchup Funnels')===0||cat.indexOf('ROI Focus')===0||cat.indexOf('Hot ')===0||cat.indexOf('Cold ')===0||cat.indexOf('Double Cold ')===0||cat.indexOf('Double Hot ')===0||cat.indexOf('Position Funnel ')===0||cat.indexOf('Streaks ')===0;
 }
 function _nflTrkListHtml(decided,stake){
-  if(!decided.length) return '<p style="color:#6b7280;padding:20px;text-align:center">No saved picks yet.</p>';
+  if(!decided.length) return '<p style="color:#ffffff;padding:20px;text-align:center">No saved picks yet.</p>';
   var catOrder=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown',
     'Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Tackle Assists',
     'Sacks','Kick Pts','FG Made','80-100% Locks','ROI Focus','ROI Focus Overflow','Matchup Funnels','Matchup Funnels Overflow'];
@@ -21704,12 +21725,12 @@ function _nflTrkListHtml(decided,stake){
       var book=r.book||(String(r.side||'').toUpperCase()==='UNDER'?r.under_book:r.over_book)||'Book unavailable';
       var plColor=result==='WIN'?'#4ade80':(result==='LOSS'?'#f87171':'#facc15');
       return '<tr>'
-        +'<td style="color:#94a3b8;font-family:monospace;font-size:.82rem">'+_nflEsc(r.record_date||'')+'</td>'
+        +'<td style="color:#ffffff;font-family:monospace;font-size:.82rem">'+_nflEsc(r.record_date||'')+'</td>'
         +'<td style="color:#f8fafc;font-weight:900;font-size:.98rem">'+_nflEsc(r.name||'')+'</td>'
         +'<td style="color:#c4b5fd;font-weight:900">'+_nflEsc(r.team||'')+'</td>'
-        +'<td style="color:#e2e8f0;font-weight:800">'+_nflEsc((r.side||'')+(r.line!=null?' '+r.line:''))+'</td>'
-        +'<td style="font-family:monospace;color:#cbd5e1;font-weight:800">'+odds+'<br><small style="color:#64748b">'+_nflEsc(book)+'</small></td>'
-        +'<td style="color:#cbd5e1;font-weight:800">'+(r.actual!=null?_nflEsc(String(r.actual)):'—')+'</td>'
+        +'<td style="color:#ffffff;font-weight:800">'+_nflEsc((r.side||'')+(r.line!=null?' '+r.line:''))+'</td>'
+        +'<td style="font-family:monospace;color:#ffffff;font-weight:800">'+odds+'<br><small style="color:#ffffff">'+_nflEsc(book)+'</small></td>'
+        +'<td style="color:#ffffff;font-weight:800">'+(r.actual!=null?_nflEsc(String(r.actual)):'—')+'</td>'
         +'<td><span class="nfl-trk-result '+resultClass+'">'+_nflEsc(result)+'</span></td>'
         +'<td style="font-family:monospace;font-weight:950;color:'+(r.observation_only?'#fbbf24':plColor)+'">'+(r.observation_only?'OBSERVATION':money(profit))+'</td>'
         +'</tr>';
@@ -21771,33 +21792,33 @@ _NFL_GSIM_UI = r"""
 .ngs-card{background:#0b1220;border:1px solid #1e293b;border-radius:14px;padding:18px 20px;margin-bottom:14px}
 .ngs h2{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:700;color:#fff;margin:0}
 .ngs-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.ngs-note{color:#94a3b8;font-size:.74rem;line-height:1.45;margin:8px 0}
-.ngs-btn{background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;padding:7px 12px;font-size:.78rem;font-weight:800;cursor:pointer}
+.ngs-note{color:#ffffff;font-size:.74rem;line-height:1.45;margin:8px 0}
+.ngs-btn{background:#1e293b;border:1px solid #334155;color:#ffffff;border-radius:8px;padding:7px 12px;font-size:.78rem;font-weight:800;cursor:pointer}
 .ngs-btn.go{background:#0e7490;border-color:#0e7490;color:#fff}
 .ngs-in{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 8px;color:#fff;color-scheme:dark}
 .ngs-g{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;margin:12px 0}
 .ngs-mu{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ngs-tm{display:flex;align-items:center;gap:8px;font-weight:900;color:#f1f5f9;font-size:.95rem}
 .ngs-tm img{width:34px;height:34px}
-.ngs-mid{text-align:center;color:#94a3b8;font-size:.7rem}
+.ngs-mid{text-align:center;color:#ffffff;font-size:.7rem}
 .ngs-mid b{display:block;color:#fff;font-size:1.25rem;letter-spacing:.02em}
 .ngs-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin:10px 0 4px;background:#1e293b}
 .ngs-bar span{display:block;height:100%}
 .ngs-pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}
-.ngs-p{background:#020617;border:1px solid #1e293b;border-radius:9px;padding:9px 10px;font-size:.74rem;color:#cbd5e1}
-.ngs-p .k{color:#64748b;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.ngs-p{background:#020617;border:1px solid #1e293b;border-radius:9px;padding:9px 10px;font-size:.74rem;color:#ffffff}
+.ngs-p .k{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .ngs-p .v{color:#fff;font-weight:900;font-size:.92rem;margin:2px 0}
-.ngs-pos{color:#34d399}.ngs-neg{color:#f87171}.ngs-mut{color:#64748b}
+.ngs-pos{color:#34d399}.ngs-neg{color:#f87171}.ngs-mut{color:#ffffff}
 .ngs-tag{display:inline-block;border-radius:5px;padding:2px 7px;font-size:.6rem;font-weight:900;letter-spacing:.05em;margin-left:4px}
 .ngs-tbl{width:100%;border-collapse:collapse;font-size:.72rem;margin:6px 0 10px}
-.ngs-tbl th,.ngs-tbl td{padding:5px 6px;border-bottom:1px solid #1e293b;text-align:left;color:#cbd5e1}
-.ngs-tbl th{color:#64748b;font-size:.6rem;text-transform:uppercase}
-.ngs-h{color:#e2e8f0;font-size:.78rem;font-weight:900;margin:12px 0 4px;text-transform:uppercase;letter-spacing:.06em}
-.ngs-dist{display:grid;grid-template-columns:90px 1fr 46px;gap:6px;align-items:center;font-size:.7rem;color:#cbd5e1;margin:3px 0}
+.ngs-tbl th,.ngs-tbl td{padding:5px 6px;border-bottom:1px solid #1e293b;text-align:left;color:#ffffff}
+.ngs-tbl th{color:#ffffff;font-size:.6rem;text-transform:uppercase}
+.ngs-h{color:#ffffff;font-size:.78rem;font-weight:900;margin:12px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+.ngs-dist{display:grid;grid-template-columns:90px 1fr 46px;gap:6px;align-items:center;font-size:.7rem;color:#ffffff;margin:3px 0}
 .ngs-dist i{display:block;height:8px;border-radius:4px;background:#0e7490}
 .ngs-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0}
 .ngs-tile{background:#020617;border:1px solid #1e293b;border-radius:10px;padding:12px}
-.ngs-tile .t{color:#94a3b8;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.ngs-tile .t{color:#ffffff;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .ngs-tile .n{color:#fff;font-weight:900;font-size:1.2rem;margin:4px 0}
 @media(max-width:600px){.ngs-tm img{width:26px;height:26px}.ngs-tm{font-size:.82rem}.ngs-card{padding:14px}}
 </style>
@@ -21809,8 +21830,8 @@ _NFL_GSIM_UI = r"""
   </div>
   <p class="ngs-note">Plays every game 10,000 times, drive by drive (touchdowns, field goals, extra points, overtime and ties), around each team's opponent-adjusted scoring, home field, recent form, rest days and kickoff weather. Gives moneyline, spread and total calls. Separate from the Game Predictor; its pregame calls go to their own Sim Record. Injuries (including a starting QB out) are not modelled, so check news.</p>
   <div class="ngs-row">
-    <label style="color:#94a3b8;font-size:.74rem;font-weight:800">DATE <input type="date" id="nflGsimDate" class="ngs-in"></label>
-    <label style="color:#94a3b8;font-size:.74rem;font-weight:800">SCOPE <select id="nflGsimScope" class="ngs-in"><option value="day">This date</option><option value="week">Full NFL week</option></select></label>
+    <label style="color:#ffffff;font-size:.74rem;font-weight:800">DATE <input type="date" id="nflGsimDate" class="ngs-in"></label>
+    <label style="color:#ffffff;font-size:.74rem;font-weight:800">SCOPE <select id="nflGsimScope" class="ngs-in"><option value="day">This date</option><option value="week">Full NFL week</option></select></label>
     <button type="button" class="ngs-btn go" id="nflGsimRun" onclick="runNflGameSim()">&#127922; Run Sims</button>
     <button type="button" class="ngs-btn" onclick="openNflSimRecord()">&#128202; Sim Record</button>
   </div>
@@ -21825,9 +21846,9 @@ _NFL_GSIM_UI = r"""
   </div>
   <p class="ngs-note">Pregame simulator calls saved before kickoff and graded after finals. Profit uses only the genuine saved sportsbook price for each call; calls without a price count in W/L only. Preseason games and dates simulated after the fact are never tracked. A moneyline on a tied game is a push.</p>
   <div class="ngs-row">
-    <label style="color:#94a3b8;font-size:.74rem;font-weight:800">PERIOD <select id="nflGsimPeriod" class="ngs-in" onchange="_nflGsimRecRender()"><option value="today">Day</option><option value="week">Week</option><option value="month">Month</option><option value="all" selected>All</option></select></label>
-    <label style="color:#94a3b8;font-size:.74rem;font-weight:800">DATE <input type="date" id="nflGsimRecDate" class="ngs-in" onchange="_nflGsimRecRender()"></label>
-    <label style="color:#94a3b8;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflGsimStake" class="ngs-in" value="100" min="1" step="1" style="width:80px" oninput="_nflGsimRecRender()"></label>
+    <label style="color:#ffffff;font-size:.74rem;font-weight:800">PERIOD <select id="nflGsimPeriod" class="ngs-in" onchange="_nflGsimRecRender()"><option value="today">Day</option><option value="week">Week</option><option value="month">Month</option><option value="all" selected>All</option></select></label>
+    <label style="color:#ffffff;font-size:.74rem;font-weight:800">DATE <input type="date" id="nflGsimRecDate" class="ngs-in" onchange="_nflGsimRecRender()"></label>
+    <label style="color:#ffffff;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflGsimStake" class="ngs-in" value="100" min="1" step="1" style="width:80px" oninput="_nflGsimRecRender()"></label>
     <button type="button" class="ngs-btn go" onclick="loadNflSimRecord()">&#8635; Grade &amp; Refresh</button>
   </div>
   <div id="nflGsimRecBody"><p class="ngs-note">Loading...</p></div>
@@ -21849,7 +21870,7 @@ function pickBox(k,p,lbl){
   var ed=p.edge==null?'<span class="ngs-mut">No book price &middot; W/L only</span>':'Edge <b class="'+(p.edge>0?'ngs-pos':'ngs-neg')+'">'+sgn(p.edge)+' pts</b> vs '+pct(p.implied)+' implied';
   return '<div class="ngs-p"><div class="k">'+k+'</div><div class="v">'+esc(lbl)+'</div><div>Sim <b style="color:#fff">'+pct(p.prob)+'</b>'+(p.odds!=null?' &middot; '+odds(p.odds)+(p.book?' <span class="ngs-mut">'+esc(p.book)+'</span>':''):'')+'</div><div>'+ed+'</div></div>';
 }
-function resTag(r){if(!r)return '';var c=r.result==='WIN'?'#065f46':(r.result==='LOSS'?'#7f1d1d':'#334155');return '<span class="ngs-tag" style="background:'+c+';color:#fff">'+r.result+'</span>';}
+function resTag(r){if(!r)return '';var c=r.result==='WIN'?'#065f46':(r.result==='LOSS'?'#7f1d1d':'#ffffff');return '<span class="ngs-tag" style="background:'+c+';color:#fff">'+r.result+'</span>';}
 function dist(rows,max){return rows.map(function(r){var w=max?Math.round((r.pct||0)/max*100):0;return '<div class="ngs-dist"><span>'+esc(r.label)+(r.has_line?' &#9668;':'')+'</span><i style="width:'+w+'%;background:'+(r.side==='away'?'#7c3aed':'#0e7490')+'"></i><span>'+pct(r.pct)+'</span></div>';}).join('');}
 function wkLbl(g){var t='';try{t=new Date(g.start).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' ET';}catch(e){}return t;}
 function gameCard(g,i){
@@ -21859,12 +21880,12 @@ function gameCard(g,i){
   var pk=s.picks||{},r=g.result||{};
   var tags='';
   if(g.savedSim)tags+='<span class="ngs-tag" style="background:#1e3a8a;color:#bfdbfe">SAVED PREGAME SIM</span>';
-  if(g.retro)tags+='<span class="ngs-tag" style="background:#334155;color:#cbd5e1">AFTER-THE-FACT &middot; NOT TRACKED</span>';
-  if(s.neutral)tags+='<span class="ngs-tag" style="background:#334155;color:#cbd5e1">NEUTRAL SITE</span>';
-  if(s.lineSource==='closing'||(g.book&&g.book.source==='closing'))tags+='<span class="ngs-tag" style="background:#334155;color:#cbd5e1">CLOSING LINES (NFL-VERSE)</span>';
+  if(g.retro)tags+='<span class="ngs-tag" style="background:#334155;color:#ffffff">AFTER-THE-FACT &middot; NOT TRACKED</span>';
+  if(s.neutral)tags+='<span class="ngs-tag" style="background:#334155;color:#ffffff">NEUTRAL SITE</span>';
+  if(s.lineSource==='closing'||(g.book&&g.book.source==='closing'))tags+='<span class="ngs-tag" style="background:#334155;color:#ffffff">CLOSING LINES (NFL-VERSE)</span>';
   var h='<div class="ngs-g">'+head;
   h+='<div class="ngs-bar"><span style="width:'+s.awayWinPct+'%;background:#7c3aed"></span><span style="width:'+(s.tiePct||0)+'%;background:#475569"></span><span style="width:'+s.homeWinPct+'%;background:#0e7490"></span></div>';
-  h+='<div class="ngs-row" style="justify-content:space-between;font-size:.74rem;color:#cbd5e1"><span>'+esc(A)+' <b style="color:#fff">'+pct(s.awayWinPct)+'</b></span><span class="ngs-mut">Avg score '+esc(A)+' '+s.avgAway+' - '+s.avgHome+' '+esc(H)+' &middot; total '+s.avgTotal+'</span><span><b style="color:#fff">'+pct(s.homeWinPct)+'</b> '+esc(H)+'</span></div>';
+  h+='<div class="ngs-row" style="justify-content:space-between;font-size:.74rem;color:#ffffff"><span>'+esc(A)+' <b style="color:#fff">'+pct(s.awayWinPct)+'</b></span><span class="ngs-mut">Avg score '+esc(A)+' '+s.avgAway+' - '+s.avgHome+' '+esc(H)+' &middot; total '+s.avgTotal+'</span><span><b style="color:#fff">'+pct(s.homeWinPct)+'</b> '+esc(H)+'</span></div>';
   h+='<div class="ngs-note" style="margin:6px 0 0">Overtime '+pct(s.otPct)+' &middot; Tie '+pct(s.tiePct)+' &middot; One-score game (8 or less) '+pct(s.oneScorePct)+tags+'</div>';
   h+='<div class="ngs-pk">';
   var w=pk.winner;h+=pickBox('Moneyline',w,w?w.pick+' ML':'');
@@ -21884,7 +21905,7 @@ function report(g){
   var pk=s.picks||{};
   if(pk.ats&&g.book&&g.book.home_spread!=null)h+='<div class="ngs-note">Spread: '+esc(H)+' '+line(g.book.home_spread)+' covers '+pct(pk.ats.home_cover_pct)+' &middot; '+esc(A)+' '+line(-g.book.home_spread)+' covers '+pct(pk.ats.away_cover_pct)+(pk.ats.push_pct?' &middot; Push '+pct(pk.ats.push_pct):'')+'</div>';
   if(pk.ou)h+='<div class="ngs-note">Total '+pk.ou.line+': Over '+pct(pk.ou.over_pct)+' &middot; Under '+pct(pk.ou.under_pct)+(pk.ou.push_pct?' &middot; Push '+pct(pk.ou.push_pct):'')+'</div>';
-  if(s.factors)h+='<div class="ngs-h">What drives the sim (expected points)</div><table class="ngs-tbl"><tr><th>Factor</th><th>'+esc(A)+'</th><th>'+esc(H)+'</th><th>Detail</th></tr>'+s.factors.map(function(f,j){return '<tr><td>'+esc(f.name)+'</td><td>'+(j?sgn(f.away):f.away)+'</td><td>'+(j?sgn(f.home):f.home)+'</td><td style="color:#94a3b8">'+esc(f.note)+'</td></tr>';}).join('')+'<tr><td><b>Expected points</b></td><td><b>'+s.expAway+'</b></td><td><b>'+s.expHome+'</b></td><td style="color:#94a3b8">Before overtime is simulated</td></tr></table>';
+  if(s.factors)h+='<div class="ngs-h">What drives the sim (expected points)</div><table class="ngs-tbl"><tr><th>Factor</th><th>'+esc(A)+'</th><th>'+esc(H)+'</th><th>Detail</th></tr>'+s.factors.map(function(f,j){return '<tr><td>'+esc(f.name)+'</td><td>'+(j?sgn(f.away):f.away)+'</td><td>'+(j?sgn(f.home):f.home)+'</td><td style="color:#ffffff">'+esc(f.note)+'</td></tr>';}).join('')+'<tr><td><b>Expected points</b></td><td><b>'+s.expAway+'</b></td><td><b>'+s.expHome+'</b></td><td style="color:#ffffff">Before overtime is simulated</td></tr></table>';
   if(g.savedSim)h+='<div class="ngs-note">This game has started, so the card shows the saved pregame sim'+(g.savedAt?' from '+esc(g.savedAt.replace('T',' ').replace('Z',' UTC')):'')+'.</div>';
   return h;
 }
@@ -21930,12 +21951,12 @@ window._nflGsimRecRender=function(){
     if(x.result==='WIN')a.w++;else if(x.result==='LOSS')a.l++;else a.p++;
     if(x.profit!=null){a.pr++;a.profit+=x.profit*k;}
     var key=m+'|'+(x.bucket||'');bk[key]=bk[key]||{m:m,b:x.bucket||'-',w:0,l:0};if(x.result==='WIN')bk[key].w++;else if(x.result==='LOSS')bk[key].l++;});});});
-  var h='<div class="ngs-tiles">'+winSort(Object.keys(M),function(m){return agg[m];}).map(function(m){var a=agg[m],n=a.w+a.l;return '<div class="ngs-tile"><div class="t">'+M[m]+'</div><div class="n">'+a.w+'-'+a.l+(a.p?'-'+a.p:'')+'</div><div style="font-size:.74rem;color:#cbd5e1">Hit rate '+(n?(a.w/n*100).toFixed(1)+'%':'-')+'</div><div style="font-size:.74rem;color:#cbd5e1">Profit <b class="'+(a.profit>=0?'ngs-pos':'ngs-neg')+'">'+(a.profit>=0?'+':'-')+'$'+Math.abs(a.profit).toFixed(2)+'</b> <span class="ngs-mut">('+a.pr+' priced)</span></div></div>';}).join('')+'</div>';
+  var h='<div class="ngs-tiles">'+winSort(Object.keys(M),function(m){return agg[m];}).map(function(m){var a=agg[m],n=a.w+a.l;return '<div class="ngs-tile"><div class="t">'+M[m]+'</div><div class="n">'+a.w+'-'+a.l+(a.p?'-'+a.p:'')+'</div><div style="font-size:.74rem;color:#ffffff">Hit rate '+(n?(a.w/n*100).toFixed(1)+'%':'-')+'</div><div style="font-size:.74rem;color:#ffffff">Profit <b class="'+(a.profit>=0?'ngs-pos':'ngs-neg')+'">'+(a.profit>=0?'+':'-')+'$'+Math.abs(a.profit).toFixed(2)+'</b> <span class="ngs-mut">('+a.pr+' priced)</span></div></div>';}).join('')+'</div>';
   var bl=winSort(Object.keys(bk).sort().map(function(x){return bk[x];}),function(r){return r;});
   if(bl.length)h+='<div class="ngs-h">By sim confidence</div><table class="ngs-tbl"><tr><th>Market</th><th>Sim %</th><th>W-L</th><th>Hit %</th></tr>'+bl.map(function(r){var n=r.w+r.l;return '<tr><td>'+M[r.m]+'</td><td>'+esc(r.b)+'</td><td>'+r.w+'-'+r.l+'</td><td>'+(n?(r.w/n*100).toFixed(1)+'%':'-')+'</td></tr>';}).join('')+'</table>';
   if(!days.length)h+='<p class="ngs-note">No saved sims in this period yet. Sims are saved automatically after each picks run.</p>';
   days.forEach(function(d){
-    h+='<div class="ngs-h">'+esc(d.date)+(d.locked?'':' <span class="ngs-tag" style="background:#334155;color:#cbd5e1">OPEN</span>')+'</div><table class="ngs-tbl"><tr><th>Game</th><th>Final</th><th>Moneyline</th><th>Spread</th><th>Total</th></tr>';
+    h+='<div class="ngs-h">'+esc(d.date)+(d.locked?'':' <span class="ngs-tag" style="background:#334155;color:#ffffff">OPEN</span>')+'</div><table class="ngs-tbl"><tr><th>Game</th><th>Final</th><th>Moneyline</th><th>Spread</th><th>Total</th></tr>';
     function cell(x,lbl){if(!x)return '<td class="ngs-mut">-</td>';var p=x.profit==null?'<span class="ngs-mut"> W/L only</span>':' <span class="'+(x.profit>=0?'ngs-pos':'ngs-neg')+'">'+(x.profit>=0?'+':'-')+'$'+Math.abs(x.profit*k).toFixed(2)+'</span>';return '<td>'+esc(lbl)+' '+pct(x.prob)+(x.odds!=null?' ('+odds(x.odds)+')':'')+' '+resTag(x)+p+'</td>';}
     (d.games||[]).forEach(function(g){h+='<tr><td>'+esc(g.away)+' @ '+esc(g.home)+'</td><td>'+g.away_score+'-'+g.home_score+'</td>'+cell(g.winner,g.winner?g.winner.pick:'')+cell(g.ats,g.ats?g.ats.pick+' '+line(g.ats.line):'')+cell(g.ou,g.ou?g.ou.pick+' '+g.ou.line:'')+'</tr>';});
     (d.pending||[]).forEach(function(g){var p=g.picks||{};h+='<tr><td>'+esc(g.away)+' @ '+esc(g.home)+'</td><td class="ngs-mut">Pending</td><td>'+(p.winner?esc(p.winner.pick)+' '+pct(p.winner.prob):'-')+'</td><td>'+(p.ats?esc(p.ats.pick)+' '+line(p.ats.line)+' '+pct(p.ats.prob):'-')+'</td><td>'+(p.ou?esc(p.ou.pick)+' '+p.ou.line+' '+pct(p.ou.prob):'-')+'</td></tr>';});
@@ -23726,58 +23747,58 @@ _T3_UI = r"""
 <style>
 #t3Ov{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #t3Ov.open{display:block}
-#t3Panel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#t3Panel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .t3-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
 .t3-title{font-weight:800;font-size:1.1rem;color:#fff}
-.t3-close{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.t3-close{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .t3-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.t3-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.t3-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .t3-tab.on{background:#10b981;color:#04130d;border-color:#10b981}
 .t3-mode.on{background:#6366f1;color:#fff;border-color:#6366f1}
 .t3-tk{border-top:1px dashed #23314d;margin-top:8px;padding-top:6px}
 .t3-catbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#475569;text-underline-offset:3px}.t3-catbtn:hover{color:#6ee7b7}
-.t3-tk-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.76rem;color:#cbd5e1;font-weight:700}
+.t3-tk-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:.76rem;color:#ffffff;font-weight:700}
 .t3-tk-h b{color:#a5b4fc}
 .t3-body{padding:14px 18px 22px}
-.t3-note{font-size:.76rem;color:#94a3b8;margin:0 0 12px;line-height:1.45}
+.t3-note{font-size:.76rem;color:#ffffff;margin:0 0 12px;line-height:1.45}
 .t3-group{font-size:1rem;font-weight:800;color:#fbbf24;margin:16px 0 8px;letter-spacing:.02em}
 .t3-size{border:1px solid #1f2a44;border-radius:12px;margin:0 0 14px;background:#0f172a}
 .t3-size-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1f2a44;flex-wrap:wrap}
 .t3-size-h b{color:#34d399;font-size:.95rem}
-.t3-size-h span{font-size:.72rem;color:#94a3b8}
+.t3-size-h span{font-size:.72rem;color:#ffffff}
 .t3-lock{font-size:.68rem;color:#fbbf24;border:1px solid #92400e;border-radius:999px;padding:2px 8px}
 .t3-par{padding:10px 14px;border-bottom:1px solid #162036}
 .t3-par:last-child{border-bottom:none}
 .t3-cat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .t3-cat-n{font-weight:800;color:#fff;font-size:.9rem}
-.t3-cat-n small{color:#94a3b8;font-weight:600;font-size:.72rem;margin-left:6px}
+.t3-cat-n small{color:#ffffff;font-weight:600;font-size:.72rem;margin-left:6px}
 .t3-roi{font-weight:800;font-size:.9rem}
 .t3-pos{color:#34d399}.t3-neg{color:#f87171}
-.t3-hist{font-size:.72rem;color:#94a3b8;margin:3px 0 7px}
+.t3-hist{font-size:.72rem;color:#ffffff;margin:3px 0 7px}
 .t3-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .t3-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}
 .t3-legs td.r{text-align:right;white-space:nowrap}
-.t3-legs .nm{font-weight:700;color:#e2e8f0}
-.t3-legs .sub{color:#94a3b8;font-size:.7rem}
+.t3-legs .nm{font-weight:700;color:#ffffff}
+.t3-legs .sub{color:#ffffff;font-size:.7rem}
 .t3-started{color:#fbbf24;font-size:.66rem;font-weight:700;margin-left:4px}
-.t3-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
+.t3-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#ffffff;margin-top:6px;flex-wrap:wrap}
 .t3-bank-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px;margin:10px 0 12px}
 .t3-bank-field{display:flex;flex-direction:column;gap:5px}
-.t3-bank-field label{font-size:11px;font-weight:800;color:#94a3b8;letter-spacing:.04em}
+.t3-bank-field label{font-size:11px;font-weight:800;color:#ffffff;letter-spacing:.04em}
 .t3-bank-field input{width:130px;background:#111827;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:14px;font-weight:800}
 .t3-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:0 0 14px}
 .t3-kpi{background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:11px 13px}
-.t3-kpi-l{font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.t3-kpi-l{font-size:10px;font-weight:800;color:#ffffff;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
 .t3-kpi-v{font-size:18px;font-weight:900;color:#f8fafc;line-height:1.2}
-.t3-kpi-s{font-size:11px;color:#94a3b8;margin-top:3px;font-weight:700}
-.t3-empty{font-size:.78rem;color:#64748b;padding:10px 14px}
+.t3-kpi-s{font-size:11px;color:#ffffff;margin-top:3px;font-weight:700}
+.t3-empty{font-size:.78rem;color:#ffffff;padding:10px 14px}
 .t3-tbl{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:10px}
 .t3-tbl th,.t3-tbl td{padding:7px 8px;border-bottom:1px solid #1f2a44;text-align:left}
 .t3-tbl th{color:#818cf8;font-size:.66rem;text-transform:uppercase;letter-spacing:.08em}
 .t3-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
 .t3-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px}
 .t3-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.t3-WIN{background:#064e3b;color:#6ee7b7}.t3-LOSS{background:#7f1d1d;color:#fecaca}.t3-PUSH,.t3-PENDING{background:#334155;color:#e2e8f0}
+.t3-WIN{background:#064e3b;color:#6ee7b7}.t3-LOSS{background:#7f1d1d;color:#fecaca}.t3-PUSH,.t3-PENDING{background:#334155;color:#ffffff}
 @media (max-width:600px){#t3Ov{padding:8px 4px}.t3-body{padding:10px}.t3-legs .bk{display:none}}
 </style>
 <div id="t3Ov" role="dialog" aria-modal="true" aria-labelledby="t3Title" onclick="if(event.target===this)closeT3Roi()">
@@ -23821,7 +23842,7 @@ function monthButtons(id,months,selected,select,dowSel,dowSelect,slates,slateSel
   var node=document.getElementById(id);if(!node)return;
   node.innerHTML='';
   var css='background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer';
-  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#cbd5e1;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
+  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#ffffff;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
   var m=document.createElement('select');m.setAttribute('aria-label','Month');m.style.cssText=css;
   [''].concat(months||[]).forEach(function(value){var o=document.createElement('option');o.value=value;o.textContent=monthName(value);if(value===selected)o.selected=true;m.appendChild(o);});
   m.onchange=function(){select(m.value);};
@@ -23870,20 +23891,20 @@ window.MPA_BANK=(function(){
   (function css(){
     if(document.getElementById('mpabCss'))return;
     var s=document.createElement('style');s.id='mpabCss';
-    s.textContent='.mpab{background:linear-gradient(160deg,#0f1b33,#0b1220);border:1px solid #2b3a58;border-radius:12px;padding:12px 14px;margin:0 0 12px;color:#e2e8f0;font-family:system-ui,sans-serif}'+
+    s.textContent='.mpab{background:linear-gradient(160deg,#0f1b33,#0b1220);border:1px solid #2b3a58;border-radius:12px;padding:12px 14px;margin:0 0 12px;color:#ffffff;font-family:system-ui,sans-serif}'+
       '.mpab-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}'+
-      '.mpab-f{display:flex;flex-direction:column;gap:4px}.mpab-f label{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#94a3b8}'+
-      '.mpab-in{display:flex;align-items:center;background:#0b1220;border:1px solid #475569;border-radius:8px;padding:0 8px}.mpab-in span{color:#94a3b8;font-weight:800}'+
+      '.mpab-f{display:flex;flex-direction:column;gap:4px}.mpab-f label{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#ffffff}'+
+      '.mpab-in{display:flex;align-items:center;background:#0b1220;border:1px solid #475569;border-radius:8px;padding:0 8px}.mpab-in span{color:#ffffff;font-weight:800}'+
       '.mpab-in input{width:120px;background:transparent;border:0;color:#fff;font-size:16px;font-weight:800;padding:8px 6px;outline:none}.mpab-in input:disabled{color:#6ee7b7;cursor:not-allowed}'+
-      '.mpab-btn{background:#172238;border:1px solid #475569;color:#e2e8f0;border-radius:8px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer}'+
-      '.mpab-btn.lock{background:#10b981;border-color:#10b981;color:#041b13}.mpab-btn.locked{background:#064e3b;border-color:#10b981;color:#6ee7b7}.mpab-btn.wf{background:#f59e0b;border-color:#f59e0b;color:#1a1204}.mpab-btn.ss{background:#172238;border-color:#475569;color:#cbd5e1}.mpab-btn.ss.on{background:#10b981;border-color:#10b981;color:#041b13}'+
+      '.mpab-btn{background:#172238;border:1px solid #475569;color:#ffffff;border-radius:8px;padding:9px 13px;font-weight:800;font-size:13px;cursor:pointer}'+
+      '.mpab-btn.lock{background:#10b981;border-color:#10b981;color:#041b13}.mpab-btn.locked{background:#064e3b;border-color:#10b981;color:#6ee7b7}.mpab-btn.wf{background:#f59e0b;border-color:#f59e0b;color:#1a1204}.mpab-btn.ss{background:#172238;border-color:#475569;color:#ffffff}.mpab-btn.ss.on{background:#10b981;border-color:#10b981;color:#041b13}'+
       '.mpab-sep{width:1px;align-self:stretch;background:#2b3a58;margin:0 4px}'+
-      '.mpab-st{font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.5}.mpab-st b{color:#e2e8f0}.mpab-ok{color:#6ee7b7!important}.mpab-warn{color:#fbbf24!important}'+
-      '.mpab-sz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mpab-chip{background:#0b1220;border:1px solid #2b3a58;border-radius:999px;padding:3px 10px;font-size:12px;color:#cbd5e1}.mpab-chip b{color:#fff}'+
+      '.mpab-st{font-size:12px;color:#ffffff;margin-top:8px;line-height:1.5}.mpab-st b{color:#ffffff}.mpab-ok{color:#6ee7b7!important}.mpab-warn{color:#fbbf24!important}'+
+      '.mpab-sz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mpab-chip{background:#0b1220;border:1px solid #2b3a58;border-radius:999px;padding:3px 10px;font-size:12px;color:#ffffff}.mpab-chip b{color:#fff}'+
       '.mpab-banner{margin-top:10px;background:#451a03;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;font-size:12px;color:#fde68a;font-weight:700}'+
       '.mpab-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 12px}'+
-      '.mpab-kpi{background:#0f172a;border:1px solid #243047;border-radius:10px;padding:9px 11px}.mpab-kpi span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#94a3b8}'+
-      '.mpab-kpi b{display:block;font-size:17px;font-weight:900;color:#f8fafc;margin-top:3px}.mpab-kpi small{display:block;font-size:11px;color:#94a3b8;margin-top:2px}'+
+      '.mpab-kpi{background:#0f172a;border:1px solid #243047;border-radius:10px;padding:9px 11px}.mpab-kpi span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#ffffff}'+
+      '.mpab-kpi b{display:block;font-size:17px;font-weight:900;color:#f8fafc;margin-top:3px}.mpab-kpi small{display:block;font-size:11px;color:#ffffff;margin-top:2px}'+
       '.mpab-kpi b.p{color:#34d399}.mpab-kpi b.n{color:#f87171}.mpab-lbl{font-size:12px;font-weight:800;color:#c7d2fe;margin:4px 0 6px}'+
       '@media(max-width:600px){.mpab-in input{width:96px}.mpab-sep{display:none}}';
     (document.head||document.documentElement).appendChild(s);
@@ -24577,32 +24598,32 @@ _EA_UI = r"""
 <style>
 #eaOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #eaOv.open{display:block}
-#eaPanel{max-width:960px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;overflow:hidden}
+#eaPanel{max-width:960px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;overflow:hidden}
 .ea-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;z-index:2}
 .ea-title{font-weight:800;font-size:1.08rem;color:#fff}
-.ea-close{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.ea-close{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .ea-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap;align-items:center}
-.ea-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.ea-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .ea-tab.on{background:#10b981;color:#04130d;border-color:#10b981}
 .ea-resbtn{margin-left:auto;background:#1e3a5f;color:#93c5fd;border:1px solid #3b82f6;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:.8rem}
 .ea-body{padding:14px 18px 22px}
-.ea-note{color:#94a3b8;font-size:.82rem;margin:0 0 12px;line-height:1.45}
+.ea-note{color:#ffffff;font-size:.82rem;margin:0 0 12px;line-height:1.45}
 .ea-card{background:#111827;border:1px solid #1f2a44;border-radius:10px;padding:11px 13px;margin-bottom:10px}
 .ea-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
-.ea-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;color:#e2e8f0;display:flex;justify-content:space-between;gap:8px}
+.ea-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;color:#ffffff;display:flex;justify-content:space-between;gap:8px}
 .ea-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .ea-tag{font-size:.75rem;color:#fbbf24;font-weight:700}
 .ea-kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
 .ea-kpi{background:#111827;border:1px solid #1f2a44;border-radius:9px;padding:9px 11px}
-.ea-kpi span{display:block;color:#94a3b8;font-size:.7rem;text-transform:uppercase;font-weight:700}
+.ea-kpi span{display:block;color:#ffffff;font-size:.7rem;text-transform:uppercase;font-weight:700}
 .ea-kpi b{font-size:1.05rem;color:#fff}
 .ea-legs{width:100%;border-collapse:collapse;font-size:.83rem}
 .ea-legs td{padding:5px 4px;border-top:1px solid #1e293b}
 .ea-legs .r{text-align:right;white-space:nowrap}
-.ea-sub{color:#94a3b8;font-size:.72rem}
+.ea-sub{color:#ffffff;font-size:.72rem}
 .ea-pos{color:#4ade80}.ea-neg{color:#f87171}
 .ea-res{display:inline-block;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:800}
-.ea-WIN{background:rgba(34,197,94,.18);color:#4ade80}.ea-LOSS{background:rgba(248,113,113,.18);color:#f87171}.ea-PENDING{background:rgba(148,163,184,.18);color:#cbd5e1}.ea-PUSH{background:rgba(251,191,36,.18);color:#fbbf24}
+.ea-WIN{background:rgba(34,197,94,.18);color:#4ade80}.ea-LOSS{background:rgba(248,113,113,.18);color:#f87171}.ea-PENDING{background:rgba(148,163,184,.18);color:#ffffff}.ea-PUSH{background:rgba(251,191,36,.18);color:#fbbf24}
 </style>
 <div id="eaOv" onclick="if(event.target===this)closeEA()">
   <div id="eaPanel">
@@ -24638,11 +24659,11 @@ function paint(){
     var st=(window.MPA_BANK&&window.MPA_BANK.stakeFor)?window.MPA_BANK.stakeFor('ea_'+EA.kind,nLeg,d.stake||10):(d.stake||10);
     var strip=(window.MPA_BANK&&window.MPA_BANK.todayStrip)?window.MPA_BANK.todayStrip({id:'ea_'+EA.kind,date:d.date,tickets:tks.length,risk:tks.length*st,flatDef:d.stake||10}):'';
     var h=strip+'<p class="ea-note">'+esc(d.desc||'')+'</p>';
-    if(!tks.length){body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center">No qualifying plays found for today&#39;s slate.</div>';return;}
+    if(!tks.length){body.innerHTML=h+'<div class="ea-card" style="color:#ffffff;text-align:center">No qualifying plays found for today&#39;s slate.</div>';return;}
     tks.forEach(function(t,i){
       var pay=st*((Number(t.dec)||1)-1);
       h+='<div class="ea-card"><div class="ea-hdr"><b>#'+(i+1)+' '+esc(t.board||t.section||'Play')+(t.locked?' <span style="color:#fbbf24;font-size:.72rem">LOCKED</span>':'')+'</b>'
-        +'<span style="font-size:.8rem;color:#cbd5e1">Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+' &middot; Pays '+money(pay)+'</span></div>'
+        +'<span style="font-size:.8rem;color:#ffffff">Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+' &middot; Pays '+money(pay)+'</span></div>'
         +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
         +legsTbl(t.legs,false)+'</div>';
     });
@@ -24676,7 +24697,7 @@ function paint(){
           dpe++;totPe++;totBet+=st;pendBet+=st;
         }
         cards+='<div class="ea-card"><div class="ea-hdr"><b>'+esc(t.board||t.section||'Play')+'</b>'
-          +'<span style="display:flex;align-items:center;gap:8px;font-size:.8rem;color:#cbd5e1">'
+          +'<span style="display:flex;align-items:center;gap:8px;font-size:.8rem;color:#ffffff">'
           +(t.parlay_odds!=null?'<span>Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+'</span>':'<span>Bet '+money(st)+'</span>')
           +'<span class="ea-res ea-'+esc(res)+'">'+esc(res)+(tNet!=null?' ('+money(tNet)+')':'')+'</span></span></div>'
           +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
@@ -24688,14 +24709,14 @@ function paint(){
     var baseSt=B.stakeFor?B.stakeFor('ea_'+EA.kind,sampleLegs,d.stake||10):(d.stake||10);
     var h=(B.recordStrip?B.recordStrip({id:'ea_'+EA.kind,stake:baseSt,w:totW,l:totL,pe:totPe,bet:totBet,decBet:decBet,pendBet:pendBet,ret:totRet,net:totNet,roi:roi}):'');
     if(!days.length){
-      body.innerHTML=h+'<div class="ea-card" style="color:#94a3b8;text-align:center;margin-top:12px">No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.</div>';
+      body.innerHTML=h+'<div class="ea-card" style="color:#ffffff;text-align:center;margin-top:12px">No saved pregame plays yet. Open Today&#39;s Plays on a game day to start tracking.</div>';
       return;
     }
     body.innerHTML=h+'<div style="margin-top:12px">'+dayBlocks.join('')+'</div>';
   }
 }
 function load(){
-  var body=document.getElementById('eaBody');if(body)body.innerHTML='<div style="padding:24px;text-align:center;color:#94a3b8">Loading...</div>';
+  var body=document.getElementById('eaBody');if(body)body.innerHTML='<div style="padding:24px;text-align:center;color:#ffffff">Loading...</div>';
   if(window.MPA_BANK&&window.MPA_BANK.register)window.MPA_BANK.register('ea_'+EA.kind,paint);
   var url='/api/edge-angles/'+encodeURIComponent(EA.kind)+(EA.tab==='record'?'/record':'');
   fetch(url,{credentials:'include',cache:'no-store'}).then(function(r){return r.json();}).then(function(d){EA.data=d;paint();})
@@ -25221,20 +25242,20 @@ _BP_UI = r"""
 <style>
 #bpOv{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #bpOv.open{display:block}
-#bpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#bpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .bp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
 .bp-title{font-weight:800;font-size:1.1rem;color:#fff}
-.bp-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.bp-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .bp-body{padding:14px 18px 22px}
-.bp-note{font-size:.76rem;color:#94a3b8;margin:0 0 10px;line-height:1.45}
+.bp-note{font-size:.76rem;color:#ffffff;margin:0 0 10px;line-height:1.45}
 .bp-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#0f172a;border:1px solid #1f2a44;border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.bp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#94a3b8;font-weight:700}
+.bp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#ffffff;font-weight:700}
 .bp-ctl input[type=number]{width:120px;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.9rem;font-weight:700}
-.bp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#e2e8f0}
+.bp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#ffffff}
 .bp-ctl input[type=date]{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:5px 8px;font-size:.86rem;font-weight:700;color-scheme:dark}
 .bp-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin:0 0 14px}
 .bp-kpi{background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:11px 13px}
-.bp-kpi span{display:block;font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:.07em;font-weight:800;margin-bottom:5px}
+.bp-kpi span{display:block;font-size:10px;color:#ffffff;text-transform:uppercase;letter-spacing:.07em;font-weight:800;margin-bottom:5px}
 .bp-kpi b{font-size:18px;font-weight:900;color:#f8fafc;line-height:1.2}
 .bp-warn{border-radius:10px;padding:9px 12px;font-size:.8rem;font-weight:700;margin-bottom:10px}
 .bp-warn.red{background:#450a0a;border:1px solid #b91c1c;color:#fecaca}
@@ -25242,36 +25263,36 @@ _BP_UI = r"""
 .bp-size{border:1px solid #1f2a44;border-radius:12px;margin:0 0 14px;background:#0f172a}
 .bp-size-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1f2a44;flex-wrap:wrap}
 .bp-size-h b{color:#34d399;font-size:.95rem}
-.bp-size-h span{font-size:.72rem;color:#94a3b8}
+.bp-size-h span{font-size:.72rem;color:#ffffff}
 .bp-tk{padding:10px 14px;border-bottom:1px solid #162036}
 .bp-tk:last-child{border-bottom:none}
 .bp-tk.off{opacity:.55}
 .bp-cat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .bp-cat-n{font-weight:800;color:#fff;font-size:.9rem}
-.bp-cat-n small{color:#94a3b8;font-weight:600;font-size:.72rem;margin-left:6px}
+.bp-cat-n small{color:#ffffff;font-weight:600;font-size:.72rem;margin-left:6px}
 .bp-stake{font-weight:800;font-size:.92rem;color:#34d399;white-space:nowrap}
-.bp-hist{font-size:.72rem;color:#94a3b8;margin:3px 0 7px}
+.bp-hist{font-size:.72rem;color:#ffffff;margin:3px 0 7px}
 .bp-tag{display:inline-block;font-size:.68rem;font-weight:800;border-radius:999px;padding:2px 8px;margin-top:4px}
-.bp-tag.skip{background:#334155;color:#e2e8f0}.bp-tag.cap{background:#7c2d12;color:#fed7aa}.bp-tag.st{background:#713f12;color:#fde68a}
+.bp-tag.skip{background:#334155;color:#ffffff}.bp-tag.cap{background:#7c2d12;color:#fed7aa}.bp-tag.st{background:#713f12;color:#fde68a}
 .bp-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .bp-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}
 .bp-legs td.r{text-align:right;white-space:nowrap}
-.bp-legs .nm{font-weight:700;color:#e2e8f0}
-.bp-legs .sub{color:#94a3b8;font-size:.7rem}
-.bp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
-.bp-empty{font-size:.78rem;color:#64748b;padding:10px 14px}
+.bp-legs .nm{font-weight:700;color:#ffffff}
+.bp-legs .sub{color:#ffffff;font-size:.7rem}
+.bp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#ffffff;margin-top:6px;flex-wrap:wrap}
+.bp-empty{font-size:.78rem;color:#ffffff;padding:10px 14px}
 .bp-rules{background:#0f172a;border:1px solid #1f2a44;border-radius:12px;margin-top:6px}
 .bp-rules summary{cursor:pointer;padding:10px 14px;font-weight:800;color:#fbbf24;font-size:.86rem}
-.bp-rules ul,.bp-rules ol{margin:0;padding:0 18px 12px 34px;font-size:.78rem;color:#cbd5e1;line-height:1.5}
+.bp-rules ul,.bp-rules ol{margin:0;padding:0 18px 12px 34px;font-size:.78rem;color:#ffffff;line-height:1.5}
 .bp-tbl{width:calc(100% - 28px);margin:0 14px 12px;border-collapse:collapse;font-size:.76rem}
 .bp-tbl th,.bp-tbl td{padding:5px 7px;border-bottom:1px solid #1f2a44;text-align:left}
 .bp-tbl th{color:#818cf8;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em}
 .bp-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.bp-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.bp-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .bp-tab.on{background:#f59e0b;color:#1a1204;border-color:#f59e0b}
 .bp-tag.sv{background:#064e3b;color:#6ee7b7}.bp-tag.lk{background:#1e3a8a;color:#bfdbfe}
 .bp-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.bp-WIN{background:#064e3b;color:#6ee7b7}.bp-LOSS{background:#7f1d1d;color:#fecaca}.bp-PUSH,.bp-PENDING{background:#334155;color:#e2e8f0}
+.bp-WIN{background:#064e3b;color:#6ee7b7}.bp-LOSS{background:#7f1d1d;color:#fecaca}.bp-PUSH,.bp-PENDING{background:#334155;color:#ffffff}
 .bp-pos{color:#34d399}.bp-neg{color:#f87171}
 .bp-catbtn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#475569;text-underline-offset:3px}.bp-catbtn:hover{color:#fcd34d}
 .bp-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
@@ -25280,9 +25301,9 @@ _BP_UI = r"""
 .bp-cat-det{margin:12px 0;background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:2px 10px 6px}
 .bp-cat-sum{cursor:pointer;color:#fbbf24;font-size:.88rem;font-weight:900;padding:10px 4px;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .bp-cat-sum::-webkit-details-marker{display:none}
-.bp-cat-sum::before{content:"\25B6\00A0";font-size:.72rem;color:#94a3b8;margin-right:4px}
+.bp-cat-sum::before{content:"\25B6\00A0";font-size:.72rem;color:#ffffff;margin-right:4px}
 .bp-cat-det[open] .bp-cat-sum::before{content:"\25BC\00A0"}
-.bp-cat-sum span{color:#94a3b8;font-size:.76rem;font-weight:700}
+.bp-cat-sum span{color:#ffffff;font-size:.76rem;font-weight:700}
 .bp-cat-sum span:first-child{color:#fbbf24;font-size:.88rem;font-weight:900}
 .bp-rt{width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:10px}
 .bp-rt th,.bp-rt td{padding:6px 7px;border-bottom:1px solid #1f2a44;text-align:left}
@@ -27046,28 +27067,28 @@ async def roi_category_history(key: str = "", size: int = 1, method: str = "top"
 
 _RC_UI = r"""
 <style>
-#rcOv{position:fixed;inset:0;z-index:10090;background:rgba(0,0,0,.82);display:none;overflow-y:auto;padding:20px 10px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif}
+#rcOv{position:fixed;inset:0;z-index:10090;background:rgba(0,0,0,.82);display:none;overflow-y:auto;padding:20px 10px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif}
 #rcOv.open{display:block}
 #rcPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .rc-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
-.rc-title{font-weight:800;font-size:1.05rem;color:#fff}.rc-title small{display:block;color:#94a3b8;font-weight:600;font-size:.74rem;margin-top:3px}
-#rcOv button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.rc-title{font-weight:800;font-size:1.05rem;color:#fff}.rc-title small{display:block;color:#ffffff;font-weight:600;font-size:.74rem;margin-top:3px}
+#rcOv button{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 #rcOv button.on{background:#10b981;border-color:#10b981;color:#04130d}
-.rc-body{padding:14px 18px 22px}.rc-note{font-size:.76rem;color:#94a3b8;margin:0 0 10px;line-height:1.45}
+.rc-body{padding:14px 18px 22px}.rc-note{font-size:.76rem;color:#ffffff;margin:0 0 10px;line-height:1.45}
 .rc-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .rc-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:7px 11px;min-width:96px}
-.rc-kpi span{display:block;font-size:.62rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.rc-kpi b{font-size:1rem;color:#fff}
+.rc-kpi span{display:block;font-size:.62rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.rc-kpi b{font-size:1rem;color:#fff}
 .rc-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .rc-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
 .rc-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .rc-tk{padding:8px 12px;border-top:1px solid #162036}
-.rc-tk-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.78rem;font-weight:700;color:#cbd5e1;margin-bottom:4px}
+.rc-tk-h{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.78rem;font-weight:700;color:#ffffff;margin-bottom:4px}
 .rc-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .rc-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}.rc-legs td.r{text-align:right;white-space:nowrap}
-.rc-legs .nm{font-weight:700;color:#e2e8f0}.rc-legs .sub{color:#94a3b8;font-size:.7rem}
+.rc-legs .nm{font-weight:700;color:#ffffff}.rc-legs .sub{color:#ffffff;font-size:.7rem}
 .rc-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.rc-WIN{background:#064e3b;color:#6ee7b7}.rc-LOSS{background:#7f1d1d;color:#fecaca}.rc-PUSH,.rc-PENDING{background:#334155;color:#e2e8f0}
-.rc-pos{color:#34d399}.rc-neg{color:#f87171}.rc-empty{font-size:.8rem;color:#64748b;padding:10px 0}
+.rc-WIN{background:#064e3b;color:#6ee7b7}.rc-LOSS{background:#7f1d1d;color:#fecaca}.rc-PUSH,.rc-PENDING{background:#334155;color:#ffffff}
+.rc-pos{color:#34d399}.rc-neg{color:#f87171}.rc-empty{font-size:.8rem;color:#ffffff;padding:10px 0}
 @media (max-width:600px){#rcOv{padding:6px 3px}.rc-body{padding:10px}.rc-legs .bk{display:none}}
 </style>
 <div id="rcOv" role="dialog" aria-modal="true" aria-labelledby="rcTitle" onclick="if(event.target===this)closeRoiCat()">
@@ -27174,35 +27195,35 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el('rcOv').
 
 _R30_UI = r"""
 <style>
-#r30Ov{display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.84);overflow-y:auto;padding:20px 10px;color:#e2e8f0;font-family:system-ui,sans-serif}
+#r30Ov{display:none;position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.84);overflow-y:auto;padding:20px 10px;color:#ffffff;font-family:system-ui,sans-serif}
 #r30Ov.open{display:block}
 #r30Panel{max-width:1250px;margin:auto;background:#0b1220;border:1px solid #334155;border-radius:12px}
 .r30-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border-bottom:1px solid #334155;flex-wrap:wrap}
 .r30-controls{display:flex;flex-wrap:wrap;gap:8px;padding:12px 15px 0;align-items:center}
-#r30Ov button,#r30Stake{background:#172238;border:1px solid #475569;color:#e2e8f0;border-radius:7px;padding:8px 12px}
+#r30Ov button,#r30Stake{background:#172238;border:1px solid #475569;color:#ffffff;border-radius:7px;padding:8px 12px}
 #r30Ov button{cursor:pointer}#r30Ov button.on{background:#10b981;border-color:#10b981;color:#041b13;font-weight:800}
-#r30Ov button:disabled{opacity:.5;cursor:wait}#r30Body{padding:15px}.r30-note{color:#94a3b8;font-size:12px;line-height:1.6}
+#r30Ov button:disabled{opacity:.5;cursor:wait}#r30Body{padding:15px}.r30-note{color:#ffffff;font-size:12px;line-height:1.6}
 .r30-scroll{overflow-x:auto;margin:12px 0 20px}.r30-table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
 .r30-table th,.r30-table td{text-align:right;padding:9px 8px;border-bottom:1px solid #243047}
 .r30-table th{color:#a5b4fc}.r30-table th:nth-child(2),.r30-table td:nth-child(2){text-align:left;white-space:normal;min-width:215px}
-.r30-table td small{display:block;color:#94a3b8;margin-top:4px}.r30-pos{color:#34d399}.r30-neg{color:#f87171}
+.r30-table td small{display:block;color:#ffffff;margin-top:4px}.r30-pos{color:#34d399}.r30-neg{color:#f87171}
 .r30-sort{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.r30-sort.on{color:#6ee7b7}
 .r30-category{border:0!important;background:none!important;padding:0!important;text-align:left;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .r30-detail{padding:12px;border:1px solid #334155;border-radius:8px;margin-bottom:15px}
 .sp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0 16px}
 .sp-kpi{background:linear-gradient(160deg,#111c33,#0b1220);border:1px solid #2b3a58;border-radius:12px;padding:12px 14px}
 .sp-kpi.sp-best{border-color:#10b981;box-shadow:0 0 0 1px #10b98155 inset}.sp-kpi.sp-worst{border-color:#ef4444aa}
-.sp-kpi h4{margin:0 0 4px;font-size:13px;color:#c7d2fe;letter-spacing:.3px}.sp-kpi .sp-sub{color:#94a3b8;font-size:11px}
-.sp-kpi .sp-big{font-size:26px;font-weight:900;margin:6px 0 2px}.sp-kpi .sp-row{display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;margin-top:3px}
-.sp-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 6px}.sp-tools label{display:inline-flex;gap:6px;align-items:center;color:#cbd5e1;font-size:12px;font-weight:800}
+.sp-kpi h4{margin:0 0 4px;font-size:13px;color:#c7d2fe;letter-spacing:.3px}.sp-kpi .sp-sub{color:#ffffff;font-size:11px}
+.sp-kpi .sp-big{font-size:26px;font-weight:900;margin:6px 0 2px}.sp-kpi .sp-row{display:flex;justify-content:space-between;font-size:12px;color:#ffffff;margin-top:3px}
+.sp-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 6px}.sp-tools label{display:inline-flex;gap:6px;align-items:center;color:#ffffff;font-size:12px;font-weight:800}
 .sp-tools select{background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:7px 9px;font-weight:700;cursor:pointer}
 .sp-table td.sp-c{padding:4px;vertical-align:top;text-align:center;min-width:132px}.sp-table th.sp-h{text-align:center;min-width:132px}
-.sp-btn{display:block;width:100%;background:#0f172a!important;border:1px solid #243047!important;border-radius:9px!important;padding:7px 8px!important;text-align:center;cursor:pointer;color:#e2e8f0}
+.sp-btn{display:block;width:100%;background:#0f172a!important;border:1px solid #243047!important;border-radius:9px!important;padding:7px 8px!important;text-align:center;cursor:pointer;color:#ffffff}
 .sp-btn:hover{border-color:#64748b!important}.sp-best .sp-btn{border-color:#10b981!important;background:#062a20!important}.sp-worst .sp-btn{border-color:#ef444499!important;background:#2a0f12!important}
-.sp-roi{display:block;font-size:16px;font-weight:900}.sp-line{display:block;font-size:11px;color:#cbd5e1;margin-top:2px}
+.sp-roi{display:block;font-size:16px;font-weight:900}.sp-line{display:block;font-size:11px;color:#ffffff;margin-top:2px}
 .sp-bar{display:block;height:4px;background:#1e293b;border-radius:3px;margin-top:5px;overflow:hidden}.sp-bar i{display:block;height:100%;background:#38bdf8}
-.sp-none{color:#475569}.sp-chip{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
-.sp-chip.sp-flat{background:#1e293b;color:#94a3b8;border-color:#334155}
+.sp-none{color:#ffffff}.sp-chip{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800;background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
+.sp-chip.sp-flat{background:#1e293b;color:#ffffff;border-color:#334155}
 @media(max-width:600px){#r30Ov{padding:5px}.r30-head{padding:12px}.r30-controls{padding:10px 10px 0}#r30Body{padding:10px}}
 </style>
 <div id="r30Ov" role="dialog" aria-modal="true" aria-labelledby="r30Title" onclick="if(event.target===this)closeRoi30()">
@@ -27212,7 +27233,7 @@ _R30_UI = r"""
 <div class="r30-controls" id="r30Months" aria-label="ROI month"></div>
 <div class="r30-controls" aria-label="Betting method"><button type="button" id="r30Top" class="on" onclick="r30Method('top')">Top Picks</button><button type="button" id="r30Top2" onclick="r30Method('top2')">Start at #2</button><button type="button" id="r30Mix" onclick="r30Method('mix')">Mix (#1 / #2)</button><button type="button" id="r30Full" onclick="r30Method('full')">Full Category</button></div>
 <div class="r30-controls" aria-label="Ticket size"><button type="button" data-r30-size="1" class="on" onclick="r30Size(1)">Singles</button><button type="button" data-r30-size="2" onclick="r30Size(2)">2 Legs</button><button type="button" data-r30-size="3" onclick="r30Size(3)">3 Legs</button><button type="button" data-r30-size="4" onclick="r30Size(4)">4 Legs</button><button type="button" data-r30-size="5" onclick="r30Size(5)">5 Legs</button><label>Amount per ticket $ <input id="r30Stake" type="number" min="0.01" step="0.01" value="500" inputmode="decimal" style="width:105px" oninput="r30Amount()"></label></div>
-<div class="r30-controls" id="r30FindRow" aria-label="Find any category"><label style="display:inline-flex;align-items:center;gap:6px;color:#cbd5e1;font-size:12px;font-weight:800">Find any category <input id="r30FindQ" type="search" placeholder="Type a name, e.g. Cold Points" autocomplete="off" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;width:220px;max-width:100%" onfocus="r30FindLoad()" oninput="r30FindFilter()"></label><select id="r30FindSel" aria-label="Category" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer;max-width:min(620px,100%)" onfocus="r30FindLoad()" onmousedown="r30FindLoad()" onchange="r30FindPick(this.value)"><option value="">Click to load every category</option></select><span id="r30FindMsg" class="r30-note"></span></div>
+<div class="r30-controls" id="r30FindRow" aria-label="Find any category"><label style="display:inline-flex;align-items:center;gap:6px;color:#ffffff;font-size:12px;font-weight:800">Find any category <input id="r30FindQ" type="search" placeholder="Type a name, e.g. Cold Points" autocomplete="off" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;width:220px;max-width:100%" onfocus="r30FindLoad()" oninput="r30FindFilter()"></label><select id="r30FindSel" aria-label="Category" style="background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer;max-width:min(620px,100%)" onfocus="r30FindLoad()" onmousedown="r30FindLoad()" onchange="r30FindPick(this.value)"><option value="">Click to load every category</option></select><span id="r30FindMsg" class="r30-note"></span></div>
 <div id="r30FindOut" style="padding:10px 15px 0"></div>
 <div id="r30Body" aria-live="polite"></div>
 </div></div>
@@ -27234,7 +27255,7 @@ function monthButtons(id,months,selected,select,dowSel,dowSelect,slates,slateSel
   var node=document.getElementById(id);if(!node)return;
   node.innerHTML='';
   var css='background:#111827;color:#fff;border:1px solid #475569;border-radius:8px;padding:8px 10px;font-weight:700;cursor:pointer';
-  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#cbd5e1;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
+  function wrap(label,sel){var l=document.createElement('label');l.style.cssText='display:inline-flex;align-items:center;gap:6px;color:#ffffff;font-size:12px;font-weight:800;margin-right:12px';l.appendChild(document.createTextNode(label));l.appendChild(sel);node.appendChild(l);}
   var m=document.createElement('select');m.setAttribute('aria-label','Month');m.style.cssText=css;
   [''].concat(months||[]).forEach(function(value){var o=document.createElement('option');o.value=value;o.textContent=monthName(value);if(value===selected)o.selected=true;m.appendChild(o);});
   m.onchange=function(){select(m.value);};
@@ -27463,13 +27484,13 @@ _PLC_UI = r"""
 .mpa-pl-btn:hover{color:#38bdf8}
 #ladderOverlay,#nhlLadOv,#nflLadOv{z-index:10200!important}
 #mpaPlOv{position:fixed;inset:0;z-index:10210;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
-#mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 #mpaPlOv .hd{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #1f2a44}
-#mpaPlOv .hd b{font-size:1.02rem;color:#fff}#mpaPlOv .hd small{display:block;color:#94a3b8;font-size:.76rem;margin-top:3px}
-#mpaPlOv .x{background:none;border:0;color:#94a3b8;font-size:1.4rem;cursor:pointer;line-height:1}
+#mpaPlOv .hd b{font-size:1.02rem;color:#fff}#mpaPlOv .hd small{display:block;color:#ffffff;font-size:.76rem;margin-top:3px}
+#mpaPlOv .x{background:none;border:0;color:#ffffff;font-size:1.4rem;cursor:pointer;line-height:1}
 #mpaPlOv .bd{padding:12px 16px 16px;font-size:.84rem}
 #mpaPlOv .rw{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f2a44}
-#mpaPlOv .rw span{color:#94a3b8}#mpaPlOv .nt{color:#94a3b8;font-size:.74rem;margin-top:10px;line-height:1.45}
+#mpaPlOv .rw span{color:#ffffff}#mpaPlOv .nt{color:#ffffff;font-size:.74rem;margin-top:10px;line-height:1.45}
 </style>
 <script>
 (function(){
@@ -27806,10 +27827,10 @@ window.mpaPlFocus=function(i,ok,b){
   var html='<div style="margin:0 0 10px;padding:10px 12px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.10)">'
     +'<div style="font-size:.62rem;letter-spacing:.08em;font-weight:800;color:#fbbf24;text-transform:uppercase">Category you opened</div>'
     +'<div style="font-weight:800;color:#fff;font-size:.95rem;margin-top:2px">'+esc2(title)+'</div>'
-    +(sub?'<div style="color:#94a3b8;font-size:.72rem">'+esc2(sub)+'</div>':'')
+    +(sub?'<div style="color:#ffffff;font-size:.72rem">'+esc2(sub)+'</div>':'')
     +'<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:6px;font-size:.82rem">'
-    +(play.trim()?'<span><span style="color:#94a3b8">Play </span><b style="color:#fff">'+esc2(play)+'</b></span>':'')
-    +'<span><span style="color:#94a3b8">Book price </span>'+(od?'<b style="color:#4ade80">'+esc2(od)+'</b>'+(bk?' <span style="color:#cbd5e1">'+esc2(bk)+'</span>':''):'<b style="color:#fbbf24">No book price saved</b>')+'</span>'
+    +(play.trim()?'<span><span style="color:#ffffff">Play </span><b style="color:#fff">'+esc2(play)+'</b></span>':'')
+    +'<span><span style="color:#ffffff">Book price </span>'+(od?'<b style="color:#4ade80">'+esc2(od)+'</b>'+(bk?' <span style="color:#ffffff">'+esc2(bk)+'</span>':''):'<b style="color:#fbbf24">No book price saved</b>')+'</span>'
     +'</div></div>';
   window.__mpaPlFocus={n:i.n,html:html,t:Date.now()};
   injectFocus();
@@ -28324,25 +28345,25 @@ _CP_UI = r"""
 <style>
 #cpOv{position:fixed;inset:0;z-index:10055;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #cpOv.open{display:block}
-#cpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#cpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .cp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
 .cp-title{font-weight:800;font-size:1.1rem;color:#fff}
-.cp-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.cp-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .cp-btn.pri{background:#a78bfa;color:#140b2e;border-color:#a78bfa}
 .cp-btn:disabled{opacity:.55;cursor:default}
 .cp-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.cp-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.cp-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .cp-tab.on{background:#a78bfa;color:#140b2e;border-color:#a78bfa}
 .cp-body{padding:14px 18px 22px}
-.cp-note{font-size:.76rem;color:#94a3b8;margin:0 0 10px;line-height:1.45}
+.cp-note{font-size:.76rem;color:#ffffff;margin:0 0 10px;line-height:1.45}
 .cp-warn{background:#2d1f0b;border:1px solid #854d0e;color:#fde68a;border-radius:10px;padding:9px 12px;font-size:.78rem;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .cp-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#0f172a;border:1px solid #1f2a44;border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.cp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#94a3b8;font-weight:700}
+.cp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#ffffff;font-weight:700}
 .cp-ctl input[type=number]{width:120px;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.9rem;font-weight:700}
 .cp-ctl select{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.86rem;font-weight:700}
 .cp-sum{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .cp-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;min-width:110px}
-.cp-kpi span{display:block;font-size:.64rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.cp-kpi span{display:block;font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .cp-kpi b{font-size:1.05rem;color:#fff}
 .cp-t{width:100%;border-collapse:collapse;font-size:.8rem}
 .cp-t th,.cp-t td{padding:7px 7px;border-bottom:1px solid #1f2a44;text-align:left;vertical-align:top}
@@ -28351,27 +28372,27 @@ _CP_UI = r"""
 .cp-nm{font-weight:800;color:#fff}
 .cp-nm-btn{background:none;border:0;padding:0;margin:0;color:#c4b5fd;font-weight:800;font-size:inherit;font-family:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:rgba(196,181,253,.45);text-underline-offset:2px}
 .cp-nm-btn:hover{color:#fff;text-decoration-color:#fff}
-.cp-sub{color:#94a3b8;font-size:.7rem}
+.cp-sub{color:#ffffff;font-size:.7rem}
 .cp-bd summary{cursor:pointer;color:#c4b5fd;font-weight:700;font-size:.74rem}
-.cp-bd ul{margin:4px 0 0;padding-left:16px;font-size:.7rem;color:#cbd5e1}
+.cp-bd ul{margin:4px 0 0;padding-left:16px;font-size:.7rem;color:#ffffff}
 .cp-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.cp-WIN{background:#064e3b;color:#6ee7b7}.cp-LOSS{background:#7f1d1d;color:#fecaca}.cp-PUSH,.cp-PENDING{background:#334155;color:#e2e8f0}
+.cp-WIN{background:#064e3b;color:#6ee7b7}.cp-LOSS{background:#7f1d1d;color:#fecaca}.cp-PUSH,.cp-PENDING{background:#334155;color:#ffffff}
 .cp-st{background:#713f12;color:#fde68a;font-weight:800;font-size:.66rem;border-radius:999px;padding:1px 7px}
 .cp-sv{background:#064e3b;color:#6ee7b7;font-weight:800;font-size:.64rem;border-radius:999px;padding:1px 7px;margin-left:4px}
 .cp-pos{color:#34d399}.cp-neg{color:#f87171}
 .cp-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
 .cp-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .cp-day .cp-t{margin:0 0 6px}
-.cp-empty{font-size:.8rem;color:#64748b;padding:12px 4px}
+.cp-empty{font-size:.8rem;color:#ffffff;padding:12px 4px}
 #cpWhyOv{position:fixed;inset:0;z-index:10065;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:28px 12px}
 #cpWhyOv.open{display:block}
-#cpWhyBox{max-width:680px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.75);overflow:hidden}
+#cpWhyBox{max-width:680px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.75);overflow:hidden}
 .cp-why-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:1px solid #1f2a44;background:#0f172a}
 .cp-why-bd{padding:14px 16px 18px}
 .cp-why-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.cp-why-pill{background:#111827;border:1px solid #273449;border-radius:8px;padding:6px 10px;font-size:.75rem;color:#cbd5e1}
+.cp-why-pill{background:#111827;border:1px solid #273449;border-radius:8px;padding:6px 10px;font-size:.75rem;color:#ffffff}
 .cp-why-pill b{color:#fff}
-.cp-sig{display:inline-block;background:#1e293b;color:#cbd5e1;border-radius:6px;padding:1px 6px;font-size:.66rem;margin:2px 3px 0 0;white-space:nowrap}
+.cp-sig{display:inline-block;background:#1e293b;color:#ffffff;border-radius:6px;padding:1px 6px;font-size:.66rem;margin:2px 3px 0 0;white-space:nowrap}
 @media (max-width:600px){#cpOv{padding:8px 4px}.cp-body{padding:10px}.cp-t .hm{display:none}#cpWhyOv{padding:12px 6px}}
 </style>
 <div id="cpOv" role="dialog" aria-modal="true" aria-labelledby="cpTitle" onclick="if(event.target===this)closeConsensus()">
@@ -28502,7 +28523,7 @@ function parlayRow(t,idx,stake,graded,meta){
     var v=t.result==='WIN'?stake*(t.payDec-1):(t.result==='LOSS'?-stake:0);
     pl='<td class="r '+cls(v)+'">'+(t.result==='PENDING'?'-':money(v))+'</td>';
   }
-  return '<tr><td style="white-space:nowrap;font-weight:700;color:#94a3b8">#'+(idx+1)+'</td>'
+  return '<tr><td style="white-space:nowrap;font-weight:700;color:#ffffff">#'+(idx+1)+'</td>'
     +'<td>'+legLine(t.l1,graded,meta)+legLine(t.l2,graded,meta)+(t.started&&!graded?'<span class="cp-st">Started</span>':'')+'</td>'
     +'<td class="r" style="font-weight:800;white-space:nowrap">'+am(t.amOdds)+'</td>'
     +(graded?'<td class="r"><span class="cp-res cp-'+esc(t.result)+'">'+esc(t.result)+'</span></td>'+pl:'<td class="r">$'+stake.toFixed(2)+'</td>')+'</tr>';
@@ -29473,10 +29494,10 @@ _TPP_UI = r"""
 <style>
 #tppOv{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #tppOv.open{display:block}
-#tppPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#tppPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .tpp-kpis{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .tpp-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;min-width:110px}
-.tpp-kpi span{display:block;font-size:.66rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em}
+.tpp-kpi span{display:block;font-size:.66rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em}
 .tpp-kpi b{font-size:.98rem;color:#fff}
 @media (max-width:600px){#tppOv{padding:8px 4px}}
 </style>
@@ -29973,14 +29994,14 @@ _NFL_TDHEAT_UI = """
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
     <h2 style="margin:0;color:#fecaca">&#127777;&#65039; TD Heat Check Record</h2>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <label style="color:#94a3b8;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflTdhStake" value="100" min="1" step="1" style="width:80px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px" oninput="renderNflTdHeatTrack()"></label>
+      <label style="color:#ffffff;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflTdhStake" value="100" min="1" step="1" style="width:80px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px" oninput="renderNflTdHeatTrack()"></label>
       <button type="button" class="nfl-coach-preset" style="padding:6px 12px;background:#dc2626;color:#fff;border-radius:8px;font-weight:900" onclick="loadNflTdHeatTrack()">Get Results</button>
     </div>
   </div>
-  <p style="color:#94a3b8;font-size:.78rem;margin:8px 0 12px">Own record for the Edge Coach TD Heat Check Top 10. Each slate day&#39;s list is saved before kickoff (the latest pregame run replaces the earlier one) and freezes when its first game starts. Separate from TD Scorers, the Anytime TD Predictor and every other record. Wins, losses, profit and ROI count here only.</p>
+  <p style="color:#ffffff;font-size:.78rem;margin:8px 0 12px">Own record for the Edge Coach TD Heat Check Top 10. Each slate day&#39;s list is saved before kickoff (the latest pregame run replaces the earlier one) and freezes when its first game starts. Separate from TD Scorers, the Anytime TD Predictor and every other record. Wins, losses, profit and ROI count here only.</p>
   <div id="nflTdhSummary"></div>
   <div id="nflTdhBreakdown"></div>
-  <div id="nflTdhBody"><p style="color:#9ca3af">Click Get Results to load and grade the record.</p></div>
+  <div id="nflTdhBody"><p style="color:#ffffff">Click Get Results to load and grade the record.</p></div>
 </div>
 <script>
 var _nflTdhData=null;
@@ -30029,7 +30050,7 @@ function _nflTdhTierLabel(t){return t==='BLAZING'?'&#128293;&#128293;&#128293; B
 function _nflTdhLog(p){
   return (p.td_log||[]).map(function(g){
     var hit=Number(g.v)>=1;
-    return '<span title="Week '+_esc(String(g.w))+' vs '+_esc(g.o||'')+'" style="display:inline-block;min-width:34px;text-align:center;margin:2px;padding:2px 4px;border-radius:6px;font-size:.7rem;font-weight:900;background:'+(hit?'rgba(239,68,68,.2)':'#1f2937')+';color:'+(hit?'#fca5a5':'#64748b')+';border:1px solid '+(hit?'#ef4444':'#334155')+'">W'+_esc(String(g.w))+' '+(hit?g.v+'TD':'0')+'</span>';
+    return '<span title="Week '+_esc(String(g.w))+' vs '+_esc(g.o||'')+'" style="display:inline-block;min-width:34px;text-align:center;margin:2px;padding:2px 4px;border-radius:6px;font-size:.7rem;font-weight:900;background:'+(hit?'rgba(239,68,68,.2)':'#1f2937')+';color:'+(hit?'#fca5a5':'#ffffff')+';border:1px solid '+(hit?'#ef4444':'#334155')+'">W'+_esc(String(g.w))+' '+(hit?g.v+'TD':'0')+'</span>';
   }).join('');
 }
 function _nflTdhCard(p,i){
@@ -30043,11 +30064,11 @@ function _nflTdhCard(p,i){
     +(p.position?'<span class="nfl-coach-pos">'+_esc(p.position)+'</span>':'')
     +'<span style="color:'+col+';font-weight:900">'+_nflTdhTierLabel(p.heat_tier)+' &#183; Heat '+Number(p.heat_score).toFixed(1)+'</span>'
     +'<span>'+_esc(p.team)+' vs '+_esc(p.opponent)+'</span>'+(venue?'<span>&#183; '+venue+'</span>':'')+'</span></span></span>'
-    +'<span class="nfl-coach-pickmeta">Anytime TD<br><b style="color:#4ade80">OVER 0.5 &#183; '+_nflCoachOdds(p.odds)+'</b><br><small style="color:#94a3b8">'+_esc(p.book||'Book unavailable')+'</small></span></summary>'
+    +'<span class="nfl-coach-pickmeta">Anytime TD<br><b style="color:#4ade80">OVER 0.5 &#183; '+_nflCoachOdds(p.odds)+'</b><br><small style="color:#ffffff">'+_esc(p.book||'Book unavailable')+'</small></span></summary>'
     +'<div class="nfl-coach-copy"><b style="color:'+col+'">TD in '+p.td_games+' of '+p.games+' games ('+Number(p.td_rate).toFixed(0)+'%) &#183; '+(p.streak>=2?p.streak+'-game streak &#183; ':'')+p.last4_hits+'/'+p.last4_games+' last 4 &#183; '+p.total_tds+' total TDs</b><br>'
     +'Heat probability '+Number(p.model_probability).toFixed(1)+'% vs '+(p.implied_probability!=null?Number(p.implied_probability).toFixed(1):'&#8212;')+'% implied = <b style="color:'+(edge>=0?'#4ade80':'#f87171')+'">'+(isFinite(edge)?_nflCoachSigned(edge):'&#8212;')+' edge points</b>.<br>'
-    +'<span style="color:#cbd5e1">'+(p.reasons||[]).map(_esc).join(' &#183; ')+'</span><br>'
-    +'<span style="color:#94a3b8;font-size:.74rem">Touches '+p.touches_recent+' last 3 vs '+p.touches_season+' season &#183; '+_esc(p.opponent)+' allows '+(p.opp_pos_td_pg!=null?p.opp_pos_td_pg:'&#8212;')+' '+_esc(p.position)+' TDs/game (league '+(p.league_pos_td_pg!=null?p.league_pos_td_pg:'&#8212;')+') &#183; '+_esc(p.team)+' '+(p.team_td_pg!=null?p.team_td_pg:'&#8212;')+' TDs/game</span>'
+    +'<span style="color:#ffffff">'+(p.reasons||[]).map(_esc).join(' &#183; ')+'</span><br>'
+    +'<span style="color:#ffffff;font-size:.74rem">Touches '+p.touches_recent+' last 3 vs '+p.touches_season+' season &#183; '+_esc(p.opponent)+' allows '+(p.opp_pos_td_pg!=null?p.opp_pos_td_pg:'&#8212;')+' '+_esc(p.position)+' TDs/game (league '+(p.league_pos_td_pg!=null?p.league_pos_td_pg:'&#8212;')+') &#183; '+_esc(p.team)+' '+(p.team_td_pg!=null?p.team_td_pg:'&#8212;')+' TDs/game</span>'
     +'<div style="margin-top:6px">'+_nflTdhLog(p)+'</div></div></details>';
 }
 function openNflTdHeatTrack(){
@@ -30056,7 +30077,7 @@ function openNflTdHeatTrack(){
 }
 function loadNflTdHeatTrack(){
   var body=document.getElementById('nflTdhBody'),token=localStorage.getItem('__mpa_token')||'';
-  if(body)body.innerHTML='<p style="color:#94a3b8">Loading and grading the TD Heat Check record&#8230;</p>';
+  if(body)body.innerHTML='<p style="color:#ffffff">Loading and grading the TD Heat Check record&#8230;</p>';
   fetch('/api/nfl/td-heat-track?grade=true&token='+encodeURIComponent(token),{headers:{'Authorization':token?'Bearer '+token:''}})
     .then(function(r){return r.json().then(function(x){if(!r.ok)throw new Error(x.detail||'Could not load the TD Heat Check record');return x;});})
     .then(function(x){_nflTdhData=x;renderNflTdHeatTrack();})
@@ -30075,10 +30096,10 @@ function _nflTdhTotals(rows,stake){
 }
 function _nflTdhLine(label,x){
   var col=x.net>=0?'#4ade80':'#f87171';
-  return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#111827;border:1px solid #3f1d1d;border-radius:10px;padding:8px 11px;margin-bottom:6px;color:#e2e8f0;font-size:.8rem">'
+  return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#111827;border:1px solid #3f1d1d;border-radius:10px;padding:8px 11px;margin-bottom:6px;color:#ffffff;font-size:.8rem">'
     +'<span style="font-weight:900;color:#fecaca;min-width:120px">'+_esc(label)+'</span>'
     +'<span style="font-weight:900;color:#fff">'+x.w+'-'+x.l+'</span>'
-    +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+    +'<span style="color:#ffffff">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
     +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
     +(x.roi!=null?'<span style="font-family:monospace;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
     +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'')+'</div>';
@@ -30089,7 +30110,7 @@ function renderNflTdHeatTrack(){
   var stake=Number((document.getElementById('nflTdhStake')||{}).value)||100;
   var days=_nflTdhData.days||[],every=[];
   days.forEach(function(d){every=every.concat(d.rows||[]);});
-  if(!every.length){sum.innerHTML='';if(brk)brk.innerHTML='';body.innerHTML='<p style="color:#9ca3af">No TD Heat Check picks saved yet. Lists are saved automatically by Run Picks before kickoff.</p>';return;}
+  if(!every.length){sum.innerHTML='';if(brk)brk.innerHTML='';body.innerHTML='<p style="color:#ffffff">No TD Heat Check picks saved yet. Lists are saved automatically by Run Picks before kickoff.</p>';return;}
   sum.innerHTML=_nflTdhLine('All time',_nflTdhTotals(every,stake));
   var groups={},keys=[];
   every.forEach(function(r){
@@ -30103,14 +30124,14 @@ function renderNflTdHeatTrack(){
     var rows=(d.rows||[]).map(function(r,i){
       var res=String(r.result||'PENDING').toUpperCase(),rc=res==='WIN'?'#4ade80':(res==='LOSS'?'#f87171':'#fbbf24');
       var pl=res==='WIN'?Number(r.units||0)*stake:(res==='LOSS'?-stake:0);
-      return '<tr><td style="padding:4px 6px;color:#94a3b8">'+(i+1)+'</td><td style="padding:4px 6px"><span style="color:#fff;font-weight:800">'+_esc(r.player||r.name||'')+'</span> <span style="color:#94a3b8">'+_esc(r.position||'')+' '+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</span></td>'
-        +'<td style="padding:4px 6px;color:#e2e8f0">Anytime TD OVER 0.5 '+_nflCoachOdds(r.odds)+'</td>'
+      return '<tr><td style="padding:4px 6px;color:#ffffff">'+(i+1)+'</td><td style="padding:4px 6px"><span style="color:#fff;font-weight:800">'+_esc(r.player||r.name||'')+'</span> <span style="color:#ffffff">'+_esc(r.position||'')+' '+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</span></td>'
+        +'<td style="padding:4px 6px;color:#ffffff">Anytime TD OVER 0.5 '+_nflCoachOdds(r.odds)+'</td>'
         +'<td style="padding:4px 6px;color:'+_nflTdhTierColor(r.heat_tier)+'">'+Number(r.heat_score||0).toFixed(1)+'</td>'
         +'<td style="padding:4px 6px;color:'+rc+';font-weight:900">'+res+(r.actual!=null?' ('+r.actual+')':'')+'</td>'
         +'<td style="padding:4px 6px;font-family:monospace;color:'+(pl>=0?'#4ade80':'#f87171')+'">'+(res==='WIN'||res==='LOSS'?(pl>=0?'+$':'-$')+Math.abs(pl).toFixed(0):'&#8212;')+'</td></tr>';
     }).join('');
     return '<details style="margin-bottom:8px"><summary style="cursor:pointer">'+_nflTdhLine(d.date+(d.locked?' (final)':''),x)+'</summary>'
-      +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="color:#64748b;text-align:left"><th>#</th><th>Player</th><th>Play</th><th>Heat</th><th>Result</th><th>P/L</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+      +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="color:#ffffff;text-align:left"><th>#</th><th>Player</th><th>Play</th><th>Heat</th><th>Result</th><th>P/L</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
   }).join('');
 }
 </script>
@@ -30692,14 +30713,14 @@ _NFL_ALTOVER_UI = """
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
     <h2 style="margin:0;color:#fed7aa">&#128293; Best Alt Over Record</h2>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <label style="color:#94a3b8;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflAoStake" value="100" min="1" step="1" style="width:80px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px" oninput="renderNflAltOverTrack()"></label>
+      <label style="color:#ffffff;font-size:.74rem;font-weight:800">STAKE $ <input type="number" id="nflAoStake" value="100" min="1" step="1" style="width:80px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:6px;padding:4px 6px" oninput="renderNflAltOverTrack()"></label>
       <button type="button" class="nfl-coach-preset" style="padding:6px 12px;background:#f97316;color:#fff;border-radius:8px;font-weight:900" onclick="loadNflAltOverTrack()">Get Results</button>
     </div>
   </div>
-  <p style="color:#94a3b8;font-size:.78rem;margin:8px 0 12px">Own forward record for Edge Coach&#39;s Best Alt Over Top 10 (high-upside over-the-line booms: 3+ Pass TDs, 2+ Anytime TDs, 80+/100+ Rec/Rush Yds, 300+ Pass Yds, 7+ Receptions). Saved automatically before kickoff when the alternate-line scan completes, separate from Main, Overflow, and the original 8 Coach presets.</p>
+  <p style="color:#ffffff;font-size:.78rem;margin:8px 0 12px">Own forward record for Edge Coach&#39;s Best Alt Over Top 10 (high-upside over-the-line booms: 3+ Pass TDs, 2+ Anytime TDs, 80+/100+ Rec/Rush Yds, 300+ Pass Yds, 7+ Receptions). Saved automatically before kickoff when the alternate-line scan completes, separate from Main, Overflow, and the original 8 Coach presets.</p>
   <div id="nflAoSummary"></div>
   <div id="nflAoBreakdown"></div>
-  <div id="nflAoBody"><p style="color:#9ca3af">Click Get Results to load and grade the record.</p></div>
+  <div id="nflAoBody"><p style="color:#ffffff">Click Get Results to load and grade the record.</p></div>
 </div>
 <script>
 var _nflAoData=null,_nflAoRowsAll=[],_nflAoFilter='ALL';
@@ -30727,10 +30748,10 @@ function _nflAoCard(p,i){
   var bookTxt=p.book&&p.book!=='Book unavailable'?_esc(p.book):'';
   return '<div style="border-left:3px solid #10b981;padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-    +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.name||'')+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+')</span><span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">ALT</span><span style="background:#78350f;color:#fde68a;padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+_esc(p.badge||'Boom')+'</span></div>'
-    +'<div style="font-weight:800;color:#34d399">OVER '+_esc(String(p.line))+' '+_esc(p.market_label||p.market||'')+' &middot; '+_nflCoachOdds(p.odds)+(bookTxt?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
+    +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.name||'')+'</b> <span style="color:#ffffff;font-size:.82rem">('+_esc(p.team||'')+' vs '+_esc(p.opponent||'')+')</span><span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">ALT</span><span style="background:#78350f;color:#fde68a;padding:1px 6px;border-radius:4px;font-size:.64rem;font-weight:800;margin-left:4px">'+_esc(p.badge||'Boom')+'</span></div>'
+    +'<div style="font-weight:800;color:#34d399">OVER '+_esc(String(p.line))+' '+_esc(p.market_label||p.market||'')+' &middot; '+_nflCoachOdds(p.odds)+(bookTxt?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+bookTxt+'</span>':'')+'</div>'
     +'</div>'
-    +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+    +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'
     +'<span>Line: <b style="color:#38bdf8">'+stdTxt+'</b></span>'
     +'<span>Season: <b style="color:#10b981">'+ssnTxt+'</b></span>'
     +'<span>L5: <b>'+l5Txt+'</b></span>'
@@ -30756,7 +30777,7 @@ function renderNflAltOverCoach(filterTag){
   var pills=[['ALL','Top 10 Overall'],['QB','Pass TDs'],['TD','2+ TDs'],['PASS','Pass Yds'],['RUSH','Rush Yds'],['REC','Rec / Yds'],['LONG','Longest']];
   var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px">'+pills.map(function(it){
     var on=_nflAoFilter===it[0];
-    return '<button type="button" onclick="renderNflAltOverCoach(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#f97316':'#334155')+';background:'+(on?'#f97316':'#0f172a')+';color:'+(on?'#fff':'#cbd5e1')+'">'+it[1]+'</button>';
+    return '<button type="button" onclick="renderNflAltOverCoach(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#f97316':'#334155')+';background:'+(on?'#f97316':'#0f172a')+';color:'+(on?'#fff':'#ffffff')+'">'+it[1]+'</button>';
   }).join('')+'</div>';
   var q='Best Alt Over: High-upside over-the-line plays backed by vs-team history & boom ceiling';
   var intro='Tests genuine sportsbook alternate Over lines strictly above each player&#39;s standard line with modest, realistic pricing (-115 to +250 — no extreme longshots). Qualifies via <b>Vs-Team Killer</b> (cleared 50%+ and 2+ times vs today&#39;s opponent) or <b>Boom Ceiling</b> (cleared 40%+ of L5 or 50%+ this season, 4+ games) with at least +5% probability edge, keeping each player&#39;s strongest-edge modest line per market. Top 10 overall is saved automatically before kickoff in its own Best Alt Over Record.';
@@ -30776,7 +30797,7 @@ function renderNflLivePlays(side){
   var tabs=[['ALL','All Top 10'],['OVER','Overs'],['UNDER','Unders']];
   var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+tabs.map(function(it){
     var on=_nflLiveSide===it[0];
-    return '<button type="button" onclick="renderNflLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#cbd5e1')+'">'+it[1]+'</button>';
+    return '<button type="button" onclick="renderNflLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#ffffff')+'">'+it[1]+'</button>';
   }).join('')+'<button type="button" onclick="askNflLivePlays()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
   var gCount=Number(_nflLiveMeta.liveGames||0);
   var html='<div class="nfl-coach-question">&#9889; Best Live NFL Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
@@ -30791,10 +30812,10 @@ function renderNflLivePlays(side){
       var tagFg=p.spotTag==='Buy the Dip'?'#fdba74':(p.spotTag==='Almost There'?'#6ee7b7':(p.spotTag==='Pace Fade'?'#93c5fd':'#c7d2fe'));
       return '<div style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
         +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+' &middot; '+_esc(p.clock||'')+' &middot; '+_esc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_esc(p.spotTag||'Live Edge')+'</span></div>'
-        +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_esc(oddsStr)+(p.book?' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_esc(p.book)+'</span>':'')+'</div>'
+        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+' &middot; '+_esc(p.clock||'')+' &middot; '+_esc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_esc(p.spotTag||'Live Edge')+'</span></div>'
+        +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_esc(oddsStr)+(p.book?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+_esc(p.book)+'</span>':'')+'</div>'
         +'</div>'
-        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'
         +'<span>Now: <b style="color:#38bdf8">'+_esc(String(p.current))+' / '+_esc(String(p.line))+'</b></span>'
         +'<span>Pregame Prob: <b>'+_esc(String(p.pregameProb))+'%</b></span>'
         +'<span>Live Prob: <b style="color:'+accent+'">'+_esc(String(p.liveProb))+'%</b></span>'
@@ -30817,7 +30838,7 @@ async function openNflLivePlaysRecord(){
       +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">'
       +'<b style="color:#f8fafc;font-size:1.05rem">&#9889; NFL Live Plays Record</b>'
       +'<button type="button" onclick="document.getElementById(&#39;liveRecModal_nfl&#39;).remove()" style="padding:5px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;font-weight:800;cursor:pointer">&#10005; Close</button></div>'
-      +'<div id="liveRecBody_nfl" style="color:#cbd5e1;font-size:.84rem">Loading &amp; grading NFL Live Plays Record&#8230;</div></div>';
+      +'<div id="liveRecBody_nfl" style="color:#ffffff;font-size:.84rem">Loading &amp; grading NFL Live Plays Record&#8230;</div></div>';
     document.body.appendChild(ov);
   }
   var body=document.getElementById('liveRecBody_nfl');if(!body)return;
@@ -30827,7 +30848,7 @@ async function openNflLivePlaysRecord(){
     if(!res.ok)throw new Error((data&&data.detail)||('HTTP '+res.status));
     var sm=data.summary||{},days=data.days||[];
     var pClr=(sm.profit||0)>=0?'#4ade80':'#f87171';
-    var html='<div style="display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;margin-bottom:12px;font-size:.82rem;color:#cbd5e1">'
+    var html='<div style="display:flex;gap:14px;flex-wrap:wrap;padding:10px 12px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;margin-bottom:12px;font-size:.82rem;color:#ffffff">'
       +'<span>Record: <b style="color:#f8fafc">'+(sm.wins||0)+'-'+(sm.losses||0)+((sm.pushes||0)?'-'+sm.pushes:'')+'</b> ('+(sm.winPct||0)+'%)</span>'
       +'<span>Pending: <b style="color:#fbbf24">'+(sm.pending||0)+'</b></span>'
       +'<span>Profit ($100): <b style="color:'+pClr+'">'+((sm.profit||0)>=0?'+':'')+'$'+Number(sm.profit||0).toFixed(0)+'</b></span>'
@@ -30835,7 +30856,7 @@ async function openNflLivePlaysRecord(){
       +'<span>Overs: <b>'+(sm.overWins||0)+'-'+(sm.overLosses||0)+'</b> &middot; Unders: <b>'+(sm.underWins||0)+'-'+(sm.underLosses||0)+'</b></span>'
       +'</div>';
     if(!days.length){
-      html+='<div style="color:#94a3b8;font-size:.82rem">No live plays saved yet. Plays auto-save every 10 minutes during live games (and whenever you press Gather Best Live Plays Now).</div>';
+      html+='<div style="color:#ffffff;font-size:.82rem">No live plays saved yet. Plays auto-save every 10 minutes during live games (and whenever you press Gather Best Live Plays Now).</div>';
     }else{
       html+=days.map(function(d){
         var plist=d.picks||d.detail||d.plays||[];
@@ -30850,19 +30871,19 @@ async function openNflLivePlaysRecord(){
         var dClr=dpl>=0?'#4ade80':'#f87171';
         var rowsHtml=plist.map(function(p){
           var rs=String(p.result||'PENDING').toUpperCase();
-          var rc=rs==='WIN'?'#4ade80':(rs==='LOSS'?'#f87171':(rs==='PUSH'?'#94a3b8':'#fbbf24'));
+          var rc=rs==='WIN'?'#4ade80':(rs==='LOSS'?'#f87171':(rs==='PUSH'?'#ffffff':'#fbbf24'));
           var accent=p.side==='UNDER'?'#f87171':'#10b981';
           var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
-          var bk=p.book?(' <span style="color:#94a3b8;font-size:.74rem">('+_esc(p.book)+')</span>'):'';
+          var bk=p.book?(' <span style="color:#ffffff;font-size:.74rem">('+_esc(p.book)+')</span>'):'';
           var tag=p.spotTag?(' <span style="background:rgba(56,189,248,.14);color:#38bdf8;padding:1px 6px;border-radius:999px;font-size:.7rem;font-weight:700">'+_esc(p.spotTag)+'</span>'):'';
           return '<div style="border-left:3px solid '+accent+';padding:8px 12px;margin:6px 0;background:#0f172a;border-radius:6px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:.8rem">'
-            +'<div><b style="color:#f8fafc">'+_esc(p.player)+'</b> <span style="color:#94a3b8">('+_esc(p.team)+' vs '+_esc(p.opponent)+(p.clock?' &middot; '+_esc(p.clock):'')+')</span> &middot; <b style="color:'+accent+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+'</b> '+_esc(oddsStr)+bk+tag+'</div>'
+            +'<div><b style="color:#f8fafc">'+_esc(p.player)+'</b> <span style="color:#ffffff">('+_esc(p.team)+' vs '+_esc(p.opponent)+(p.clock?' &middot; '+_esc(p.clock):'')+')</span> &middot; <b style="color:'+accent+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+'</b> '+_esc(oddsStr)+bk+tag+'</div>'
             +'<div>'+(p.actual!=null?'Final: <b style="color:#f8fafc">'+_esc(String(p.actual))+'</b> &middot; ':'')+'<b style="color:'+rc+'">'+rs+'</b></div></div>';
         }).join('');
         return '<details style="margin:8px 0;background:#0f172a;border:1px solid #1e293b;border-radius:10px;overflow:hidden">'
           +'<summary style="cursor:pointer;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:.86rem;color:#38bdf8;list-style:none">'
-          +'<span>&#9662; '+_esc(d.date)+' <span style="color:#94a3b8;font-weight:600;font-size:.78rem">('+plist.length+' plays &middot; click to view)</span></span>'
-          +'<span style="color:#e2e8f0">'+dw+'-'+dl+(dpe?' &middot; '+dpe+' pend':'')+' &middot; <span style="color:'+dClr+'">'+(dpl>=0?'+':'')+'$'+Math.round(dpl)+'</span></span>'
+          +'<span>&#9662; '+_esc(d.date)+' <span style="color:#ffffff;font-weight:600;font-size:.78rem">('+plist.length+' plays &middot; click to view)</span></span>'
+          +'<span style="color:#ffffff">'+dw+'-'+dl+(dpe?' &middot; '+dpe+' pend':'')+' &middot; <span style="color:'+dClr+'">'+(dpl>=0?'+':'')+'$'+Math.round(dpl)+'</span></span>'
           +'</summary>'
           +'<div style="padding:4px 12px 10px;border-top:1px solid #1e293b">'+rowsHtml+'</div></details>';
       }).join('');
@@ -30899,10 +30920,10 @@ function _nflScCard(p,idx){
   var badge=p.isAlt?'<span style="background:#7c3aed;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">ALT</span>':'<span style="background:#0f766e;color:#fff;padding:1px 6px;border-radius:4px;font-size:.68rem;font-weight:800;margin-left:6px">STD</span>';
   return '<div class="nfl-coach-pick" style="border-left:3px solid #10b981;padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
     +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-    +'<div><b>#'+(idx+1)+' '+_esc(p.name)+'</b> <span style="color:#94a3b8;font-size:.82rem">('+_esc(p.team||'--')+' vs '+_esc(p.opp||'--')+')</span>'+badge+'</div>'
-    +'<div style="font-weight:800;color:#34d399">OVER '+_esc(String(p.line))+' '+_esc(p.marketLabel||p.market)+' &middot; '+_esc(oddsStr)+' <span style="color:#94a3b8;font-size:.75rem;font-weight:600">'+_esc(p.book||'')+'</span></div>'
+    +'<div><b>#'+(idx+1)+' '+_esc(p.name)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_esc(p.team||'--')+' vs '+_esc(p.opp||'--')+')</span>'+badge+'</div>'
+    +'<div style="font-weight:800;color:#34d399">OVER '+_esc(String(p.line))+' '+_esc(p.marketLabel||p.market)+' &middot; '+_esc(oddsStr)+' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+_esc(p.book||'')+'</span></div>'
     +'</div>'
-    +'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#cbd5e1">'
+    +'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'
     +'<span>Season: <b style="color:#10b981">'+_esc(String(p.seasonHits))+'/'+_esc(String(p.seasonGames))+' ('+_esc(String(p.seasonRate))+'%)</b></span>'
     +'<span>L5: <b>'+_esc(String(p.l5Hits))+'/'+_esc(String(p.l5Games))+'</b></span>'
     +'<span>Season Avg: <b>'+_esc(String(p.seasonAvg))+'</b></span>'
@@ -30916,7 +30937,7 @@ function renderNflSeasonConsistencyCoach(flt){
   var tabs=[['ALL','All Top 10'],['RUSH','Rushing / RB'],['REC','Receiving'],['PASS','Passing'],['LONG','Longest'],['KICK','Kicking']];
   var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px">'+tabs.map(function(it){
     var on=_nflScFilter===it[0];
-    return '<button type="button" onclick="renderNflSeasonConsistencyCoach(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#10b981':'#334155')+';background:'+(on?'#10b981':'#0f172a')+';color:'+(on?'#04130d':'#cbd5e1')+'">'+it[1]+'</button>';
+    return '<button type="button" onclick="renderNflSeasonConsistencyCoach(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#10b981':'#334155')+';background:'+(on?'#10b981':'#0f172a')+';color:'+(on?'#04130d':'#ffffff')+'">'+it[1]+'</button>';
   }).join('')+'</div>';
   var q='Season Consistency 70%+: Most consistent single-category Overs all season (-200 max)';
   var intro='Scans every standard and genuine alternate OVER line priced -200 or better against each player&#39;s full current-season game log (min 6 games, 70%+ hit rate, demoted backups excluded). Keeps one strongest category per player; Top 10 overall is saved automatically before kickoff in Edge Coach Record.';
@@ -31011,7 +31032,7 @@ function openNflAltOverTrack(){
 }
 function loadNflAltOverTrack(doGrade){
   var body=document.getElementById('nflAoBody');
-  if(body)body.innerHTML='<p style="color:#9ca3af">Loading Best Alt Over record&#8230;</p>';
+  if(body)body.innerHTML='<p style="color:#ffffff">Loading Best Alt Over record&#8230;</p>';
   var token=localStorage.getItem('__mpa_token')||'';
   var g=(doGrade===false)?'false':'true';
   fetch('/api/nfl/alt-over-track?grade='+g+'&token='+encodeURIComponent(token),{cache:'no-store'})
@@ -31021,10 +31042,10 @@ function loadNflAltOverTrack(doGrade){
 }
 function _nflAoLine(label,x){
   var col=x.net>=0?'#4ade80':'#f87171';
-  return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#111827;border:1px solid #431407;border-radius:10px;padding:8px 11px;margin-bottom:6px;color:#e2e8f0;font-size:.8rem">'
+  return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#111827;border:1px solid #431407;border-radius:10px;padding:8px 11px;margin-bottom:6px;color:#ffffff;font-size:.8rem">'
     +'<span style="font-weight:900;color:#fed7aa;min-width:130px">'+_esc(label)+'</span>'
     +'<span style="font-weight:900;color:#fff">'+x.w+'-'+x.l+'</span>'
-    +'<span style="color:#9ca3af">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
+    +'<span style="color:#ffffff">'+(x.rate!=null?x.rate.toFixed(1)+'%':'&#8212;')+'</span>'
     +'<span style="font-family:monospace;font-weight:800;color:'+col+'">'+(x.net>=0?'+$':'-$')+Math.abs(x.net).toFixed(0)+'</span>'
     +(x.roi!=null?'<span style="font-family:monospace;color:'+col+'">ROI '+(x.roi>=0?'+':'')+x.roi.toFixed(1)+'%</span>':'')
     +(x.pending?'<span style="color:#fbbf24">'+x.pending+' pending</span>':'')+'</div>';
@@ -31035,7 +31056,7 @@ function renderNflAltOverTrack(){
   var stake=Number((document.getElementById('nflAoStake')||{}).value)||100;
   var days=_nflAoData.days||[],every=[];
   days.forEach(function(d){every=every.concat(d.rows||[]);});
-  if(!every.length){sum.innerHTML='';if(brk)brk.innerHTML='';body.innerHTML='<p style="color:#9ca3af">No Best Alt Over picks saved yet. The Top 10 saves automatically before kickoff whenever the alternate-line scan completes.</p>';return;}
+  if(!every.length){sum.innerHTML='';if(brk)brk.innerHTML='';body.innerHTML='<p style="color:#ffffff">No Best Alt Over picks saved yet. The Top 10 saves automatically before kickoff whenever the alternate-line scan completes.</p>';return;}
   sum.innerHTML=_nflAoLine('All time',_nflTdhTotals(every,stake));
   var groups={},keys=[];
   every.forEach(function(r){
@@ -31049,14 +31070,14 @@ function renderNflAltOverTrack(){
     var rows=(d.rows||[]).map(function(r,i){
       var res=String(r.result||'PENDING').toUpperCase(),rc=res==='WIN'?'#4ade80':(res==='LOSS'?'#f87171':'#fbbf24');
       var pl=res==='WIN'?Number(r.units||0)*stake:(res==='LOSS'?-stake:0);
-      return '<tr><td style="padding:4px 6px;color:#94a3b8">'+(i+1)+'</td><td style="padding:4px 6px"><span style="color:#fff;font-weight:800">'+_esc(r.player||r.name||'')+'</span> <span style="color:#94a3b8">'+_esc(r.position||'')+' '+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</span></td>'
+      return '<tr><td style="padding:4px 6px;color:#ffffff">'+(i+1)+'</td><td style="padding:4px 6px"><span style="color:#fff;font-weight:800">'+_esc(r.player||r.name||'')+'</span> <span style="color:#ffffff">'+_esc(r.position||'')+' '+_esc(r.team||'')+' vs '+_esc(r.opponent||'')+'</span></td>'
         +'<td style="padding:4px 6px;color:#fed7aa">'+_esc(r.market_label||r.market||'')+' OVER '+r.line+' '+_nflCoachOdds(r.odds)+'</td>'
         +'<td style="padding:4px 6px;color:'+_nflAoBadgeColor(r.badge)+'">'+Number(r.boom_score||0).toFixed(1)+'</td>'
         +'<td style="padding:4px 6px;color:'+rc+';font-weight:900">'+res+(r.actual!=null?' ('+r.actual+')':'')+'</td>'
         +'<td style="padding:4px 6px;font-family:monospace;color:'+(pl>=0?'#4ade80':'#f87171')+'">'+(res==='WIN'||res==='LOSS'?(pl>=0?'+$':'-$')+Math.abs(pl).toFixed(0):'&#8212;')+'</td></tr>';
     }).join('');
     return '<details style="margin-bottom:8px"><summary style="cursor:pointer">'+_nflAoLine(d.date+(d.locked?' (final)':''),x)+'</summary>'
-      +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="color:#64748b;text-align:left"><th>#</th><th>Player</th><th>Play</th><th>Boom</th><th>Result</th><th>P/L</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+      +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.76rem"><thead><tr style="color:#ffffff;text-align:left"><th>#</th><th>Player</th><th>Play</th><th>Boom</th><th>Result</th><th>P/L</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
   }).join('');
 }
 </script>
@@ -31518,46 +31539,46 @@ _NBTP_UI = r"""
 <style>
 #nbtpOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #nbtpOv.open{display:block}
-#nbtpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#nbtpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .nbtp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2;flex-wrap:wrap}
 .nbtp-title{font-weight:800;font-size:1.1rem;color:#fff}
-.nbtp-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.nbtp-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
 .nbtp-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
-.nbtp-tab{background:#111827;color:#94a3b8;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.nbtp-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
 .nbtp-tab.on{background:#10b981;color:#052e16;border-color:#10b981}
 .nbtp-body{padding:14px 18px 22px}
 .nbtp-banner{border-radius:12px;padding:11px 14px;margin-bottom:12px;background:#0f172a;border:1px solid #1f2a44;border-left:4px solid #10b981}
 .nbtp-banner b{font-size:.94rem;color:#fff}
-.nbtp-banner p{margin:4px 0 0;font-size:.78rem;color:#cbd5e1;line-height:1.45}
+.nbtp-banner p{margin:4px 0 0;font-size:.78rem;color:#ffffff;line-height:1.45}
 .nbtp-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#0f172a;border:1px solid #1f2a44;border-radius:12px;padding:12px 14px;margin-bottom:12px}
-.nbtp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#94a3b8;font-weight:700}
+.nbtp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#ffffff;font-weight:700}
 .nbtp-ctl input[type=number]{width:120px;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.9rem;font-weight:700}
-.nbtp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#e2e8f0;cursor:pointer}
+.nbtp-ctl .chk{flex-direction:row;align-items:center;gap:6px;color:#ffffff;cursor:pointer}
 .nbtp-kpis{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .nbtp-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;min-width:118px}
-.nbtp-kpi span{display:block;font-size:.64rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.nbtp-kpi span{display:block;font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .nbtp-kpi b{font-size:1.02rem;color:#fff}
 .nbtp-size{border:1px solid #1f2a44;border-radius:12px;margin:0 0 14px;background:#0f172a}
 .nbtp-size-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #1f2a44;flex-wrap:wrap}
 .nbtp-size-h b{color:#34d399;font-size:.94rem}
-.nbtp-size-h span{font-size:.74rem;color:#94a3b8}
+.nbtp-size-h span{font-size:.74rem;color:#ffffff}
 .nbtp-tk{padding:10px 14px;border-bottom:1px solid #162036}
 .nbtp-tk:last-child{border-bottom:none}
 .nbtp-cat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
 .nbtp-cat-n{font-weight:800;color:#fff;font-size:.88rem}
-.nbtp-cat-n small{color:#94a3b8;font-weight:600;font-size:.72rem;margin-left:6px}
+.nbtp-cat-n small{color:#ffffff;font-weight:600;font-size:.72rem;margin-left:6px}
 .nbtp-stake{font-weight:800;font-size:.9rem;color:#34d399;white-space:nowrap}
-.nbtp-hist{font-size:.72rem;color:#94a3b8;margin:3px 0 7px}
+.nbtp-hist{font-size:.72rem;color:#ffffff;margin:3px 0 7px}
 .nbtp-legs{width:100%;border-collapse:collapse;font-size:.78rem}
 .nbtp-legs td{padding:5px 6px;border-top:1px solid #162036;vertical-align:top}
 .nbtp-legs td.r{text-align:right;white-space:nowrap}
-.nbtp-legs .nm{font-weight:700;color:#e2e8f0}
-.nbtp-legs .sub{color:#94a3b8;font-size:.7rem}
-.nbtp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#cbd5e1;margin-top:6px;flex-wrap:wrap}
-.nbtp-empty{font-size:.78rem;color:#94a3b8;padding:10px 14px}
+.nbtp-legs .nm{font-weight:700;color:#ffffff}
+.nbtp-legs .sub{color:#ffffff;font-size:.7rem}
+.nbtp-tot{display:flex;justify-content:flex-end;gap:14px;font-size:.76rem;color:#ffffff;margin-top:6px;flex-wrap:wrap}
+.nbtp-empty{font-size:.78rem;color:#ffffff;padding:10px 14px}
 .nbtp-badge{display:inline-block;padding:1px 6px;border-radius:999px;font-size:.64rem;font-weight:800;margin-left:5px;vertical-align:middle}
 .nbtp-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
-.nbtp-WIN{background:#064e3b;color:#6ee7b7}.nbtp-LOSS{background:#7f1d1d;color:#fecaca}.nbtp-PUSH,.nbtp-PENDING{background:#334155;color:#e2e8f0}
+.nbtp-WIN{background:#064e3b;color:#6ee7b7}.nbtp-LOSS{background:#7f1d1d;color:#fecaca}.nbtp-PUSH,.nbtp-PENDING{background:#334155;color:#ffffff}
 .nbtp-pos{color:#34d399}.nbtp-neg{color:#f87171}
 .nbtp-rt{width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:12px}
 .nbtp-rt th,.nbtp-rt td{padding:6px 7px;border-bottom:1px solid #1f2a44;text-align:left}
@@ -32317,21 +32338,21 @@ _DMP_UI = r"""
 <style>
 #dmpOv{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
 #dmpOv.open{display:block}
-#dmpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#e2e8f0;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#dmpPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .dmp-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.68rem;font-weight:700;letter-spacing:.03em;margin-left:6px}
 .dmp-best{background:#052e16;color:#4ade80;border:1px solid #166534}
 .dmp-worst{background:#450a0a;color:#f87171;border:1px solid #991b1b}
-.dmp-neu{background:#1e293b;color:#cbd5e1;border:1px solid #334155}
+.dmp-neu{background:#1e293b;color:#ffffff;border:1px solid #334155}
 .dmp-tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:.68rem;font-weight:700;background:#172554;color:#93c5fd;margin-left:6px}
 .dmp-tkt{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-top:8px}
 .dmp-tkt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:.82rem}
 .dmp-tbl{width:100%;border-collapse:collapse;font-size:.78rem}
 .dmp-tbl th,.dmp-tbl td{padding:5px 6px;border-top:1px solid #1e293b;text-align:left}
-.dmp-tbl th{color:#94a3b8;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;border-top:none}
+.dmp-tbl th{color:#ffffff;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;border-top:none}
 .dmp-started{color:#facc15;font-size:.68rem;font-weight:700;margin-left:5px}
 .dmp-res-WIN{color:#4ade80;font-weight:700}
 .dmp-res-LOSS{color:#f87171;font-weight:700}
-.dmp-res-PUSH{color:#94a3b8;font-weight:700}
+.dmp-res-PUSH{color:#ffffff;font-weight:700}
 .dmp-res-PENDING{color:#facc15;font-weight:700}
 @media(max-width:640px){#dmpOv{padding:8px 4px}}
 </style>
@@ -32399,11 +32420,11 @@ _DMP_UI = r"""
 
         (it.tickets||[]).forEach(function(t){
           if(!t.ready){
-            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#94a3b8">No qualifying '+t.legs_n+'-Leg ticket today ('+t.available+' priced plays available from #'+it.start_rank+')</span></div></div>';
+            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#ffffff">No qualifying '+t.legs_n+'-Leg ticket today ('+t.available+' priced plays available from #'+it.start_rank+')</span></div></div>';
             return;
           }
           if(!window.MPA_BANK.ticketOk(t)){
-            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#94a3b8">Filtered out by Sweet Spot Odds (-150 to +120)</span></div></div>';
+            h+='<div class="dmp-tkt"><div class="dmp-tkt-h"><b>'+t.legs_n+'-Leg Parlay</b><span style="color:#ffffff">Filtered out by Sweet Spot Odds (-150 to +120)</span></div></div>';
             return;
           }
           var tst=window.MPA_BANK.stakeFor('dmp',t.legs_n,stake());
@@ -32419,7 +32440,7 @@ _DMP_UI = r"""
             var mu=(lg.team||'')+(lg.opp?(' vs '+lg.opp):'');
             h+='<tr><td>#'+(lg.board_rank||'')+'</td><td><b>'+esc(lg.name)+'</b>'+(lg.started?'<span class="dmp-started">STARTED</span>':'')+'</td>'
               +'<td>'+esc(mu)+'</td><td>'+esc(sideTxt+lineTxt+(lg.market||''))+'</td>'
-              +'<td><b>'+esc(fmtOdds(lg.odds))+'</b></td><td style="color:#94a3b8">'+esc(lg.book||'-')+'</td></tr>';
+              +'<td><b>'+esc(fmtOdds(lg.odds))+'</b></td><td style="color:#ffffff">'+esc(lg.book||'-')+'</td></tr>';
           });
           h+='</tbody></table></div>';
         });
@@ -32513,7 +32534,7 @@ _DMP_UI = r"""
   function load(){
     var b=el('dmpBody');
     if(!b)return;
-    b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Loading Daily Master Plan ('+(S.tab==='today'?'Today&rsquo;s Picks':'Track Record')+')...</div>';
+    b.innerHTML='<div style="padding:28px;text-align:center;color:#ffffff">Loading Daily Master Plan ('+(S.tab==='today'?'Today&rsquo;s Picks':'Track Record')+')...</div>';
     var url=S.tab==='today'?('/api/daily-master-plan?mode='+encodeURIComponent(S.mode)):('/api/daily-master-plan/record?mode='+encodeURIComponent(S.mode));
     fetch(url,{cache:'no-store'})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
@@ -32541,7 +32562,7 @@ _DMP_UI = r"""
     if(el('dmpTabToday'))el('dmpTabToday').classList.remove('on');
     if(el('dmpTabRec'))el('dmpTabRec').classList.add('on');
     var b=el('dmpBody');
-    if(b)b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Settling Start at #'+esc(S.mode)+' Track Record...</div>';
+    if(b)b.innerHTML='<div style="padding:28px;text-align:center;color:#ffffff">Settling Start at #'+esc(S.mode)+' Track Record...</div>';
     fetch('/api/daily-master-plan/results?mode='+encodeURIComponent(S.mode),{method:'POST',cache:'no-store'})
       .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
       .then(function(d){if(d&&d.error)throw new Error(d.error);S.last=d;S.lastTab='record';paint();})
@@ -33440,33 +33461,33 @@ _SLG_UI = """
 <style>
 #slgOv{position:fixed;inset:0;z-index:10065;display:none;background:rgba(2,6,23,.86);overflow-y:auto;padding:18px 12px 48px}
 #slgOv.open{display:block}
-#slgPanel{max-width:1160px;margin:0 auto;background:#0b1220;border:1px solid #1e293b;border-radius:14px;color:#e2e8f0;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+#slgPanel{max-width:1160px;margin:0 auto;background:#0b1220;border:1px solid #1e293b;border-radius:14px;color:#ffffff;box-shadow:0 24px 64px rgba(0,0,0,.6)}
 .slg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-bottom:1px solid #1e293b;background:#0f172a}
-.slg-btn{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:8px;padding:6px 12px;font-size:.76rem;font-weight:700;cursor:pointer}
+.slg-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;font-size:.76rem;font-weight:700;cursor:pointer}
 .slg-btn.on{background:#16a34a;border-color:#22c55e;color:#fff}
 .slg-sec{margin:14px 16px;background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px 14px}
 .slg-day{margin:0 16px 8px;background:#0f172a;border:1px solid #1f2a44;border-radius:10px}
-.slg-day summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:.84rem;color:#e2e8f0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.slg-day summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:.84rem;color:#ffffff;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .slg-rtkt{background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;margin-bottom:8px}
 .slg-rtkt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid rgba(30,41,59,.7);font-size:.82rem;color:#f8fafc}
 .slg-rleg{display:grid;grid-template-columns:minmax(130px,1.4fr) minmax(110px,1.1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(30,41,59,.45);font-size:.78rem}
 .slg-rbadge{display:inline-block;font-weight:800;font-size:.66rem;border-radius:6px;padding:2px 7px}
-.slg-rfoot{text-align:right;font-size:.74rem;color:#94a3b8;padding-top:6px}
-.slg-rfoot b{color:#e2e8f0}
+.slg-rfoot{text-align:right;font-size:.74rem;color:#ffffff;padding-top:6px}
+.slg-rfoot b{color:#ffffff}
 @media(max-width:680px){.slg-rleg{grid-template-columns:1fr auto}}
 .slg-sec-h{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .slg-tcard{background:#090f1c;border:1px solid #1e293b;border-radius:10px;padding:11px 13px;margin-bottom:10px}
 .slg-th{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .slg-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.72rem;font-weight:800}
 .slg-bk{background:#14532d;color:#86efac;border:1px solid #22c55e}
-.slg-excl{background:#581c87;color:#e9d5ff;border:1px solid #a855f7}
+.slg-excl{background:#581c87;color:#ffffff;border:1px solid #a855f7}
 .slg-gap{background:#78350f;color:#fde68a;border:1px solid #f59e0b}
-.slg-neu{background:#1e293b;color:#cbd5e1;border:1px solid #334155}
+.slg-neu{background:#1e293b;color:#ffffff;border:1px solid #334155}
 .slg-tbl{width:100%;border-collapse:collapse;font-size:.78rem}
-.slg-tbl th{text-align:left;color:#94a3b8;font-size:.69rem;text-transform:uppercase;padding:5px 7px;border-bottom:1px solid #1e293b}
+.slg-tbl th{text-align:left;color:#ffffff;font-size:.69rem;text-transform:uppercase;padding:5px 7px;border-bottom:1px solid #1e293b}
 .slg-tbl td{padding:6px 7px;border-bottom:1px solid rgba(30,41,59,.55)}
 .slg-comp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:7px;border-top:1px dashed #1e293b;font-size:.71rem}
-.slg-cchip{padding:2px 8px;border-radius:6px;background:#111c32;border:1px solid #1e293b;color:#94a3b8}
+.slg-cchip{padding:2px 8px;border-radius:6px;background:#111c32;border:1px solid #1e293b;color:#ffffff}
 .slg-cchip.win{background:#052e16;border-color:#22c55e;color:#86efac;font-weight:700}
 </style>
 <div id="slgOv" role="dialog" aria-modal="true" aria-labelledby="slgTitle" onclick="if(event.target===this)closeSportsbookGaps()">
@@ -33518,17 +33539,17 @@ _SLG_UI = """
   function paintToday(){
     window.MPA_BANK.register('slg',slgPaint);
     var d=S.data,b=el('slgBody'),st=stake();
-    if(!d){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No data yet.</div>';return;}
+    if(!d){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">No data yet.</div>';return;}
     var tixN=0,riskTot=0;
     (d.groups||[]).forEach(function(g){if(S.size&&g.size!==S.size)return;var ts=g.tickets||[];tixN+=ts.length;riskTot+=ts.length*window.MPA_BANK.stakeFor('slg',g.size,st);});
     var dowLabel=((S.scope==='dow')?(d.dow+' Top 3'):'All-Time Top 3')+(S.sort==='win'?' by Win %':' by ROI');
     var h='<div style="padding:10px 16px 0">'+window.MPA_BANK.todayStrip({id:'slg',date:d.date,tickets:tixN,risk:riskTot,flatDef:st,inputId:'slgStake'})+'</div>';
-    h+='<div style="padding:4px 16px 2px;font-size:.78rem;color:#94a3b8">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</div>';
+    h+='<div style="padding:4px 16px 2px;font-size:.78rem;color:#ffffff">Comparing all Canadian sportsbooks on <b style="color:#f8fafc">'+esc(d.date)+' ('+esc(d.dow)+')</b> &middot; '+esc(dowLabel)+' &middot; '+esc(d.quotes_count)+' player-stat book quotes loaded. Picks the book with the best line gaps (highest line on Unders, lowest on Overs), full-ticket coverage, and best payout odds.</div>';
     (d.groups||[]).forEach(function(g){
       if(S.size&&g.size!==S.size)return;
       h+='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">'+esc(g.label)+' &mdash; Top '+esc((g.tickets||[]).length)+'</b></div>';
       if(!(g.tickets||[]).length){
-        h+='<div style="color:#64748b;font-size:.8rem;padding:8px 0">No qualifying '+esc(g.label)+' with full Canadian book coverage today.</div></div>';
+        h+='<div style="color:#ffffff;font-size:.8rem;padding:8px 0">No qualifying '+esc(g.label)+' with full Canadian book coverage today.</div></div>';
         return;
       }
       g.tickets.forEach(function(t){
@@ -33536,11 +33557,11 @@ _SLG_UI = """
         var pay=(tst*Number(t.dec_mult||1)).toFixed(2),prof=(tst*(Number(t.dec_mult||1)-1)).toFixed(2);
         var gapBadge=Number(t.total_gap||0)>0?'<span class="slg-pill slg-gap">+'+Number(t.total_gap).toFixed(1)+' Line Gap</span>':'';
         var exclBadge=t.exclusive?'<span class="slg-pill slg-excl">ONLY ON '+esc(t.best_book.toUpperCase())+'</span>':'';
-        h+='<div class="slg-tcard"><div class="slg-th"><div><b>#'+t.rank+' '+esc(t.category)+'</b> <span style="color:#94a3b8;font-size:.75rem">('+esc(t.section)+' &middot; '+t.cat_wins+'-'+t.cat_losses+' '+Number(t.cat_win_pct).toFixed(1)+'% &middot; ROI +'+(Number(t.cat_roi).toFixed(1))+'%)</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="slg-pill slg-bk">Best Book: '+esc(t.best_book)+' ('+esc(t.comb_odds_str)+')</span>'+exclBadge+gapBadge+'<span style="font-size:.76rem;color:#86efac;font-weight:700">Bet $'+tst.toFixed(2)+' &middot; Pays $'+pay+' (+$'+prof+')</span></div></div>';
+        h+='<div class="slg-tcard"><div class="slg-th"><div><b>#'+t.rank+' '+esc(t.category)+'</b> <span style="color:#ffffff;font-size:.75rem">('+esc(t.section)+' &middot; '+t.cat_wins+'-'+t.cat_losses+' '+Number(t.cat_win_pct).toFixed(1)+'% &middot; ROI +'+(Number(t.cat_roi).toFixed(1))+'%)</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="slg-pill slg-bk">Best Book: '+esc(t.best_book)+' ('+esc(t.comb_odds_str)+')</span>'+exclBadge+gapBadge+'<span style="font-size:.76rem;color:#86efac;font-weight:700">Bet $'+tst.toFixed(2)+' &middot; Pays $'+pay+' (+$'+prof+')</span></div></div>';
         h+='<table class="slg-tbl"><thead><tr><th>#</th><th>Player</th><th>Matchup</th><th>Pick</th><th>Odds</th><th>Line Gap vs Other Books</th></tr></thead><tbody>';
         (t.legs||[]).forEach(function(lg){
-          var gtxt=Number(lg.line_gap||0)>0?('<span style="color:#fde68a;font-weight:700">+'+Number(lg.line_gap).toFixed(1)+' edge</span> <span style="color:#94a3b8">vs '+esc(lg.worse_vs)+'</span>'):'<span style="color:#64748b">Same line</span>';
-          h+='<tr><td>#'+lg.rank+'</td><td><b>'+esc(lg.player)+'</b></td><td style="color:#94a3b8">'+esc(lg.matchup)+'</td><td style="color:'+(lg.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(lg.side)+' '+esc(lg.line)+' '+esc(lg.category)+'</td><td><b>'+esc(lg.odds)+'</b> <span style="color:#64748b;font-size:.7rem">'+esc(lg.book)+'</span></td><td>'+gtxt+'</td></tr>';
+          var gtxt=Number(lg.line_gap||0)>0?('<span style="color:#fde68a;font-weight:700">+'+Number(lg.line_gap).toFixed(1)+' edge</span> <span style="color:#ffffff">vs '+esc(lg.worse_vs)+'</span>'):'<span style="color:#ffffff">Same line</span>';
+          h+='<tr><td>#'+lg.rank+'</td><td><b>'+esc(lg.player)+'</b></td><td style="color:#ffffff">'+esc(lg.matchup)+'</td><td style="color:'+(lg.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(lg.side)+' '+esc(lg.line)+' '+esc(lg.category)+'</td><td><b>'+esc(lg.odds)+'</b> <span style="color:#ffffff;font-size:.7rem">'+esc(lg.book)+'</span></td><td>'+gtxt+'</td></tr>';
         });
         h+='</tbody></table><div class="slg-comp">';
         (t.comparisons||[]).forEach(function(c){
@@ -33556,10 +33577,10 @@ _SLG_UI = """
   function paintGaps(){
     var d=S.data,b=el('slgBody');
     var list=(d&&d.biggest_gaps)||[];
-    if(!list.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">No 0.5+ sportsbook line gaps found on today&#39;s boards yet.</div>';return;}
+    if(!list.length){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">No 0.5+ sportsbook line gaps found on today&#39;s boards yet.</div>';return;}
     var h='<div class="slg-sec"><div class="slg-sec-h"><b style="font-size:.95rem;color:#f8fafc">Top '+list.length+' Biggest Single-Leg Line Gaps Today ('+esc(d.date)+')</b></div><table class="slg-tbl"><thead><tr><th>Player</th><th>Play</th><th>Gap</th><th>Best Book</th><th>Worst Book</th><th>All Canadian Books</th></tr></thead><tbody>';
     list.forEach(function(g){
-      h+='<tr><td><b>'+esc(g.player)+'</b> <span style="color:#64748b;font-size:.7rem">'+esc(g.team)+' vs '+esc(g.opp)+'</span></td><td style="color:'+(g.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(g.side)+' '+esc(g.category)+'</td><td><span class="slg-pill slg-gap">+'+Number(g.gap).toFixed(1)+'</span></td><td><b style="color:#86efac">'+esc(g.best_book)+'</b> '+esc(g.best_line)+' ('+esc(g.best_odds)+')</td><td style="color:#fca5a5">'+esc(g.worst_book)+' '+esc(g.worst_line)+' ('+esc(g.worst_odds)+')</td><td style="color:#94a3b8;font-size:.7rem">'+esc(g.all_books)+'</td></tr>';
+      h+='<tr><td><b>'+esc(g.player)+'</b> <span style="color:#ffffff;font-size:.7rem">'+esc(g.team)+' vs '+esc(g.opp)+'</span></td><td style="color:'+(g.side==='OVER'?'#4ade80':'#f87171')+';font-weight:700">'+esc(g.side)+' '+esc(g.category)+'</td><td><span class="slg-pill slg-gap">+'+Number(g.gap).toFixed(1)+'</span></td><td><b style="color:#86efac">'+esc(g.best_book)+'</b> '+esc(g.best_line)+' ('+esc(g.best_odds)+')</td><td style="color:#fca5a5">'+esc(g.worst_book)+' '+esc(g.worst_line)+' ('+esc(g.worst_odds)+')</td><td style="color:#ffffff;font-size:.7rem">'+esc(g.all_books)+'</td></tr>';
     });
     h+='</tbody></table></div>';
     b.innerHTML=h;
@@ -33567,7 +33588,7 @@ _SLG_UI = """
   function paintRec(){
     window.MPA_BANK.register('slg',slgPaint);
     var r=S.rec,b=el('slgBody'),st=stake();
-    if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#94a3b8">Loading Track Record...</div>';return;}
+    if(!r){b.innerHTML='<div style="padding:26px;text-align:center;color:#ffffff">Loading Track Record...</div>';return;}
     var w=0,l=0,pu=0,pe=0,betNum=0,decBet=0,pendBet=0,retNum=0,netNum=0;
     (r.by_size||[]).forEach(function(s){
       var ss=window.MPA_BANK.stakeFor('slg',s.size,st);
@@ -33586,7 +33607,7 @@ _SLG_UI = """
     });
     h+='</tbody></table>';
     if((r.by_book||[]).length){
-      h+='<div style="margin-top:12px"><b style="font-size:.82rem;color:#cbd5e1">By Winning Sportsbook</b><div class="slg-comp">';
+      h+='<div style="margin-top:12px"><b style="font-size:.82rem;color:#ffffff">By Winning Sportsbook</b><div class="slg-comp">';
       r.by_book.forEach(function(bk){
         h+='<span class="slg-cchip">'+esc(bk.book)+': '+bk.wins+'-'+bk.losses+' ('+Number(bk.win_pct).toFixed(1)+'%, '+(bk.roi>=0?'+':'')+Number(bk.roi).toFixed(1)+'%)</span>';
       });
@@ -33604,17 +33625,17 @@ _SLG_UI = """
         var rb=res==='WIN'?'background:#064e3b;color:#6ee7b7':(res==='LOSS'?'background:#7f1d1d;color:#fca5a5':'background:#334155;color:#fde68a');
         var nc=net>=0?'#4ade80':'#f87171';
         var szLbl=sz===1?'Single':(sz+'-Leg');
-        h+='<div class="slg-rtkt"><div class="slg-rtkt-h"><span><b>'+szLbl+' &middot; '+esc(tk.category)+'</b> <small style="color:#94a3b8">#'+esc(tk.rank)+' &middot; '+esc(tk.best_book||'')+'</small></span>'
+        h+='<div class="slg-rtkt"><div class="slg-rtkt-h"><span><b>'+szLbl+' &middot; '+esc(tk.category)+'</b> <small style="color:#ffffff">#'+esc(tk.rank)+' &middot; '+esc(tk.best_book||'')+'</small></span>'
           +'<span><span class="slg-rbadge" style="'+rb+'">'+esc(res)+'</span>'+(res==='WIN'||res==='LOSS'?' <b style="color:'+nc+'">'+(net>=0?'+':'-')+'$'+Math.abs(net).toFixed(2)+'</b>':'')+'</span></div>';
         (tk.legs||[]).forEach(function(lg){
           var lr=lg.result||'PENDING';
           var lrb=lr==='WIN'?'background:#064e3b;color:#6ee7b7':(lr==='LOSS'?'background:#7f1d1d;color:#fca5a5':'background:#334155;color:#fde68a');
           var sd=(lg.side||'').toUpperCase()==='UNDER'?'U':'O';
           var mu=lg.matchup||((lg.team&&lg.opp)?(lg.team+' vs '+lg.opp):(lg.team||''));
-          h+='<div class="slg-rleg"><div><b style="color:#f8fafc">'+esc(lg.player||lg.name||'')+'</b>'+(mu?'<div style="font-size:.7rem;color:#64748b">'+esc(mu)+'</div>':'')+'</div>'
-            +'<div style="color:#e2e8f0">'+esc(lg.stat||lg.category||'')+' <b>'+sd+' '+esc(lg.line!=null?lg.line:'')+'</b></div>'
-            +'<div style="text-align:right"><div style="color:#cbd5e1;font-weight:700">'+esc(lg.odds||'')+'</div><div style="font-size:.68rem;color:#64748b">'+esc(tk.best_book||'')+'</div></div>'
-            +'<div style="text-align:right"><span class="slg-rbadge" style="'+lrb+'">'+esc(lr)+'</span>'+(lg.actual!=null&&lg.actual!==''?'<div style="font-size:.68rem;color:#94a3b8;margin-top:2px">actual '+esc(lg.actual)+'</div>':'')+'</div></div>';
+          h+='<div class="slg-rleg"><div><b style="color:#f8fafc">'+esc(lg.player||lg.name||'')+'</b>'+(mu?'<div style="font-size:.7rem;color:#ffffff">'+esc(mu)+'</div>':'')+'</div>'
+            +'<div style="color:#ffffff">'+esc(lg.stat||lg.category||'')+' <b>'+sd+' '+esc(lg.line!=null?lg.line:'')+'</b></div>'
+            +'<div style="text-align:right"><div style="color:#ffffff;font-weight:700">'+esc(lg.odds||'')+'</div><div style="font-size:.68rem;color:#ffffff">'+esc(tk.best_book||'')+'</div></div>'
+            +'<div style="text-align:right"><span class="slg-rbadge" style="'+lrb+'">'+esc(lr)+'</span>'+(lg.actual!=null&&lg.actual!==''?'<div style="font-size:.68rem;color:#ffffff;margin-top:2px">actual '+esc(lg.actual)+'</div>':'')+'</div></div>';
         });
         h+='<div class="slg-rfoot">Parlay odds <b>'+esc(tk.comb_odds_str||'')+'</b> &nbsp; Bet <b>$'+tkSt.toFixed(2)+'</b> &nbsp; Return <b>$'+ret.toFixed(2)+'</b></div></div>';
       });
@@ -33627,7 +33648,7 @@ _SLG_UI = """
   function load(refresh,settle){
     var b=el('slgBody');if(!b)return;
     var reqId=++_slgReq,wantTab=S.tab;
-    b.innerHTML='<div style="padding:28px;text-align:center;color:#94a3b8">Loading Sportsbook Line Gaps...</div>';
+    b.innerHTML='<div style="padding:28px;text-align:center;color:#ffffff">Loading Sportsbook Line Gaps...</div>';
     var url=(wantTab==='record')?('/api/sportsbook-gaps/record?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(settle?'&settle=1':'')):('/api/sportsbook-gaps?scope='+encodeURIComponent(S.scope)+'&sort_by='+encodeURIComponent(S.sort)+(refresh?'&refresh=1':''));
     fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(d){
       if(d&&d.error)throw new Error(d.error);
@@ -33707,16 +33728,16 @@ body.pbx-lock #nba-bet-modal{z-index:10025!important}
 .pbx-th b{font-size:1.05rem}.pbx-th span{font-size:1.6rem;font-weight:900;color:#fbbf24}
 .pbx-leg{border-top:1px solid #263247;padding:10px 0;margin-top:8px}.pbx-leg.locked{border-top-color:#f59e0b}
 .pbx-leg .top{display:flex;justify-content:space-between;gap:8px}.pbx .pbx-leg .who{background:none;padding:0;font-size:1.1rem;font-weight:900;text-align:left}
-.pbx-leg .odds{font-size:1.1rem}.pbx-leg .mid{font-size:1rem;font-weight:700;margin-top:2px}.pbx-leg .meta{font-size:.85rem;color:#d5ddea;margin-top:2px}
+.pbx-leg .odds{font-size:1.1rem}.pbx-leg .mid{font-size:1rem;font-weight:700;margin-top:2px}.pbx-leg .meta{font-size:.85rem;color:#ffffff;margin-top:2px}
 .pbx .ov{color:#4ade80;font-weight:900}.pbx .un{color:#f87171;font-weight:900}.pbx-sides .ov,.pbx-sides .un{color:#fff}
 .pbx-leg .acts{display:flex;gap:6px;margin-top:7px}.pbx-leg .acts button{background:#23304a;border-radius:7px;padding:5px 9px;font-size:.85rem;font-weight:700}
 .pbx-pay{display:flex;gap:18px;align-items:flex-end;border-top:1px solid #263247;padding-top:10px}
 .pbx-pay small{display:block;font-size:.85rem}.pbx-pay b{font-size:1.3rem;color:#4ade80}.pbx-pay button{margin-left:auto;background:#23304a;border-radius:8px;padding:8px 14px;font-weight:800}
 .pbx-stake{display:block;margin-top:12px;font-weight:800}.pbx-stake input{display:block;width:130px;margin-top:5px}
-.pbx-fine{margin-top:8px;font-size:.82rem;color:#d5ddea}
+.pbx-fine{margin-top:8px;font-size:.82rem;color:#ffffff}
 .pbx-find{width:100%;box-sizing:border-box;margin-bottom:10px}
 .pbx-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,.8fr) 70px 44px;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid #263247}
-.pbx-row b,.pbx-row span{font-size:1.02rem}.pbx-row small{display:block;font-size:.83rem;color:#d5ddea}
+.pbx-row b,.pbx-row span{font-size:1.02rem}.pbx-row small{display:block;font-size:.83rem;color:#ffffff}
 .pbx-row button{width:40px;height:40px;border-radius:50%;background:#2563eb;font-size:1.4rem;font-weight:900}.pbx-row button:disabled{background:#16a34a;cursor:default}
 .pbx .pbx-jump{display:none}
 @media(max-width:900px){.pbx-body{grid-template-columns:1fr}.pbx aside{position:static;max-height:none}.pbx .pbx-jump{display:block;position:sticky;bottom:6px;width:100%;margin-top:12px;background:#2563eb;border-radius:12px;padding:13px;font-size:1.05rem;font-weight:900}}
@@ -34082,71 +34103,71 @@ _MPA_NBACARD_UI = r"""<style>
 .nbc-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;padding-right:30px}
 .nbc-hs{position:relative;width:62px;height:62px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid var(--acc);display:flex;align-items:center;justify-content:center;cursor:pointer}
 .nbc-hs-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:2}
-.nbc-ini{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:#9ca3af;z-index:1}
+.nbc-ini{font-family:'Playfair Display',serif;font-weight:800;font-size:1.2rem;color:#ffffff;z-index:1}
 .nbc-logo{position:absolute;right:-5px;bottom:-4px;width:25px;height:25px;z-index:3;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:50%;padding:2px;object-fit:contain}
 .nbc-id{flex:1;min-width:0}
 .nbc-name{font-weight:900;color:#fff;font-size:1.05rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nbc-meta{font-size:.76rem;color:#9ca3af;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.nbc-meta b{color:#e5e7eb}
-.nbc-meta2{font-size:.68rem;color:#6b7280;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbc-meta{font-size:.76rem;color:#ffffff;margin-top:4px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.nbc-meta b{color:#ffffff}
+.nbc-meta2{font-size:.68rem;color:#ffffff;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nbc-loc{font-size:.6rem;font-weight:900;letter-spacing:.06em;padding:2px 6px;border-radius:5px}
 .nbc-loc.home{background:rgba(74,222,128,.12);color:#4ade80;border:1px solid rgba(74,222,128,.3)}
 .nbc-loc.away{background:rgba(96,165,250,.12);color:#60a5fa;border:1px solid rgba(96,165,250,.3)}
-.nbc-pos{font-size:.6rem;font-weight:900;padding:2px 6px;border-radius:5px;background:#1f2937;color:#e5e7eb;border:1px solid #374151}
+.nbc-pos{font-size:.6rem;font-weight:900;padding:2px 6px;border-radius:5px;background:#1f2937;color:#ffffff;border:1px solid #374151}
 .nbc-tagrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .nbc-mkt{font-size:.74rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);padding:3px 9px;border-radius:6px;border:1px solid var(--acc);background:rgba(255,255,255,.03)}
 .nbc-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid;border-radius:12px;padding:10px 12px;margin-bottom:10px}
 .nbc-hero-l{min-width:0}
 .nbc-verdict{font-weight:900;font-size:1.25rem;letter-spacing:.01em;line-height:1.1}
-.nbc-hero-sub{font-size:.7rem;color:#9ca3af;margin-top:3px}
+.nbc-hero-sub{font-size:.7rem;color:#ffffff;margin-top:3px}
 .nbc-hero-r{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:0 0 auto}
 .nbc-px{display:flex;align-items:center;gap:6px;font-size:.78rem}
-.nbc-px span{color:#6b7280;font-weight:800;font-size:.66rem}
+.nbc-px span{color:#ffffff;font-weight:800;font-size:.66rem}
 .nbc-px b{font-family:monospace;color:#fbbf24;font-weight:900;font-size:.88rem}
-.nbc-px-none{color:#6b7280;font-size:.7rem;font-weight:700}
+.nbc-px-none{color:#ffffff;font-size:.7rem;font-weight:700}
 .nbc-tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
 .nbc-tile{background:#141414;border:1px solid #232323;border-radius:9px;padding:7px 8px;text-align:center;min-width:0}
-.nbc-tile .k{font-size:.56rem;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;font-weight:800;line-height:1.25}
+.nbc-tile .k{font-size:.56rem;color:#ffffff;text-transform:uppercase;letter-spacing:.04em;font-weight:800;line-height:1.25}
 .nbc-tile .v{font-weight:900;font-size:.92rem;margin-top:3px;color:#f3f4f6}
-.nbc-tile .v small{font-size:.66rem;color:#9ca3af;font-weight:700}
-.nbc-dim{color:#4b5563}
+.nbc-tile .v small{font-size:.66rem;color:#ffffff;font-weight:700}
+.nbc-dim{color:#ffffff}
 .nbc-form{margin-bottom:10px}
-.nbc-form-k{font-size:.62rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;font-weight:800;margin-bottom:5px}
-.nbc-form-k b{color:#e2e8f0}
+.nbc-form-k{font-size:.62rem;color:#ffffff;text-transform:uppercase;letter-spacing:.05em;font-weight:800;margin-bottom:5px}
+.nbc-form-k b{color:#ffffff}
 .nbc-chips{display:flex;flex-wrap:wrap;gap:4px}
 .nbc-chips span{min-width:26px;text-align:center;font-size:.74rem;font-weight:900;padding:3px 6px;border-radius:6px;border:1px solid}
-.nbc-why{background:#15130b;border:1px solid rgba(253,184,39,.22);border-radius:8px;padding:7px 9px;margin-bottom:10px;font-size:.72rem;line-height:1.4;color:#cbd5e1}
+.nbc-why{background:#15130b;border:1px solid rgba(253,184,39,.22);border-radius:8px;padding:7px 9px;margin-bottom:10px;font-size:.72rem;line-height:1.4;color:#ffffff}
 .nbc-why b{color:#fff}
 .nbc-why-k{color:#FDB827;font-weight:900;text-transform:uppercase;letter-spacing:.06em;margin-right:6px;font-size:.62rem}
 .nbc-sigs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
 .nbc-sig{font-size:.66rem;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
 .nbc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #222;padding-top:10px}
 .nbc-score{font-family:'Playfair Display',serif;font-weight:900;font-size:1.3rem;line-height:1;display:flex;align-items:baseline;gap:6px}
-.nbc-score small{font-family:'Source Sans Pro',sans-serif;font-size:.6rem;color:#6b7280;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-.nbc-tap{background:none;border:1px solid #333;color:#9ca3af;border-radius:8px;padding:6px 11px;font-size:.72rem;font-weight:800;cursor:pointer;transition:all .2s}
+.nbc-score small{font-family:'Source Sans Pro',sans-serif;font-size:.6rem;color:#ffffff;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.nbc-tap{background:none;border:1px solid #333;color:#ffffff;border-radius:8px;padding:6px 11px;font-size:.72rem;font-weight:800;cursor:pointer;transition:all .2s}
 .nbc-tap:hover{border-color:var(--acc);color:var(--acc)}
 #nflLadOv.pm-ov{position:fixed;inset:0;background:rgba(2,6,23,.84);z-index:10030;display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(4px)}
-.nba-pc{background:linear-gradient(170deg,#111827,#0a0f1c);border:1px solid #334155;border-top:3px solid;border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7);color:#e2e8f0;text-align:left}
+.nba-pc{background:linear-gradient(170deg,#111827,#0a0f1c);border:1px solid #334155;border-top:3px solid;border-radius:18px;max-width:600px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.7);color:#ffffff;text-align:left}
 .nba-pc-hd{display:flex;align-items:center;gap:14px;padding:18px 18px 14px;background:radial-gradient(ellipse at top left,rgba(99,102,241,.18),transparent 65%)}
-.nba-pc-hs{position:relative;width:68px;height:68px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;color:#94a3b8}
+.nba-pc-hs{position:relative;width:68px;height:68px;flex:0 0 auto;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2a3445,#141922);border:2px solid;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.25rem;color:#ffffff}
 .nba-pc-hs .face{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .nba-pc-hs .team{position:absolute;right:-5px;bottom:-4px;width:27px;height:27px;background:#0b1220;border:1px solid #334155;border-radius:50%;padding:2px;object-fit:contain}
 .nba-pc-name{color:#fff;font-size:1.22rem;font-weight:900;line-height:1.15}
-.nba-pc-meta{color:#cbd5e1;font-size:.8rem;font-weight:700;margin-top:4px}
+.nba-pc-meta{color:#ffffff;font-size:.8rem;font-weight:700;margin-top:4px}
 .nba-pc-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .nba-pc-badge{font-size:.68rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;border:1px solid rgba(165,180,252,.45);background:rgba(99,102,241,.12);padding:3px 8px;border-radius:6px}
-.nba-pc-x{align-self:flex-start;background:#1e293b;border:0;color:#cbd5e1;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0}
+.nba-pc-x{align-self:flex-start;background:#1e293b;border:0;color:#ffffff;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0}
 .nba-pc-bd{padding:4px 18px 18px}
 .nba-pc-k{color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
-.nba-pc-dim{color:#94a3b8;font-size:.7rem}
-.nba-pc-sub{color:#cbd5e1;font-size:.8rem;margin-top:2px}.nba-pc-sub b{color:#fbbf24;font-family:monospace;font-size:.92rem}
+.nba-pc-dim{color:#ffffff;font-size:.7rem}
+.nba-pc-sub{color:#ffffff;font-size:.8rem;margin-top:2px}.nba-pc-sub b{color:#fbbf24;font-family:monospace;font-size:.92rem}
 .nba-pc-play{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid;border-radius:14px;padding:13px 15px}
 .nba-pc-edge{text-align:center;border:1px solid;border-radius:12px;padding:8px 12px}.nba-pc-edge b{display:block;font-size:1.35rem;line-height:1}.nba-pc-edge span{font-size:.62rem;font-weight:900}
 .nba-pc-edge.up{color:#4ade80;border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.1)}.nba-pc-edge.down{color:#f87171;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.1)}
 .nba-pc-sec,.nba-sl{margin-top:12px;background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:12px 14px}
 .nba-pc-bar{position:relative;height:12px;background:#1e293b;border-radius:999px}
 .nba-pc-bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#4338ca,#818cf8);border-radius:999px}
-.nba-pc-bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:#f8fafc;border-radius:2px}
+::placeholder{color:#ffffff!important;opacity:.85}.nba-pc-bar em{position:absolute;top:-4px;bottom:-4px;width:3px;background:#f8fafc;border-radius:2px}
 .nba-pc-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .nba-pc-tile{background:#0f172a;border:1px solid #1e293b;border-radius:11px;padding:10px;text-align:center}.nba-pc-tile .v{font-weight:900;font-size:1.05rem}
 .nba-pc-chips{display:flex;flex-wrap:wrap;gap:5px}
@@ -34157,11 +34178,11 @@ _MPA_NBACARD_UI = r"""<style>
 .nba-sl-line{display:flex;align-items:center;justify-content:center;gap:18px}
 .nba-sl-line button{width:40px;height:40px;border-radius:50%;background:#2563eb;color:#fff;border:0;font-size:1.4rem;font-weight:900;cursor:pointer}
 .nba-sl-val{min-width:110px;text-align:center;font-size:1.9rem;font-weight:900;color:#fff;line-height:1.1}
-.nba-sl-val small{display:block;font-size:.62rem;color:#fbbf24;letter-spacing:.08em}.nba-sl-val small.alt{color:#94a3b8}
+.nba-sl-val small{display:block;font-size:.62rem;color:#fbbf24;letter-spacing:.08em}.nba-sl-val small.alt{color:#ffffff}
 .nba-sl input[type=range]{width:100%;margin:10px 0;accent-color:#3b82f6;height:28px;cursor:pointer}
 .nba-sl-row{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:7px 0;border-top:1px solid #1e293b;font-weight:900;font-size:.95rem;text-align:center}
-.nba-sl-row>span:first-child{text-align:left;color:#cbd5e1;font-size:.82rem}
-.nba-sl-row.head{font-size:.78rem;border-top:0}.nba-sl-row small{font-size:.72rem;opacity:.85}.nba-sl-none{color:#64748b}
+.nba-sl-row>span:first-child{text-align:left;color:#ffffff;font-size:.82rem}
+.nba-sl-row.head{font-size:.78rem;border-top:0}.nba-sl-row small{font-size:.72rem;opacity:.85}.nba-sl-none{color:#ffffff}
 .nbc-full{flex:1;background:#2563eb;border:0;color:#fff;border-radius:9px;padding:10px 12px;font-size:.84rem;font-weight:800;cursor:pointer;font-family:inherit}
 .nbc-full:hover{background:#1d4ed8}
 .nbc-tiles.three{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -34175,7 +34196,7 @@ _MPA_NBACARD_UI = r"""<style>
 var E=function(s){return _esc(String(s==null?'':s));};
 var S={},sn=0,bets=0;
 function clr(v){return v>=80?'#4ade80':v>=65?'#fbbf24':'#f87171';}
-function dclr(d){return d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#9ca3af';}
+function dclr(d){return d==='OVER'?'#4ade80':d==='UNDER'?'#f87171':'#ffffff';}
 function num(v){return v==null||v===''||!isFinite(Number(v))?null:Number(v);}
 function sideOf(p){var s=String(p.pick||'').toUpperCase();return s==='OVER'||s==='UNDER'?s:'';}
 function lineOf(p){return num(p.realLine!=null?p.realLine:p.dispLine);}
@@ -34206,7 +34227,7 @@ function extraBadges(p,cls){
   return out+_nflWeatherPill(p,true);
 }
 function tag(k,v){return '<div class="nbc-tile"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
-function sgn(g){return g>0?'#4ade80':g<0?'#f87171':'#94a3b8';}
+function sgn(g){return g>0?'#4ade80':g<0?'#f87171':'#ffffff';}
 function rate(h,t,r){if(!Number(t))return '—';var x=num(r);if(x==null)x=r1(Number(h)/Number(t)*100);return '<span style="color:'+clr(x)+'">'+Math.round(Number(h))+'/'+t+'</span> <small>'+r1(x)+'%</small>';}
 function boardTiles(p){
   var side=sideOf(p),line=lineOf(p),a=vals(p.glog),out=[],pr=prob(p),m=mean(a);
@@ -34217,7 +34238,7 @@ function boardTiles(p){
 }
 window.nflCard=function(p,i){
   var key=_ladKey(p);window.__NFLLAD__[key]=p;
-  var side=sideOf(p),line=p.dispLine,color=side?dclr(side):'#9ca3af',pr=prob(p),tiles=boardTiles(p),l=loc(p);
+  var side=sideOf(p),line=p.dispLine,color=side?dclr(side):'#ffffff',pr=prob(p),tiles=boardTiles(p),l=loc(p);
   var ov=am(p.realOdds),un=am(p.realUnderOdds),real=p.realLine!=null;
   var px=real&&(ov||un)?(ov?'<div class="nbc-px" title="'+E(_nflSideBook(p,'OVER'))+'"><span>O</span><b>'+ov+'</b></div>':'')+(un?'<div class="nbc-px" title="'+E(_nflSideBook(p,'UNDER'))+'"><span>U</span><b>'+un+'</b></div>':'')
     :'<div class="nbc-px nbc-px-none">'+(real?'Odds n/a':'No book line')+'</div>';
@@ -34238,7 +34259,7 @@ window.nflCard=function(p,i){
       '<div class="nbc-verdict" style="color:'+color+'">'+(side?side+' '+(real?E(line):'~'+E(line)):'NO CONSENSUS')+'</div>'+
       '<div class="nbc-hero-sub">'+(real?'Book line '+E(line)+' · ':'')+E(p.mkt)+'</div></div><div class="nbc-hero-r">'+px+'</div></div>'+
     (tiles.length?'<div class="nbc-tiles three">'+tiles.join('')+'</div>':'')+
-    '<div class="nbc-foot"><div class="nbc-score" style="color:'+(pr==null?'#64748b':clr(pr))+'">'+(pr==null?'—':r1(pr)+'%')+'<small>hit rate</small></div>'+
+    '<div class="nbc-foot"><div class="nbc-score" style="color:'+(pr==null?'#ffffff':clr(pr))+'">'+(pr==null?'—':r1(pr)+'%')+'<small>hit rate</small></div>'+
       '<button type="button" class="nbc-full"'+open+'>Full Player Card</button></div></div>'+bet+'</div>';
 };
 // ── Alt line slider: move the line, see the hit rate ──
@@ -34272,10 +34293,10 @@ window._nflCardBet=function(key){closeNflLadder();_nflBetForm(key);};
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('nflLadOv'))closeNflLadder();});
 window.openNflLadder=function(key){
   var p=window.__NFLLAD__[key];if(!p)return;
-  var side=sideOf(p),line=lineOf(p),color=side?dclr(side):'#9ca3af',l=loc(p),real=p.realLine!=null;
+  var side=sideOf(p),line=lineOf(p),color=side?dclr(side):'#ffffff',l=loc(p),real=p.realLine!=null;
   var recent=vals(p.glog),opp=vals(p.vsOppLog);
   var hit=function(v){if(!side||line==null||v==null)return null;return side==='UNDER'?v<line:v>line;};
-  var chips=function(list){return list.length?list.map(function(g){var h=hit(num(g.v)),c=h==null?'#cbd5e1':(h?'#4ade80':'#f87171');
+  var chips=function(list){return list.length?list.map(function(g){var h=hit(num(g.v)),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
     return '<span class="nba-pc-chip" title="'+E(g.d)+(g.ha?' '+E(g.ha):'')+(g.o?' '+E(g.o):'')+'" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+E(g.v)+'</span>';}).join(''):'<span class="nba-pc-dim">No qualifying games</span>';};
   var cnt=function(a){return a.length&&side&&line!=null?a.filter(hit).length+'/'+a.length:'—';};
   var odds=side?_nflSideOdds(p,side):null,pr=prob(p),implied=null,o=num(odds);
@@ -34287,7 +34308,7 @@ window.openNflLadder=function(key){
     '<div style="color:'+color+';font-size:1.45rem;font-weight:900;line-height:1.15">'+(side?side+' '+E(p.dispLine):'NO CONSENSUS')+'</div><div class="nba-pc-sub">'+playSub+'</div></div>'+
     (edge==null?'':'<div class="nba-pc-edge '+(edge>=0?'up':'down')+'"><b>'+(edge>=0?'+':'')+edge.toFixed(1)+'%</b><span>EDGE</span></div>')+'</div>';
   if(pr!=null){
-    body+='<div class="nba-pc-sec"><div style="display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">APP HIT RATE '+side+' '+pr.toFixed(1)+'%</span><span style="color:#cbd5e1">'+(implied==null?'':'BOOK IMPLIED '+implied.toFixed(1)+'%')+'</span></div>'+
+    body+='<div class="nba-pc-sec"><div style="display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;margin-bottom:7px"><span style="color:#a5b4fc">APP HIT RATE '+side+' '+pr.toFixed(1)+'%</span><span style="color:#ffffff">'+(implied==null?'':'BOOK IMPLIED '+implied.toFixed(1)+'%')+'</span></div>'+
       '<div class="nba-pc-bar"><i style="width:'+pr.toFixed(1)+'%"></i>'+(implied==null?'':'<em style="left:calc('+implied.toFixed(1)+'% - 1px)"></em>')+'</div>'+
       (implied==null?'':'<div class="nba-pc-dim" style="margin-top:7px">White marker = sportsbook break-even. Bar past the marker = edge.</div>')+'</div>';
   }
