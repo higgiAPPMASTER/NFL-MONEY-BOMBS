@@ -15154,7 +15154,7 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-cmd-top{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
 .nfl-cmd-games{flex:1 1 300px;min-width:0}
 .nfl-cmd-top .nfl-slate{padding-bottom:2px}
-.nfl-cmd-top .nfl-cmd-lbl .hint,.nfl-cmd-mid .nfl-cmd-lbl .hint{color:#f59e0b}
+.nfl-cmd-top .nfl-cmd-lbl .hint,.nfl-cmd-mid .nfl-cmd-lbl .hint{color:#ffffff}
 .nfl-gtabs{display:flex;gap:3px;background:#0b0b0b;border:1px solid #232323;border-radius:12px;padding:4px;overflow-x:auto;scrollbar-width:none}
 .nfl-gtabs::-webkit-scrollbar{display:none}
 .nfl-gtab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;background:transparent;border:0;border-radius:9px;padding:8px 9px;letter-spacing:.04em;color:#ffffff;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
@@ -15256,7 +15256,7 @@ body.nfl-rec-open nav{z-index:195}
 #nflSearch::placeholder{color:#ffffff!important;opacity:1!important}
 @media(max-width:640px){#nflSearch{flex:1 1 100%!important;max-width:none!important}}
 .nfl-cmd .nfl-cmd-lbl{font-size:.98rem;font-weight:900;color:#f59e0b;letter-spacing:.1em}
-.nfl-cmd .nfl-cmd-lbl .hint{font-size:.85rem;font-weight:800;color:#f59e0b}
+.nfl-cmd .nfl-cmd-lbl .hint{font-size:.85rem;font-weight:800;color:#ffffff}
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
 body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"],body[data-nfl-pan="streaks"] .nfl-pan[data-pan="streaks"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
