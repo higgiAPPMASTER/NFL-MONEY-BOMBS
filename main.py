@@ -4348,11 +4348,64 @@ def _nfl_weather_play(res, pl, df):
         out["roleRiskBlockPremium"] = False
     return out
 
+# Tackle bump in rain/snow, from 2021-2025 outdoor regular-season games: rain games
+# added about 3% to linebackers and 4% to linemen; defensive backs did not gain.
+_NFL_WX_TACKLE_MARKETS = {"player_tackles_assists", "player_solo_tackles",
+                          "player_assists", "player_tackle_assists"}
+_NFL_WX_TACKLE_BOOST = {"LB": 1.03, "ILB": 1.03, "OLB": 1.03, "MLB": 1.03,
+                        "DL": 1.04, "DE": 1.04, "DT": 1.04, "NT": 1.04, "EDGE": 1.04}
+
+def _nfl_weather_tackles(row, snapshot):
+    """Bad Weather version of a tackle play, or None when weather adds nothing."""
+    if not _nfl_weather_mode(snapshot, "player_rush_yds"):
+        return None
+    if not set(snapshot.get("alert_tags") or []) & {"RAIN", "SNOW"}:
+        return None
+    position = str(row.get("position") or row.get("roster_position") or "").upper()
+    factor = _NFL_WX_TACKLE_BOOST.get(position)
+    pick = row.get("pick")
+    if not factor or not pick or row.get("betQualified") is False:
+        return None
+    try:
+        line, base = float(row["line"]), float(row["projAvg"])
+        score = float(row.get("score") or 0)
+    except (KeyError, TypeError, ValueError):
+        return None
+    value = round(base * factor, 1)
+    side = "OVER" if base * factor > line else pick
+    alt = {}
+    if side != pick:
+        spread = max(math.sqrt(max(value, 0)), 1.0)
+        over = 0.5 * (1 + math.erf((base * factor - line) / spread / math.sqrt(2)))
+        score = round(max(50.1, min(95.0, over * 100)), 1)
+        for hits, total, rate in (("hitsA", "totA", "rateA"), ("hitsB", "totB", "rateB"),
+                                  ("vsLineHits", "vsLineTotal", "vsLineRate")):
+            if row.get(total):
+                alt[hits] = row[total] - (row.get(hits) or 0)
+                alt[rate] = round(alt[hits] / row[total] * 100, 1)
+        implied = _nfl_implied_prob(row.get("over_odds"))
+        alt["valueEdge"] = round(score - implied, 1) if implied is not None else None
+    else:
+        nudge = factor if pick == "OVER" else 2.0 - factor
+        score = round(max(0.0, min(100.0, 50.0 + (score - 50.0) * nudge)), 1)
+    alt.update({
+        "pick": side, "score": score, "dispScore": score, "adjustedProbability": score,
+        "projAvg": value, "adjustedProjection": value, "gap": round(value - line, 1),
+        "weatherPlay": True, "historyLock": None, "historyLockReason": "",
+        "wxFactors": [str(snapshot.get("summary") or "Bad-weather warning"),
+                      f"Rain games added about {round((factor - 1) * 100)}% to this position's tackles",
+                      f"Projects {value} against a line of {line}"],
+    })
+    return alt
+
 def _nfl_weather_both(core, pl, df, home_abbr, away_abbr, opponent_df):
     """Normal rules give the row; a flagged game also carries its weather version."""
     market = pl.get("market", "")
     raw = core(pl, df, home_abbr, away_abbr, opponent_df)
     snapshot = pl.get("weather") if isinstance(pl.get("weather"), dict) else None
+    if raw is not None and market in _NFL_WX_TACKLE_MARKETS and snapshot:
+        alt = _nfl_weather_tackles(raw, snapshot)
+        return dict(raw, wxAlt=alt) if alt else raw
     if not _nfl_weather_mode(snapshot, market):
         return raw
     stormy = _nfl_weather_play(raw, pl, df)
@@ -15173,7 +15226,7 @@ body.nfl-rec-open nav{z-index:195}
   .nfl-reset{margin-left:0}
   .nfl-toolbar .nfl-tb-title{font-size:1rem}
 }
-.nfl-cmd .nfl-cmd-side .nfl-seg button{padding:13px 22px;font-size:.95rem;border:1px solid #2f2f2f}
+.nfl-cmd .nfl-cmd-side .nfl-seg button{padding:5px 12px;font-size:.78rem;border:1px solid #2f2f2f}
 .nfl-cmd .nfl-cmd-side .nfl-seg button.ov{border-color:rgba(74,222,128,.55)}
 .nfl-cmd .nfl-cmd-side .nfl-seg button.un{border-color:rgba(248,113,113,.55)}
 .nfl-cmd .nfl-cmd-side .nfl-seg button.on:not(.ov):not(.un){background:#f59e0b;color:#111}
@@ -15190,7 +15243,7 @@ body.nfl-rec-open nav{z-index:195}
   .nfl-cmd .nfl-slate-wrap.more .nfl-arw{display:block}
 }
 .nfl-wx{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;color:#7dd3fc;font-size:.82rem;font-weight:800}
-.nfl-wx .nfl-seg button{padding:10px 18px;border:1px solid #2f2f2f}
+.nfl-wx .nfl-seg button{padding:5px 12px;font-size:.78rem;border:1px solid #2f2f2f}
 .nfl-wx .nfl-seg button.on{background:#7dd3fc;color:#08111c}
 .nfl-gtile.bad{border-color:#ef4444;background:rgba(239,68,68,.28)}
 .nfl-gtile.bad.on{border-color:#ef4444;background:rgba(239,68,68,.45);box-shadow:0 0 0 2px #f59e0b}
@@ -15198,6 +15251,10 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-gtile .wxtap{position:absolute;left:0;right:0;bottom:0;background:#b91c1c;color:#ffffff;border-radius:0 0 11px 11px;font-size:.54rem;line-height:12px;font-weight:900;text-align:center;white-space:nowrap;overflow:hidden}
 .nfl-gtile.bad{padding-top:3px;padding-bottom:13px}
 .nfl-wxn{background:#b91c1c;color:#ffffff;border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:900;font-style:normal;letter-spacing:0;text-transform:none}
+#nflSearch{flex:1 1 320px!important;max-width:520px!important;width:100%!important;box-sizing:border-box;height:52px;padding:0 18px!important;font-size:1.05rem!important;font-weight:800;color:#ffffff!important;background:#1c1c1c!important;border:2px solid #f59e0b!important;border-radius:14px!important;box-shadow:0 0 14px rgba(245,158,11,.3)}
+#nflSearch:focus{outline:none;box-shadow:0 0 0 3px rgba(245,158,11,.55)}
+#nflSearch::placeholder{color:#ffffff!important;opacity:1!important}
+@media(max-width:640px){#nflSearch{flex:1 1 100%!important;max-width:none!important}}
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
 body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"],body[data-nfl-pan="streaks"] .nfl-pan[data-pan="streaks"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
@@ -20643,7 +20700,7 @@ function renderResults(d){
   var legacyWarn=d.defense_legacy_warning?('<div class="err-box" style="margin-bottom:10px">'+_esc(d.defense_legacy_warning)+'</div>'):'';
   var skipped=(d.skipped_matchups||[]);
   var completenessWarn=skipped.length?('<div class="err-box" style="margin-bottom:10px"><strong>Incomplete sportsbook slate:</strong> no player props were loaded for '+skipped.map(_esc).join(', ')+'. These matchups were skipped after the sportsbook request timed out or failed.</div>'):'';
-  res.innerHTML=weekNotice+completenessWarn+legacyWarn+note+warn+'<div class="nfl-toolbar"><div class="nfl-tb-title">&#127944; Pick Finder</div><input id="nflSearch" type="search" autocomplete="off" placeholder="&#128269; Search player…" aria-label="Search player" oninput="_nflPaint(this.value)"/></div><div id="nflBody"></div>';
+  res.innerHTML=weekNotice+completenessWarn+legacyWarn+note+warn+'<div class="nfl-toolbar"><div class="nfl-tb-title">&#127944; Pick Finder</div><input id="nflSearch" type="search" autocomplete="off" placeholder="&#128269; Search your favourite player…" aria-label="Search player" oninput="_nflPaint(this.value)"/></div><div id="nflBody"></div>';
   _renderNflGamePredictor(d);
   _renderNflTdPredictor(d);
   _nflPaint('');
