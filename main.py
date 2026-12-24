@@ -16194,6 +16194,61 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div id="parlayResult" style="margin-top:16px;text-align:left"></div>
   </div>
   </div>
+  <div id="nfl-coach-track-section" class="card" style="display:none;max-width:960px;margin:0 auto 16px;padding:20px 22px">
+    <div style="margin-bottom:14px">
+      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128202; NFL AI Coach Track Record <span id="nflCoachSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
+       <div style="color:#ffffff;font-size:.76rem;margin-top:4px">All Coach presets are captured automatically by daily/full-week Run Picks before their included games start. Category buttons display picks only—they do not save or change records. Kept separate from Main, Overflow, Game Predictor, and historical records.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
+      <select id="nflCoachTrkSource" class="date-input" onchange="_nflCoachTrackAwaitingSelection()">
+        <option value="official">Official Coach</option>
+        <option value="historical">Historical Edge Coach</option>
+      </select>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
+      <select id="nflCoachTrkPeriod" class="date-input" onchange="renderNflCoachTrack()">
+        <option value="day">Day</option>
+        <option value="week">Week</option>
+        <option value="month">Month</option>
+        <option value="season">Season</option>
+        <option value="all">All Time</option>
+      </select>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
+      <input type="date" id="nflCoachTrkDate" class="date-input" value="__TODAY__" style="width:auto" onchange="_nflCoachTrkDayName();_nflCoachTrackAwaitingSelection()">
+      <span id="nflCoachTrkDayName" style="color:#34d399;font-weight:700;font-size:.9rem"></span>
+      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
+      <input type="number" id="nflCoachTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflCoachTrack()">
+      <button onclick="loadNflCoachTrack()" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
+      <button id="nflCoachTrkBtnCat" onclick="nflCoachTrkSetTab('cat')" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
+      <button id="nflCoachTrkBtnList" onclick="nflCoachTrkSetTab('list')" style="background:#1f2937;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">Full List</button>
+    </div>
+    <div id="nflCoachTrackSummary"></div>
+    <div id="nflCoachTrackBody"></div>
+  </div>
+  <div class="nfl-pan" data-pan="gp" onclick="if(event.target===this)_nflPanClose()">
+  <div class="nfl-pan-bar"><span class="nfl-pan-title">&#128302; Game Predictor</span><button type="button" class="nfl-rec-close" onclick="_nflPanClose()" aria-label="Close">&#10005; Close</button></div>
+  <div class="nfl-pan-empty">No Game Predictor picks are loaded yet. Press <b>Run Picks</b> for today.</div>
+  <div id="nfl-gp-card" style="display:none;max-width:1500px;margin:18px auto 0;padding:0 16px">
+    <div style="display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:900;color:#a78bfa;margin-bottom:6px;letter-spacing:0.02em"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#a78bfa"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3v0a2 2 0 0 1 2 2v0c0 1.1.9 2 2 2v0a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2v0a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/></svg> GAME PREDICTOR &#8212; TODAY&#39;S WINNERS</div>
+    <div style="font-size:.72rem;color:#ffffff;margin-bottom:14px">Model blends recent L5 form, last completed season offense/defense, home-field advantage, and venue-aware results from the last five head-to-head meetings. Tap a game for the full breakdown.</div>
+    <button type="button" onclick="openNflGameSim()" style="background:#0e7490;border:1px solid #0e7490;color:#fff;border-radius:8px;padding:7px 12px;font-size:.78rem;font-weight:800;cursor:pointer;margin:0 0 12px">&#127922; Open 10K Game Simulator</button>
+    <div id="nfl-gp-body"></div>
+  </div>
+  </div>
+  <div class="nfl-pan" data-pan="td" onclick="if(event.target===this)_nflPanClose()">
+  <div class="nfl-pan-bar"><span class="nfl-pan-title">&#127944; Anytime TD Predictor</span><button type="button" class="nfl-rec-close" onclick="_nflPanClose()" aria-label="Close">&#10005; Close</button></div>
+  <div class="nfl-pan-empty">No Anytime TD scorers are loaded yet. Press <b>Run Picks</b> for today.</div>
+  <div id="nfl-td-predictor-card" class="card nfl-td-card">
+    <div class="nfl-td-head">
+      <div><div class="nfl-td-kicker">Touchdown Intelligence</div><h2 class="nfl-td-title">Anytime TD Predictor</h2>
+      <div class="nfl-td-sub">Touchdown scorers ranked by their strongest displayed hit-rate signal. Model probability and sportsbook value edge remain visible as separate checks.</div></div>
+      <div class="nfl-td-controls"><label class="nfl-td-game-label">Pick Game<select id="nflTdGameSelect" class="nfl-td-game-select" onchange="_renderNflTdPredictor((window._nflState||{}).d||{})"><option value="">All Games</option></select></label><div id="nflTdPredictorCount" class="nfl-td-count"></div></div>
+    </div>
+    <div id="nflTdPositionFilters" role="group" aria-label="Filter Anytime TD scorers by position" style="display:flex;gap:7px;flex-wrap:wrap;margin:13px 0 2px"></div>
+    <div id="nfl-td-predictor-body"></div>
+  </div>
+  </div>
+  <div id="results"></div>
   <div class="card nfl-coach ncx" id="nflCoachCard" style="max-width:960px;margin:0 auto 16px">
     <div class="ncx-head">
       <div class="ncx-badge">&#127944;</div>
@@ -16331,61 +16386,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
     <div id="nflCoachAnswer" class="nfl-coach-answer"></div>
     <div id="nflCoachCaptureStatus" style="min-height:1.2em;margin-top:8px;color:#ffffff;font-size:.7rem"></div>
   </div>
-  <div id="nfl-coach-track-section" class="card" style="display:none;max-width:960px;margin:0 auto 16px;padding:20px 22px">
-    <div style="margin-bottom:14px">
-      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128202; NFL AI Coach Track Record <span id="nflCoachSystemBadge" style="color:#fbbf24;font-size:.7rem">SYSTEM: OLD</span></h2>
-       <div style="color:#ffffff;font-size:.76rem;margin-top:4px">All Coach presets are captured automatically by daily/full-week Run Picks before their included games start. Category buttons display picks only—they do not save or change records. Kept separate from Main, Overflow, Game Predictor, and historical records.</div>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Record</label>
-      <select id="nflCoachTrkSource" class="date-input" onchange="_nflCoachTrackAwaitingSelection()">
-        <option value="official">Official Coach</option>
-        <option value="historical">Historical Edge Coach</option>
-      </select>
-      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Period</label>
-      <select id="nflCoachTrkPeriod" class="date-input" onchange="renderNflCoachTrack()">
-        <option value="day">Day</option>
-        <option value="week">Week</option>
-        <option value="month">Month</option>
-        <option value="season">Season</option>
-        <option value="all">All Time</option>
-      </select>
-      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Date</label>
-      <input type="date" id="nflCoachTrkDate" class="date-input" value="__TODAY__" style="width:auto" onchange="_nflCoachTrkDayName();_nflCoachTrackAwaitingSelection()">
-      <span id="nflCoachTrkDayName" style="color:#34d399;font-weight:700;font-size:.9rem"></span>
-      <label style="color:#ffffff;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em">Bet $</label>
-      <input type="number" id="nflCoachTrkStake" class="date-input" value="20" min="0.01" step="0.01" style="width:105px" oninput="renderNflCoachTrack()">
-      <button onclick="loadNflCoachTrack()" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">&#8635; Get Results</button>
-      <button id="nflCoachTrkBtnCat" onclick="nflCoachTrkSetTab('cat')" style="background:#065f46;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">By Category</button>
-      <button id="nflCoachTrkBtnList" onclick="nflCoachTrkSetTab('list')" style="background:#1f2937;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:.82rem">Full List</button>
-    </div>
-    <div id="nflCoachTrackSummary"></div>
-    <div id="nflCoachTrackBody"></div>
-  </div>
-  <div class="nfl-pan" data-pan="gp" onclick="if(event.target===this)_nflPanClose()">
-  <div class="nfl-pan-bar"><span class="nfl-pan-title">&#128302; Game Predictor</span><button type="button" class="nfl-rec-close" onclick="_nflPanClose()" aria-label="Close">&#10005; Close</button></div>
-  <div class="nfl-pan-empty">No Game Predictor picks are loaded yet. Press <b>Run Picks</b> for today.</div>
-  <div id="nfl-gp-card" style="display:none;max-width:1500px;margin:18px auto 0;padding:0 16px">
-    <div style="display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:900;color:#a78bfa;margin-bottom:6px;letter-spacing:0.02em"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#a78bfa"><path d="M21.54 15H17a2 2 0 0 0-2 2v4.54"/><path d="M7 3.34V5a3 3 0 0 0 3 3v0a2 2 0 0 1 2 2v0c0 1.1.9 2 2 2v0a2 2 0 0 0 2-2c0-1.1.9-2 2-2h3.17"/><path d="M11 21.95V18a2 2 0 0 0-2-2v0a2 2 0 0 1-2-2v-1a2 2 0 0 0-2-2H2.05"/><circle cx="12" cy="12" r="10"/></svg> GAME PREDICTOR &#8212; TODAY&#39;S WINNERS</div>
-    <div style="font-size:.72rem;color:#ffffff;margin-bottom:14px">Model blends recent L5 form, last completed season offense/defense, home-field advantage, and venue-aware results from the last five head-to-head meetings. Tap a game for the full breakdown.</div>
-    <button type="button" onclick="openNflGameSim()" style="background:#0e7490;border:1px solid #0e7490;color:#fff;border-radius:8px;padding:7px 12px;font-size:.78rem;font-weight:800;cursor:pointer;margin:0 0 12px">&#127922; Open 10K Game Simulator</button>
-    <div id="nfl-gp-body"></div>
-  </div>
-  </div>
-  <div class="nfl-pan" data-pan="td" onclick="if(event.target===this)_nflPanClose()">
-  <div class="nfl-pan-bar"><span class="nfl-pan-title">&#127944; Anytime TD Predictor</span><button type="button" class="nfl-rec-close" onclick="_nflPanClose()" aria-label="Close">&#10005; Close</button></div>
-  <div class="nfl-pan-empty">No Anytime TD scorers are loaded yet. Press <b>Run Picks</b> for today.</div>
-  <div id="nfl-td-predictor-card" class="card nfl-td-card">
-    <div class="nfl-td-head">
-      <div><div class="nfl-td-kicker">Touchdown Intelligence</div><h2 class="nfl-td-title">Anytime TD Predictor</h2>
-      <div class="nfl-td-sub">Touchdown scorers ranked by their strongest displayed hit-rate signal. Model probability and sportsbook value edge remain visible as separate checks.</div></div>
-      <div class="nfl-td-controls"><label class="nfl-td-game-label">Pick Game<select id="nflTdGameSelect" class="nfl-td-game-select" onchange="_renderNflTdPredictor((window._nflState||{}).d||{})"><option value="">All Games</option></select></label><div id="nflTdPredictorCount" class="nfl-td-count"></div></div>
-    </div>
-    <div id="nflTdPositionFilters" role="group" aria-label="Filter Anytime TD scorers by position" style="display:flex;gap:7px;flex-wrap:wrap;margin:13px 0 2px"></div>
-    <div id="nfl-td-predictor-body"></div>
-  </div>
-  </div>
-  <div id="results"></div>
 </main>
 <footer>
   <div class="ft-logo">Money Picks Arena</div>
@@ -34919,6 +34919,8 @@ HTML = (lambda h, i: h[:i] + NFL_TIPS_HTML + h[i:])(HTML, HTML.rindex("</body>")
 
 # Edge Coach field green and gold look
 NFL_COACH_GOLD_CSS = """<style>
+/* Edge Coach sits below the picks; before picks load it starts off the first screen */
+#results:empty+#nflCoachCard{margin-top:100vh!important}
 #nflCoachCard{background:linear-gradient(180deg,#14523a,#0e3b2a)!important;border:1px solid rgba(245,158,11,.55)!important;box-shadow:none!important}
 #nflCoachCard *{border-color:rgba(245,158,11,.28)}
 #nflCoachCard h1,#nflCoachCard h2,#nflCoachCard h3{color:#f59e0b!important}
