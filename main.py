@@ -34993,6 +34993,8 @@ NFL_COACH_GOLD_CSS = """<style>
 #nflCoachCard#nflCoachCard#nflCoachCard .ncx-gen,#nflCoachCard#nflCoachCard#nflCoachCard .ncx-parlay,#nflCoachCard#nflCoachCard#nflCoachCard .nfl-coach-send,#nflCoachCard#nflCoachCard#nflCoachCard .nba-coach-send,#nflCoachCard#nflCoachCard#nflCoachCard .frank-ai-send,#nflCoachCard#nflCoachCard#nflCoachCard #frankGeneratePicks,#nflCoachCard#nflCoachCard#nflCoachCard #nflCoachGenerateCategories{background:#f59e0b!important;color:#111111!important;border-color:#f59e0b!important}
 #nflCoachCard#nflCoachCard#nflCoachCard .ncx-kicker,#nflCoachCard#nflCoachCard#nflCoachCard .frank-ai-kicker,#nflCoachCard#nflCoachCard#nflCoachCard .ncx-title,#nflCoachCard#nflCoachCard#nflCoachCard .frank-ai-title,#nflCoachCard#nflCoachCard#nflCoachCard h2,#nflCoachCard#nflCoachCard#nflCoachCard .ncx-sub,#nflCoachCard#nflCoachCard#nflCoachCard .frank-ai-sub{color:#ffffff!important}
 #nflCoachCard#nflCoachCard#nflCoachCard .ncx-rec-btn,#nflCoachCard#nflCoachCard#nflCoachCard .ncx-trk,#nflCoachCard#nflCoachCard#nflCoachCard .ncx-badge,#nflCoachCard#nflCoachCard#nflCoachCard .ncx-noinv,#nflCoachCard#nflCoachCard#nflCoachCard .frank-src>summary{background:#17140f!important;border:1px solid #f59e0b!important;color:#ffffff!important}
+/* tab strip has the same soft brown as the boxes under it */
+#nflCoachCard#nflCoachCard#nflCoachCard .ncx-tabs,#nflCoachCard#nflCoachCard#nflCoachCard .frank-tabs{background:#2c261d!important;border:1px solid rgba(245,158,11,.45)!important}
 </style>
 """
 HTML = (lambda h, i: h[:i] + NFL_COACH_GOLD_CSS + h[i:])(HTML, HTML.rindex("</body>"))
