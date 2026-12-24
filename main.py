@@ -15481,6 +15481,9 @@ tr:last-child td{border-bottom:none}
 .ncx-pop-k{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .ncx-pop-v{color:#ffffff;font-size:.7rem;font-weight:800;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .ncx-pop-v.warn{color:#fca5a5}
+.nfl-coach-filter-box .ncx-seg .ncx-pill span{font-size:.86rem}
+.nfl-coach-filter-box .ncx-pop>summary .ncx-pop-k{font-size:.8rem}
+.nfl-coach-filter-box .ncx-pop>summary .ncx-pop-v{font-size:.9rem;max-width:230px}
 .ncx-pop-panel{position:absolute;left:0;top:calc(100% + 6px);z-index:60;width:min(420px,88vw);background:#0b1220;border:1px solid #334155;border-radius:12px;padding:12px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
 .ncx-pop-panel.ncx-pop-wide{width:min(640px,90vw)}
 .ncx-pop-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}
