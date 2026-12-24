@@ -14901,7 +14901,11 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-gbtn{display:none;align-items:center;gap:8px;width:100%;background:#181818;border:1px solid #f59e0b;border-radius:12px;padding:11px 14px;color:#fff;font-family:inherit;font-size:.9rem;cursor:pointer}
 .nfl-gbtn span{margin-left:auto;color:#fbbf24;font-size:.75rem;font-weight:800}
 .nfl-cmd-mid{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
-.nfl-cmd-mkt{flex:1 1 520px;min-width:0}
+.nfl-cmd-mkt{flex:1 1 100%;min-width:0}
+.nfl-cmd-top{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+.nfl-cmd-games{flex:1 1 300px;min-width:0}
+.nfl-cmd-top .nfl-slate{padding-bottom:2px}
+.nfl-cmd-top .nfl-cmd-lbl .hint,.nfl-cmd-mid .nfl-cmd-lbl .hint{color:#9ca3af}
 .nfl-gtabs{display:flex;gap:3px;background:#0b0b0b;border:1px solid #232323;border-radius:12px;padding:4px;overflow-x:auto;scrollbar-width:none}
 .nfl-gtabs::-webkit-scrollbar{display:none}
 .nfl-gtab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;background:transparent;border:0;border-radius:9px;padding:8px 9px;letter-spacing:.04em;color:#cbd5e1;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
@@ -14966,11 +14970,19 @@ body.nfl-rec-open nav{z-index:195}
   .nfl-cmd-mid{gap:10px;margin-top:10px}
   .nfl-cmd-mid .nfl-cmd-lbl{display:none}
   .nfl-cmd-mkt,.nfl-cmd-side{flex:1 1 100%}
+  .nfl-cmd-games{flex:1 1 100%}
+  .nfl-cmd-side .nfl-cmd-lbl .hint{display:inline}
   .nfl-gtab{flex:0 0 auto;padding:8px 11px}
   .nfl-seg button{flex:1}
   .nfl-reset{margin-left:0}
   .nfl-toolbar .nfl-tb-title{font-size:1rem}
 }
+.nfl-cmd .nfl-cmd-side .nfl-seg button{padding:13px 22px;font-size:.95rem;border:1px solid #2f2f2f}
+.nfl-cmd .nfl-cmd-side .nfl-seg button.ov{border-color:rgba(74,222,128,.55)}
+.nfl-cmd .nfl-cmd-side .nfl-seg button.un{border-color:rgba(248,113,113,.55)}
+.nfl-cmd .nfl-cmd-side .nfl-seg button.on:not(.ov):not(.un){background:#f59e0b;color:#111}
+.nfl-cmd .nfl-mpills{flex-wrap:wrap;overflow:visible;gap:6px;padding-top:8px}
+.nfl-cmd .nfl-mpill{padding:6px 11px}
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
 body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"],body[data-nfl-pan="streaks"] .nfl-pan[data-pan="streaks"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
@@ -17850,11 +17862,11 @@ function _nflCmdTile(g,on,n,days){
     +(on?'<span class="chk">&#10003;</span>':'')
     +'<span class="tms"><span class="tm">'+_nflCmdLogo(g.away)+'<b>'+_esc(g.away)+'</b></span><span class="tm">'+_nflCmdLogo(g.home)+'<b>'+_esc(g.home)+'</b></span></span>'
     +'<span class="when">'+_nflCmdTime(g.t,days)+'</span>'
-    +'<span class="cnt">'+n+'</span></button>';
+    +'<span class="cnt" hidden>'+n+'</span></button>';
 }
 function _nflCmdSlateHtml(games,sel,perGame,total,anySel){
   var h='<div class="nfl-slate">';
-  h+='<button type="button" class="nfl-gtile all'+(anySel?'':' on')+'" onclick="_nflCatGame(&#39;&#39;)" aria-pressed="'+(!anySel)+'"><b>All Games</b><small>'+games.length+' game'+(games.length!==1?'s':'')+' &middot; '+total+' play'+(total!==1?'s':'')+'</small></button>';
+  h+='<button type="button" class="nfl-gtile all'+(anySel?'':' on')+'" onclick="_nflCatGame(&#39;&#39;)" aria-pressed="'+(!anySel)+'"><b>All Games</b></button>';
   var dates={};
   games.forEach(function(g){if(g.t!=null)dates[new Date(g.t).toDateString()]=1;});
   var days=Object.keys(dates).length>1;
@@ -17958,23 +17970,26 @@ function _nflCatHtml(){
   var grp=_nflCmdGroupOf(cs.cat),groups=_nflCmdGroups();
   // ── Command bar ──
   var h=_nflWeatherBannerHtml()+'<div class="nfl-cmd">';
-  h+='<div class="nfl-cmd-lbl nfl-cmd-games-lbl"><span class="num">1</span>Games<span class="hint">tap one or more</span></div>';
+  h+='<div class="nfl-cmd-top"><div class="nfl-cmd-games">';
+  h+='<div class="nfl-cmd-lbl nfl-cmd-games-lbl">Games<span class="hint">tap a game to see only its plays</span></div>';
   h+='<button type="button" class="nfl-gbtn" onclick="_nflCmdSheet(1)">&#127944; <b>'+(selKeys.length?selKeys.length+' game'+(selKeys.length!==1?'s':''):'All games')+'</b><span>Change &#9662;</span></button>';
   h+='<div class="nfl-slate-wrap">'+_nflCmdSlateHtml(games,cs.games,perGame,slateTotal,selKeys.length>0)+'</div>';
-  h+='<div class="nfl-cmd-mid"><div class="nfl-cmd-mkt"><div class="nfl-cmd-lbl"><span class="num">2</span>Market</div><div class="nfl-gtabs" role="tablist">';
+  h+='</div>';
+  if(!isMove){
+    h+='<div class="nfl-cmd-side"><div class="nfl-cmd-lbl">Side<span class="hint">bet Over or Under the line</span></div><div class="nfl-seg">';
+    [['ALL','Both',''],['OVER','&#11014; Over','ov'],['UNDER','&#11015; Under','un']].forEach(function(o){
+      h+='<button type="button" class="'+o[2]+(cs.side===o[0]?' on':'')+'" onclick="_nflCatSide(&#39;'+o[0]+'&#39;)" aria-pressed="'+(cs.side===o[0])+'">'+o[1]+'</button>';
+    });
+    h+='</div></div>';
+  }
+  h+='</div>';
+  h+='<div class="nfl-cmd-mid"><div class="nfl-cmd-mkt"><div class="nfl-cmd-lbl">Market<span class="hint">pick a type, then the stat you want to bet</span></div><div class="nfl-gtabs" role="tablist">';
   groups.forEach(function(g){
     var n=0;g.cats.forEach(function(c){n+=counts[c]||0;});
     var on=g.key===grp.key;
     h+='<button type="button" role="tab" class="nfl-gtab'+(on?' on':'')+(n?'':' empty')+'" onclick="_nflCmdGroup(&#39;'+g.key+'&#39;)" aria-selected="'+on+'" title="'+_esc(g.label)+'" aria-label="'+_esc(g.label)+'">'+g.icon+' '+_esc(g.short)+'<span class="n">'+n+'</span></button>';
   });
   h+='</div></div>';
-  if(!isMove){
-    h+='<div class="nfl-cmd-side"><div class="nfl-cmd-lbl"><span class="num">3</span>Side</div><div class="nfl-seg">';
-    [['ALL','Both',''],['OVER','&#11014; Over','ov'],['UNDER','&#11015; Under','un']].forEach(function(o){
-      h+='<button type="button" class="'+o[2]+(cs.side===o[0]?' on':'')+'" onclick="_nflCatSide(&#39;'+o[0]+'&#39;)" aria-pressed="'+(cs.side===o[0])+'">'+o[1]+'</button>';
-    });
-    h+='</div></div>';
-  }
   h+='</div>';
   if(grp.cats.length>1){
     h+='<div class="nfl-mpills">';
