@@ -15195,6 +15195,8 @@ body.nfl-rec-open nav{z-index:195}
 .nfl-gtile.bad{border-color:#ef4444;background:rgba(239,68,68,.28)}
 .nfl-gtile.bad.on{border-color:#ef4444;background:rgba(239,68,68,.45);box-shadow:0 0 0 2px #f59e0b}
 .nfl-gtile .wxi{display:block;font-size:1.05rem;line-height:1.2;margin-top:3px}
+.nfl-gtile .wxtap{display:block;color:#ffffff;font-size:.64rem;font-weight:900;margin-top:2px}
+.nfl-wxn{background:#b91c1c;color:#ffffff;border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:900;font-style:normal;letter-spacing:0;text-transform:none}
 @media(min-width:641px){.nfl-sheet-ov{display:none}}
 body[data-nfl-pan="gp"] .nfl-pan[data-pan="gp"],body[data-nfl-pan="td"] .nfl-pan[data-pan="td"],body[data-nfl-pan="roi"] .nfl-pan[data-pan="roi"],body[data-nfl-pan="locks"] .nfl-pan[data-pan="locks"],body[data-nfl-pan="funnels"] .nfl-pan[data-pan="funnels"],body[data-nfl-pan="hc"] .nfl-pan[data-pan="hc"],body[data-nfl-pan="pf"] .nfl-pan[data-pan="pf"],body[data-nfl-pan="streaks"] .nfl-pan[data-pan="streaks"]{display:block;position:fixed;top:80px;left:0;right:0;bottom:0;z-index:190;overflow-y:auto;background:rgba(2,6,23,.97);padding:12px 12px 40px;box-sizing:border-box}
 .nfl-pan-bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:4px 0 10px;background:rgba(2,6,23,.97)}
@@ -18087,10 +18089,10 @@ function _nflTileWx(key){
 }
 function _nflCmdTile(g,on,n,days){
   var wx=_nflTileWx(g.key);
-  return '<button type="button" class="nfl-gtile'+(on?' on':'')+(n?'':' zero')+(wx.bad?' bad':'')+'" data-key="'+_esc(g.key)+'" onclick="_nflCatGame(this.getAttribute(&#39;data-key&#39;))" aria-pressed="'+on+'" title="'+_esc(g.label)+(wx.badge?' · '+_esc(wx.badge):'')+'">'
+  return '<button type="button" class="nfl-gtile'+(on?' on':'')+(n?'':' zero')+(wx.bad?' bad':'')+'" data-key="'+_esc(g.key)+'" onclick="_nflCatGame(this.getAttribute(&#39;data-key&#39;))" aria-pressed="'+on+'" title="'+_esc(g.label)+(wx.badge?' · '+_esc(wx.badge):'')+(wx.bad?' — tap to see weather-adjusted player picks':'')+'">'
     +(on?'<span class="chk">&#10003;</span>':'')
     +'<span class="tms"><span class="tm">'+_nflCmdLogo(g.away)+'<b>'+_esc(g.away)+'</b></span><span class="tm">'+_nflCmdLogo(g.home)+'<b>'+_esc(g.home)+'</b></span></span>'
-    +'<span class="when">'+_nflCmdTime(g.t,days)+(wx.icon?'<span class="wxi">'+wx.icon+'</span>':'')+'</span>'
+    +'<span class="when">'+_nflCmdTime(g.t,days)+(wx.icon?'<span class="wxi">'+wx.icon+'</span>':'')+(wx.bad?'<span class="wxtap">'+(on?'Switch below &#8595;':'Tap for weather picks')+'</span>':'')+'</span>'
     +'<span class="cnt" hidden>'+n+'</span></button>';
 }
 function _nflSlateSync(){
@@ -18235,9 +18237,10 @@ function _nflCatHtml(){
   var grp=_nflCmdGroupOf(cs.cat),groups=_nflCmdGroups();
   // ── Command bar ──
   var h='<div class="nfl-cmd">';
+  var nWx=games.filter(function(g){return _nflTileWx(g.key).bad;}).length;
   h+='<div class="nfl-cmd-top"><div class="nfl-cmd-games">';
-  h+='<div class="nfl-cmd-lbl nfl-cmd-games-lbl">Games<span class="hint">tap a game to see only its plays</span></div>';
-  h+='<button type="button" class="nfl-gbtn" onclick="_nflCmdSheet(1)">&#127944; <b>'+(selKeys.length?selKeys.length+' game'+(selKeys.length!==1?'s':''):'All games')+'</b><span>Change &#9662;</span></button>';
+  h+='<div class="nfl-cmd-lbl nfl-cmd-games-lbl">Games<span class="hint">tap a game to see only its plays</span>'+(nWx?'<span class="nfl-wxn">'+nWx+' red game'+(nWx!==1?'s':'')+': bad weather, tap for weather picks</span>':'')+'</div>';
+  h+='<button type="button" class="nfl-gbtn" onclick="_nflCmdSheet(1)">&#127944; <b>'+(selKeys.length?selKeys.length+' game'+(selKeys.length!==1?'s':''):'All games')+'</b>'+(nWx?'<em class="nfl-wxn">'+nWx+' bad weather</em>':'')+'<span>Change &#9662;</span></button>';
   h+='<div class="nfl-slate-wrap"><button type="button" class="nfl-arw" onclick="_nflSlateMove(-1)" aria-label="Earlier games">&#10094;</button>'+_nflCmdSlateHtml(games,cs.games,perGame,slateTotal,selKeys.length>0)+'<button type="button" class="nfl-arw" onclick="_nflSlateMove(1)" aria-label="More games">&#10095;</button></div>';
   setTimeout(_nflSlateSync,0);
   h+='</div>';
