@@ -15481,6 +15481,13 @@ tr:last-child td{border-bottom:none}
 .ncx-pop-k{color:#ffffff;font-size:.6rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
 .ncx-pop-v{color:#ffffff;font-size:.7rem;font-weight:800;max-width:180px;overflow:hidden;text-overflow:ellipsis}
 .ncx-pop-v.warn{color:#fca5a5}
+.ncx-wxwrap:empty{display:none}
+.ncx-wx{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 14px;border:1px solid rgba(56,189,248,.45);border-left:5px solid #38bdf8;border-radius:12px;background:linear-gradient(90deg,#123a5c,#10243a)}
+.ncx-wx .ncx-wx-t{color:#ffffff;font-size:.9rem;font-weight:900}
+.ncx-wx .ncx-wx-t small{display:block;font-size:.74rem;font-weight:700;margin-top:2px}
+.ncx-wx .ncx-wx-seg{display:inline-flex;gap:4px;padding:3px;background:#0f1726;border:1px solid #1e293b;border-radius:10px}
+.ncx-wx button{background:transparent;color:#ffffff;border:1px solid transparent;border-radius:8px;padding:7px 14px;font-size:.82rem;font-weight:900;cursor:pointer}
+.ncx-wx button.on{background:rgba(56,189,248,.2);border-color:#38bdf8}
 .nfl-coach-filter-box .ncx-seg .ncx-pill span{font-size:.86rem}
 .nfl-coach-filter-box .ncx-pop>summary .ncx-pop-k{font-size:.8rem}
 .nfl-coach-filter-box .ncx-pop>summary .ncx-pop-v{font-size:.9rem;max-width:230px}
@@ -16311,6 +16318,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
       </details>
       <button type="button" id="nflCoachGenerateCategories" class="ncx-gen" onclick="generateNflCoachCategories()" title="Positive Coach Edge · separate Top 10 per market · uses selected sides, Rookie and games">&#9889; Top 10 · Each Selected Market</button>
     </div>
+    <div id="nflCoachWx" class="ncx-wxwrap"></div>
     <div class="ncx-ask">
       <span class="ncx-ask-ico">&#128172;</span>
       <input id="nflCoachInput" class="nfl-coach-input" placeholder="Ask the Coach, e.g. Safest rushing unders from -300 to -150" onkeydown="if(event.key==='Enter')askNflCoach()"/>
@@ -16694,6 +16702,7 @@ function _nflGameFilterSummary(scope){
     return _nflGameFilterOn(scope,g.key.split('|')[0],g.key.split('|')[1]);
   }).length;
   var id=scope==='coach'?'nflCoachGamesSummary':'nflParlayGamesSummary';
+  if(scope==='coach')_nflCoachWxPaint();
   var el=document.getElementById(id);if(!el)return;
   if(!games.length)el.textContent='Run picks to load games';
   else if(selected===games.length)el.textContent='All '+games.length+' selected';
@@ -16916,7 +16925,7 @@ function _nflCoachParlayCandidates(){
       if(!key||seen[key])return false;seen[key]=1;return true;
     })).slice(0,limit||5);
   }
-  var allCoach=_nflCoachSafest(_nflCoachProps()).filter(function(p){
+  var allCoach=_nflCoachSafest(_nflCoachProps(null,true)).filter(function(p){
     return _nflGameFilterOn('parlay',p.team,p.opponent);
   });
   var positive=allCoach.filter(function(p){return p.edge>0;});
@@ -18112,7 +18121,7 @@ function _nflCmdReset(){
   var cs=window.__NFL_CAT__;cs.games={};cs.side='ALL';cs.pos={};cs.restored=false;_nflCmdSave();
   var el=document.getElementById('nflSearch');
   var wx=window.__NFL_WX_VIEW__||{},was=Object.keys(wx).some(function(k){return wx[k];});
-  window.__NFL_WX_VIEW__={};
+  window.__NFL_WX_VIEW__={};window.__NFL_COACH_WX__={};
   if(el&&el.value){el.value='';_nflPaint('');}else if(was)_nflPaint('');else _nflCatRefresh();
 }
 function _nflCatRefresh(){var el=document.getElementById('nflCatWrap');if(el)el.innerHTML=_nflCatHtml();}
@@ -19453,7 +19462,40 @@ function _nflCoachImplied(v){
 }
 function _nflCoachOdds(v){var n=Number(v);return n>0?'+'+n:String(n);}
 function _nflCoachSigned(v){var n=Number(v||0);return (n>=0?'+':'')+n.toFixed(2);}
-function _nflCoachProps(sourceCandidates){
+// Edge Coach weather switch: view only, chosen per flagged game. Records stay on Normal.
+function _nflCoachWxView(rows){
+  var W=window.__NFL_COACH_WX__||{},out=[];
+  rows.forEach(function(p){
+    if(!p.wxAlt||!W[_nflWxKey(p)]){out.push(p);return;}
+    if(p.wxAlt.pick)out.push(Object.assign({},p,p.wxAlt,{wxAlt:null}));
+  });
+  return out;
+}
+function _nflCoachWxPaint(){
+  var box=document.getElementById('nflCoachWx');if(!box)return;
+  var d=(window._nflState||{}).d||{},W=window.__NFL_COACH_WX__||(window.__NFL_COACH_WX__={}),flag={},h='';
+  [d.coach_candidates,d.all].forEach(function(list){(list||[]).forEach(function(p){if(p.wxAlt)flag[_nflWxKey(p)]=1;});});
+  _nflLoadedGames().forEach(function(g){
+    var sides=g.key.split('|');
+    if(!flag[g.key]||!_nflGameFilterOn('coach',sides[0],sides[1])){delete W[g.key];return;}
+    var on=!!W[g.key];
+    var btn=function(v,label){return '<button type="button" class="'+(on===v?'on':'')+'" data-key="'+_esc(g.key)+'" onclick="_nflCoachWxSet(this.getAttribute(&#39;data-key&#39;),'+(v?1:0)+')" aria-pressed="'+(on===v)+'">'+label+'</button>';};
+    h+='<div class="ncx-wx"><div class="ncx-wx-t">'+_nflTileWx(g.key).icon+' '+_esc(g.label)+' has bad weather<small>'+(on?'Edge Coach is showing weather picks for this game':'Edge Coach is showing normal picks for this game')+'</small></div><div class="ncx-wx-seg">'+btn(false,'Normal Picks')+btn(true,'Weather Picks')+'</div></div>';
+  });
+  box.innerHTML=h;
+}
+function _nflCoachWxSet(key,on){
+  (window.__NFL_COACH_WX__||(window.__NFL_COACH_WX__={}))[key]=!!on;
+  _nflCoachWxPaint();
+  // redraw whatever list is on screen with the new choice
+  var last=window.__NFL_COACH_LAST__,ans=document.getElementById('nflCoachAnswer');
+  if(last&&last.isConnected&&ans&&ans.style.display!=='none'&&ans.innerHTML)last.click();
+}
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#nflCoachCard button'):null;
+  if(b&&/askNfl|generateNflCoachCategories/.test(b.getAttribute('onclick')||''))window.__NFL_COACH_LAST__=b;
+},true);
+function _nflCoachProps(sourceCandidates,normalOnly){
   var d=(window._nflState||{}).d||{},seen={},out=[];
   // Coach categories must scan the complete analyzed slate. `d.picks` is the
   // reduced board list and can omit an otherwise valid priced market family.
@@ -19462,6 +19504,7 @@ function _nflCoachProps(sourceCandidates){
   var source=Array.isArray(sourceCandidates)?sourceCandidates:
     (Array.isArray(d.coach_candidates)&&d.coach_candidates.length?d.coach_candidates:
       (Array.isArray(d.all)&&d.all.length?d.all:(d.picks||[])));
+  if(!Array.isArray(sourceCandidates)&&!normalOnly)source=_nflCoachWxView(source);
   source.forEach(function(p){
     if(p.coachEligible===false || p.availabilityVerified===false
        ||p.betQualified===false||p.roleRiskBlockPremium===true)return;
@@ -20705,7 +20748,7 @@ function renderResults(d){
     return;
   }
   window._nflState={d:d, all:(d.all||[])};
-  window.__NFL_WX_VIEW__={};
+  window.__NFL_WX_VIEW__={};window.__NFL_COACH_WX__={};
   var systemBadge=document.getElementById('nflSystemBadge');
   if(systemBadge){systemBadge.textContent='SYSTEM: '+(d.system||_nflSystem());systemBadge.style.color=(d.system||_nflSystem())==='NEW'?'#67e8f9':'#fbbf24';}
   window.__NFL_PLAYS__=d.all||[];
@@ -34804,6 +34847,7 @@ function explain(el){
   if(/_nflCoachSetMarketFamily/.test(o))return "Ticks the "+t.toLowerCase()+" markets.";
   if(/_nflCatGame\(''\)/.test(o))return "Shows plays from every game.";
   if(/_nflCatGame\(/.test(o))return "Shows only this game's plays. Click again to undo.";
+  if(/_nflCoachWxSet/.test(o))return /Weather/.test(t)?"Edge Coach lists use the bad weather picks for this game. View only.":"Edge Coach lists use the normal picks for this game.";
   if(/_nflWxSet/.test(o))return /Bad/.test(t)?"Shows this game's picks adjusted for the bad weather. View only.":"Shows the normal picks for this game.";
   if(/_nflCatSide/.test(o))return /Over/.test(t)?"Shows only Overs.":/Under/.test(t)?"Shows only Unders.":"Shows both Overs and Unders.";
   if(/_nflCmdGroup\(/.test(o))return "Shows the "+(el.getAttribute("title")||el.getAttribute("data-t")||t.replace(/\s*\d+$/,""))+" markets.";
