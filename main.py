@@ -20715,7 +20715,7 @@ function renderResults(d){
   var legacyWarn=d.defense_legacy_warning?('<div class="err-box" style="margin-bottom:10px">'+_esc(d.defense_legacy_warning)+'</div>'):'';
   var skipped=(d.skipped_matchups||[]);
   var completenessWarn=skipped.length?('<div class="err-box" style="margin-bottom:10px"><strong>Incomplete sportsbook slate:</strong> no player props were loaded for '+skipped.map(_esc).join(', ')+'. These matchups were skipped after the sportsbook request timed out or failed.</div>'):'';
-  res.innerHTML=weekNotice+completenessWarn+legacyWarn+note+warn+'<div class="nfl-toolbar"><div class="nfl-tb-title">&#127944; Pick Finder</div><input id="nflSearch" type="search" autocomplete="off" placeholder="&#128269; Search your favourite player…" aria-label="Search player" oninput="_nflPaint(this.value)"/></div><div id="nflBody"></div>';
+  res.innerHTML=weekNotice+completenessWarn+legacyWarn+note+warn+'<div class="nfl-toolbar"><div class="nfl-tb-title">&#127944; Pick Finder</div><input id="nflSearch" type="search" autocomplete="off" placeholder="&#128269; Search players" aria-label="Search player" oninput="_nflPaint(this.value)"/></div><div id="nflBody"></div>';
   _renderNflGamePredictor(d);
   _renderNflTdPredictor(d);
   _nflPaint('');
