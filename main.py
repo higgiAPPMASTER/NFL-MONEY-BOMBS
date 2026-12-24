@@ -34458,6 +34458,13 @@ function extraBadges(p,cls){
 function wxWhy(p){
   return p.weatherPlay&&p.wxFactors&&p.wxFactors.length?'<div class="nba-pc-k" style="color:#7dd3fc">Weather factors</div>'+p.wxFactors.map(function(f){return '<div style="font-size:.72rem;line-height:1.4;color:#ffffff">&bull; '+E(f)+'</div>';}).join(''):'';
 }
+function lineMoveBox(p){
+  var open=num(p.openingLine),now=num(p.currentLine!=null?p.currentLine:p.realLine);
+  if(!p.lineMovementAvailable||open==null||now==null||open===now)return '';
+  var move=Math.round((now-open)*100)/100;
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid #fbbf24;background:rgba(251,191,36,.1);border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:.8rem;font-weight:900;color:#ffffff">'+
+    '<span>Opening line <b style="font-size:1rem">'+open+'</b> &#8594; Today <b style="font-size:1rem;color:#fbbf24">'+now+'</b></span><span style="color:#fbbf24">'+(move>0?'&#9650; +':'&#9660; ')+move+'</span></div>';
+}
 function tag(k,v){return '<div class="nbc-tile"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
 function sgn(g){return g>0?'#4ade80':g<0?'#f87171':'#ffffff';}
 function rate(h,t,r){if(!Number(t))return '—';var x=num(r);if(x==null)x=r1(Number(h)/Number(t)*100);return '<span style="color:'+clr(x)+'">'+Math.round(Number(h))+'/'+t+'</span> <small>'+r1(x)+'%</small>';}
@@ -34485,6 +34492,7 @@ window.nflCard=function(p,i){
     '<div class="nbc-id"><div class="nbc-name" style="cursor:pointer" title="Open player card"'+open+'>'+E(p.name)+'</div>'+
       '<div class="nbc-meta"><b>'+E(p.team)+'</b> vs <b>'+E(p.opponent)+'</b>'+(l?'<span class="nbc-loc '+l+'">'+l.toUpperCase()+'</span>':'')+(pos(p)?'<span class="nbc-pos">'+E(pos(p))+'</span>':'')+'</div>'+
       '<div class="nbc-meta2">'+meta2+'</div></div></div>'+
+    lineMoveBox(p)+
     '<div class="nbc-tagrow"><span class="nbc-mkt">'+_mIcon(p.mkt)+' '+E(p.mkt)+'</span>'+fmtTag(p.tag)+extraBadges(p,'nbc-sig')+'</div>'+
     why+(wxWhy(p)?'<div style="border:1px solid rgba(125,211,252,.4);border-radius:8px;padding:7px 9px;margin-bottom:8px">'+wxWhy(p)+'</div>':'')+
     '<div class="nbc-hero" style="border-color:'+color+'55;background:linear-gradient(135deg,'+color+'1a,rgba(255,255,255,.015))"><div class="nbc-hero-l">'+
@@ -34536,7 +34544,7 @@ window.openNflLadder=function(key){
   var edge=pr!=null&&implied!=null?pr-implied:null;
   var prices=(am(p.realOdds)?'O <b>'+am(p.realOdds)+'</b> ':'')+(am(p.realUnderOdds)?'U <b>'+am(p.realUnderOdds)+'</b>':'');
   var playSub=real&&side&&am(odds)?'<b>'+am(odds)+'</b> · '+E(_nflSideBook(p,side)):(real&&prices?prices:(real?'Book line '+E(line):'No book line'));
-  var body='<div class="nba-pc-play" style="border-color:'+color+'55;background:linear-gradient(135deg,'+color+'1c,rgba(255,255,255,.02))"><div><div class="nba-pc-k">The play</div>'+
+  var body=lineMoveBox(p)+'<div class="nba-pc-play" style="border-color:'+color+'55;background:linear-gradient(135deg,'+color+'1c,rgba(255,255,255,.02))"><div><div class="nba-pc-k">The play</div>'+
     '<div style="color:'+color+';font-size:1.45rem;font-weight:900;line-height:1.15">'+(side?side+' '+E(p.dispLine):'NO CONSENSUS')+'</div><div class="nba-pc-sub">'+playSub+'</div></div>'+
     (edge==null?'':'<div class="nba-pc-edge '+(edge>=0?'up':'down')+'"><b>'+(edge>=0?'+':'')+edge.toFixed(1)+'%</b><span>EDGE</span></div>')+'</div>';
   if(wxWhy(p))body+='<div class="nba-pc-sec">'+wxWhy(p)+'</div>';
