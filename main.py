@@ -15196,6 +15196,7 @@ button.pbx-build{color:#121213!important}
 #nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-prow b{font-weight:900!important}
 #nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-prow small{font-weight:700!important}
 </style>"""
+_TH_FINISH += "<style>body main>.hero{margin-top:clamp(16px,11vh,120px)!important}</style>"
 
 _MKT_UI = r"""<style>
 .mpk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;width:100%}
