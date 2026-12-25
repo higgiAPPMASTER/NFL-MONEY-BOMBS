@@ -15421,6 +15421,32 @@ tr .mpk-sec{margin:4px 0 0}
 })();
 </script>"""
 _TH_FINISH += _MKT_UI
+_TH_FINISH += r"""<script>
+(function(){
+  var box=document.getElementById('nflCoachAnswer');if(!box)return;
+  function shut(){
+    window.__NFL_COACH_VIEW_SEQ__=(window.__NFL_COACH_VIEW_SEQ__||0)+1;box.innerHTML='';box.style.display='none';
+    var q=document.getElementById('nflCoachInput');
+    if(q)q.value='';
+    var a=q&&q.getClientRects().length?q:document.getElementById('nflCoachCard');
+    if(a){var y=a.getBoundingClientRect().top+window.pageYOffset-window.innerHeight/3;window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}
+  }
+  function btn(cls){
+    var d=document.createElement('div');d.className=cls;d.style.cssText='display:flex;justify-content:flex-end;margin:10px 0';
+    var b=document.createElement('button');b.type='button';b.innerHTML='&#10005; Close';
+    b.style.cssText='background:#17140f;color:#ffffff;border:1px solid #c29530;border-radius:9px;padding:8px 18px;font-size:.84rem;font-weight:800;cursor:pointer';
+    b.onclick=shut;d.appendChild(b);return d;
+  }
+  function add(){
+    if(!box.firstElementChild)return;
+    if(!box.querySelector(':scope>.coach-close-top'))box.insertBefore(btn('coach-close-top'),box.firstChild);
+    var end=box.querySelector(':scope>.coach-close-end');
+    if(box.querySelector('[data-mk]')||box.children.length>6){if(!end)box.appendChild(btn('coach-close-end'));else if(end!==box.lastElementChild)box.appendChild(end);}
+  }
+  new MutationObserver(add).observe(box,{childList:true});
+  add();
+})();
+</script>"""
 
 
 def _th_bright(m):
@@ -20849,7 +20875,7 @@ function generateNflCoachCategories(){
     var intro='<div class="nfl-coach-question">Top 10 · Each Selected Category</div>'
       +'<div class="nfl-coach-summary">'+markets.length+' selected market categories · '+_esc(sides.join(' / '))
       +(rookie&&rookie.checked?' · verified rookies only':'')
-      +'. Each market has its own Top 10 ranked by positive Coach Edge, with one strongest play per player and one player per team on each side within that market. Standard sportsbook lines only; odds -1000 or better. These lists do not change tracked presets.</div>';
+      +'. Each market has its own Top 10 Overs and Top 10 Unders ranked by positive Coach Edge, with one strongest play per player and one player per team on each side within that market. Standard sportsbook lines only; odds -1000 or better. These lists do not change tracked presets.</div>';
     var shown=[];
     markets.forEach(function(market){
       var pool=candidates.filter(function(p){return String(p.market)===market;}),seenPlayers={};
@@ -20857,7 +20883,9 @@ function generateNflCoachCategories(){
         var key=String(p.player||'').trim().toLowerCase();
         if(!key||seenPlayers[key])return false;
         seenPlayers[key]=1;return true;
-      })).slice(0,10);
+      }));
+      var perSide={};
+      rows=rows.filter(function(p){perSide[p.side]=(perSide[p.side]||0)+1;return perSide[p.side]<=10;});   // 10 Overs and 10 Unders
       shown=shown.concat(rows);
     });
     if(shown.length){
