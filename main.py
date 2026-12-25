@@ -29236,6 +29236,11 @@ function parseRow(txt){
     var le=lm.index+lm[0].length;
     out.cat=cleanCat(txt.slice(le,oc>le?oc:txt.length));
   }
+  // rows written as "OVER 31.5 Pts+Reb+Ast": the market follows the line
+  if(lm){
+    var mk=/^\s*((?:(?:QB|RB|WR|TE|Anytime|Longest|Pass(?:ing)?|Rush(?:ing)?|Rec(?:eiving)?|Reception|Receptions|Completions?|Interceptions?|INT|Thrown|Total|Yards?|Yds|TDs?|Touchdowns?|Attempts?|Att|Field|Goals?|Made|Kicking|Points?|Tackles?|Assists?|Sacks?|Solo)\b[ +&\/]*)+)/i.exec(txt.slice(lm.index+lm[0].length));
+    if(mk){out.cat=cleanCat(mk[1]);out.after=1;}
+  }
   return out;
 }
 function _mpaCleanCoachHead(s){
