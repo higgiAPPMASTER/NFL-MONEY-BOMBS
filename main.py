@@ -15192,6 +15192,9 @@ button.pbx-build{color:#121213!important}
 #nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pill.under input:checked+span{color:#ffffff!important;border:1px solid rgb(212 165 58)!important;background:linear-gradient(180deg,rgb(176 65 74),rgb(133 37 46))!important;text-shadow:none!important}
 #nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.jw-all{color:#ffffff!important;border:1px solid rgb(240 201 104)!important;background:linear-gradient(180deg,rgb(220 176 74),rgb(169 124 34))!important;text-shadow:0 1px 2px rgb(0 0 0 / .45)!important}
 #nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.jw-all:hover,#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.jw-all.is-on,#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-pbtn.jw-all.active{filter:brightness(1.12);box-shadow:0 0 0 2px rgb(212 165 58 / .55)!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-prow b,#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-prow small{font-family:Arial,sans-serif!important;font-size:13.6px!important;letter-spacing:normal!important;line-height:1.3!important;white-space:normal!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-prow b{font-weight:900!important}
+#nflCoachCard#nflCoachCard#nflCoachCard#nflCoachCard .ncx-prow small{font-weight:700!important}
 </style>"""
 
 
