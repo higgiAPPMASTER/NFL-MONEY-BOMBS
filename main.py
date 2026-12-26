@@ -20490,7 +20490,16 @@ function _nflCoachParse(question,props){
     ['touchdown','td'],[' td','td'],['tackle','def'],['sack','def'],['defensive','def'],['defense','def'],
     ['kicker','kick'],['kicking','kick'],['field goal','kick']];
   markets.some(function(x){if(q.indexOf(x[0])>=0){f.market=x[1];return true;}return false;});
-  var neg=q.match(/-[0-9]{2,4}/g)||[];if(neg.length>=2){var ns=neg.slice(0,2).map(Number);f.minOdds=Math.min.apply(null,ns);f.maxOdds=Math.max.apply(null,ns);}
+  // Any odds the user types: two numbers are the range; one number means 50 either side
+  // ("-400 range" = -450 to -350), or an open end with "or better" / "or worse".
+  var odds=(q.match(/[+-][0-9]{3,4}/g)||[]).map(Number);
+  if(odds.length>=2){f.minOdds=Math.min(odds[0],odds[1]);f.maxOdds=Math.max(odds[0],odds[1]);}
+  else if(odds.length===1){
+    var n=odds[0];
+    if(/or (better|higher|longer)/.test(q)){f.minOdds=n;f.maxOdds=100000;}
+    else if(/or (worse|lower|shorter)/.test(q)){f.minOdds=-100000;f.maxOdds=n;}
+    else{f.minOdds=n-50;f.maxOdds=n+50;}
+  }
   props.forEach(function(p){
     var n=String(p.player||'').toLowerCase();if(n&&q.indexOf(n)>=0&&f.players.indexOf(n)<0)f.players.push(n);
     [p.team,p.opponent].forEach(function(t){var x=String(t||'').toLowerCase();if(x&&q.indexOf(x)>=0&&f.teams.indexOf(x)<0)f.teams.push(x);});
@@ -20987,6 +20996,8 @@ function askNflGameTeamCoach(question,forceSide){
   var pool=_nflCoachSafest(props).filter(function(p){
     return selectedSides.indexOf(String(p.side||'').toUpperCase())>=0&&_nflGameFilterOn('coach',p.team,p.opponent);
   });
+  var asked=_nflCoachParse(question,props);
+  if(asked.minOdds!=null)pool=pool.filter(function(p){return p.odds>=asked.minOdds&&p.odds<=asked.maxOdds;});
   var best=_nflGameTeamBest(pool),games={},order=[];
   best.forEach(function(p){
     var t=String(p.team||'').toUpperCase(),o=String(p.opponent||'').toUpperCase(),key=[t,o].sort().join('|');
