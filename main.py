@@ -16488,7 +16488,7 @@ tr:last-child td{border-bottom:none}
 .ngt-row:last-child{border-bottom:0}
 .ngt-tag{font-size:.58rem;font-weight:900;text-transform:uppercase;letter-spacing:.07em;border-radius:6px;padding:3px 6px;text-align:center;background:#111827;color:#ffffff}
 .ngt-g{background:rgba(234,88,12,.18);color:#fdba74}
-.ngt-link{background:none;border:0;padding:0;color:#f1f5f9;font-weight:900;cursor:pointer;text-decoration:underline dotted;font-size:.74rem}
+.ngt-link{background:none;border:0;padding:0;color:#f1f5f9;font-weight:900;cursor:pointer;text-decoration:none;font-size:.74rem}
 .ngt-mk{color:#ffffff}
 .ngt-same{font-size:.55rem;color:#fdba74;border:1px solid rgba(234,88,12,.45);border-radius:999px;padding:1px 5px}
 .ngt-odds{white-space:nowrap;font-weight:800;color:#ffffff}
@@ -20883,7 +20883,7 @@ function renderNflPerfectParlay(){
   var fresh=__nflPerfectParlayPool.filter(function(p){return !used[_nflPerfectParlayPlayerKey(p)];}).length;
   var rows=legs.map(function(p,i){
     var key=_nflPerfectParlayPlayerKey(p),canSwap=__nflPerfectParlayPool.some(function(x){var k=_nflPerfectParlayPlayerKey(x);return k!==key&&!used[k];});
-    return '<tr><td style="padding:9px;border-top:1px solid #263244">'+(i+1)+'</td><td style="padding:9px;border-top:1px solid #263244"><button onclick="openNflPerfectParlayDetail('+i+')" style="background:none;border:0;color:#fff;text-decoration:underline;text-decoration-style:dotted;font-weight:900;cursor:pointer;padding:0">'+_esc(p.player)+'</button><br><small style="color:#ffffff">'+_esc(p.team)+' vs '+_esc(p.opponent)+(p.slate_date?' · '+_esc(p.slate_date):'')+(Number(p.appProb)>=99.95?' · 100% APP PLAY':'')+'</small></td>'
+    return '<tr><td style="padding:9px;border-top:1px solid #263244">'+(i+1)+'</td><td style="padding:9px;border-top:1px solid #263244"><button onclick="openNflPerfectParlayDetail('+i+')" style="background:none;border:0;color:#fff;font-weight:900;cursor:pointer;padding:0" class="mpa-nm">'+_esc(p.player)+'</button><br><small style="color:#ffffff">'+_esc(p.team)+' vs '+_esc(p.opponent)+(p.slate_date?' · '+_esc(p.slate_date):'')+(Number(p.appProb)>=99.95?' · 100% APP PLAY':'')+'</small></td>'
       +'<td style="padding:9px;border-top:1px solid #263244">'+_esc(p.market)+'<br><b style="color:'+(p.side==='OVER'?'#4ade80':'#f87171')+'">'+_esc(p.side)+' '+_esc(String(p.line))+'</b></td><td style="padding:9px;border-top:1px solid #263244">'+_esc(_nflCoachOdds(p.odds))+'<br><small style="color:#ffffff">'+_esc(p.book)+'</small></td>'
       +'<td style="padding:9px;border-top:1px solid #263244;font-weight:900;color:'+(Number(p.appProb)>=99.95?'#fbbf24':'#ffffff')+'">'+Number(p.appProb).toFixed(1)+'%</td><td style="padding:9px;border-top:1px solid #263244;color:#4ade80;font-weight:900">+'+Number(p.edge).toFixed(2)+' pts</td>'
       +'<td style="padding:9px;border-top:1px solid #263244;text-align:center">'+(canSwap?'<button aria-label="Change '+_esc(p.player)+' leg" onclick="changeNflPerfectParlayLeg('+i+')" style="width:32px;height:32px;border-radius:50%;background:#1e3a8a;color:#bfdbfe;border:1px solid #3b82f6;font-size:1rem;font-weight:900;cursor:pointer">&#8635;</button>':'<span style="color:#ffffff">&#8212;</span>')+'</td></tr>';
@@ -29193,8 +29193,7 @@ HTML = HTML.replace("</body>", _R30_UI + "</body>", 1)
 HTML = HTML.replace("</body>", _RC_UI + "</body>", 1)
 _PLC_UI = r"""
 <style>
-.mpa-pl-btn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;font-weight:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted rgba(148,163,184,.7);text-underline-offset:3px}
-.mpa-pl-btn:hover{color:#38bdf8}
+.mpa-pl-btn{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;text-align:left;text-decoration:none}
 #ladderOverlay,#nhlLadOv,#nflLadOv{z-index:10200!important}
 #mpaPlOv{position:fixed;inset:0;z-index:10210;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
 #mpaPlOv .box{background:#0b1220;border:1px solid #334155;border-radius:14px;max-width:400px;width:100%;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -29348,8 +29347,9 @@ window.mpaPlOpen=function(i){
 };
 </script>
 <style>
-.mpa-pl-auto{display:inline;cursor:pointer;text-decoration:underline dotted rgba(148,163,184,.7);text-underline-offset:3px}
-.mpa-pl-auto:hover{color:#38bdf8}
+.mpa-pl-auto{display:inline;cursor:pointer;font-weight:800;text-decoration:none}
+.mpa-pl-btn::after,.mpa-pl-auto::after,.cp-nm-btn::after,.ngt-link::after,.mpa-nm::after{content:"›";display:inline-block;margin-left:5px;color:#c29530;font-weight:900;font-size:1.2em;line-height:1}
+.mpa-pl-btn:hover,.mpa-pl-auto:hover,.cp-nm-btn:hover,.ngt-link:hover,.mpa-nm:hover{color:#c29530!important}
 </style>
 <script>
 (function(){
@@ -30088,7 +30088,7 @@ _CP_UI = r"""
 .cp-t th{color:#a78bfa;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em}
 .cp-t td.r,.cp-t th.r{text-align:right;white-space:nowrap}
 .cp-nm{font-weight:800;color:#fff}
-.cp-nm-btn{background:none;border:0;padding:0;margin:0;color:#c4b5fd;font-weight:800;font-size:inherit;font-family:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:rgba(196,181,253,.45);text-underline-offset:2px}
+.cp-nm-btn{background:none;border:0;padding:0;margin:0;color:#c4b5fd;font-weight:800;font-size:inherit;font-family:inherit;cursor:pointer;text-align:left;text-decoration:none}
 .cp-nm-btn:hover{color:#fff;text-decoration-color:#fff}
 .cp-sub{color:#ffffff;font-size:.7rem}
 .cp-bd summary{cursor:pointer;color:#c4b5fd;font-weight:700;font-size:.74rem}
