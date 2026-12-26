@@ -25723,6 +25723,24 @@ def _ea_build_stacks(capture: bool = True, system: str = "") -> dict:
 
 _NFL_T3_BOX_CACHE = {}
 
+def _t3_box_market(leg: dict) -> str:
+    """Box-score market code for a leg saved as a code ("player_rush_yds") or a
+    name ("Rush Yds"), under "market", "stat" or "category"."""
+    for raw in (leg.get("market"), leg.get("stat"), leg.get("category")):
+        t = str(raw or "").strip().lower()
+        if not t:
+            continue
+        for code in _NFL_BET_STAT_KEYS:
+            if t in (code, str(PROP_LABELS.get(code, "")).lower()):
+                return code
+        want = _slg_norm_stat(t)
+        if want:
+            for code in _NFL_BET_STAT_KEYS:
+                if want in (_slg_norm_stat(code), _slg_norm_stat(PROP_LABELS.get(code, ""))):
+                    return code
+    return ""
+
+
 def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
     """Direct ESPN final box-score fallback for NFL Edge Angles / Strategy legs
     whose player or market was not present in the cached Top-3 summary map."""
@@ -25755,7 +25773,7 @@ def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
         return ("PUSH", "DNP") if (all_fin and date_str < _t3_today()) else None
     if not isinstance(st, dict) or not st.get("final"):
         return None
-    mkey = str(leg.get("market") or "").strip().lower()
+    mkey = _t3_box_market(leg)
     if mkey not in st:
         return None
     try:
