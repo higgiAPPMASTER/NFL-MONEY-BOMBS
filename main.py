@@ -10643,9 +10643,36 @@ def _nfl_pbp_long_pass(event: dict, name: str):
     return cached["table"].get((_nfl_player_name_key(name), int(week)))
 
 
+def _nfl_settle_gp_bet(bet: dict) -> bool:
+    """Game Predictor winner / point total bets settle from the final score."""
+    game = _nfl_gp_schedule_scores(bet.get("date") or "").get(
+        (bet.get("home_abbr"), bet.get("away_abbr")))
+    if not game or not game.get("completed"):
+        return False
+    try:
+        home, away = float(game.get("home_score")), float(game.get("away_score"))
+        if bet.get("market") == "gp_winner":
+            actual = f"{int(away)}-{int(home)}"
+            res = ("PUSH" if home == away
+                   else "WIN" if (home > away) == (bet.get("side") == "HOME") else "LOSS")
+        else:
+            actual, line = home + away, float(bet.get("line"))
+            res = ("PUSH" if actual == line
+                   else "WIN" if (actual > line) == (bet.get("side") == "OVER") else "LOSS")
+    except (TypeError, ValueError):
+        return False
+    bet["result"] = res
+    bet["actual"] = actual
+    bet["profit"] = round(_nfl_american_profit(bet.get("odds"), bet.get("stake"), res), 2)
+    bet["settled_at"] = _nfl_today()
+    return True
+
+
 def _nfl_settle_cached(bet: dict, name_stats: dict) -> bool:
     if bet.get("result") in ("WIN", "LOSS", "PUSH"):
         return False
+    if bet.get("market") in ("gp_winner", "gp_total"):
+        return _nfl_settle_gp_bet(bet)
     st = name_stats.get(_nfl_player_name_key(bet.get("name")))
     if not st or not st.get("final"):
         return False
@@ -13592,10 +13619,12 @@ async def nfl_add_bet(request: Request, token: str = "", admin: str = ""):
     if not _nfl_bet_admin_ok(tok, admin):
         raise HTTPException(status_code=403, detail="Admin only")
     body = await request.json()
+    gp = str(body.get("stat_key") or body.get("market") or "")
+    gp = gp if gp in ("gp_winner", "gp_total") else ""
     try:
         stake = round(float(body.get("stake")), 2)
         odds = int(round(float(body.get("odds"))))
-        line = float(body.get("line"))
+        line = None if gp == "gp_winner" else float(body.get("line"))
     except Exception:
         raise HTTPException(status_code=400, detail="stake, odds and line must be numbers")
     if stake <= 0:
@@ -13603,7 +13632,12 @@ async def nfl_add_bet(request: Request, token: str = "", admin: str = ""):
     name = (body.get("name") or "").strip()
     market = (body.get("market") or "").strip()
     side = (body.get("side") or "OVER").strip().upper()
-    if not name or market not in _NFL_BET_STAT_KEYS or side not in ("OVER", "UNDER"):
+    if gp:
+        market = gp
+        sides = ("HOME", "AWAY") if gp == "gp_winner" else ("OVER", "UNDER")
+        if not name or side not in sides or not body.get("home_abbr") or not body.get("away_abbr"):
+            raise HTTPException(status_code=400, detail="Invalid bet")
+    elif not name or market not in _NFL_BET_STAT_KEYS or side not in ("OVER", "UNDER"):
         raise HTTPException(status_code=400, detail="Invalid bet")
     bdate = (body.get("date") or _nfl_today()).strip()
     bet = {"id": _bt_uuid.uuid4().hex[:12], "date": bdate,
@@ -13616,6 +13650,8 @@ async def nfl_add_bet(request: Request, token: str = "", admin: str = ""):
            "line": line, "odds": odds, "stake": stake,
            "placed_at": (body.get("placed_at") or _nfl_today()),
            "result": "pending", "actual": None, "profit": None, "settled_at": None}
+    if gp:
+        bet.update({k: str(body.get(k) or "") for k in ("home_abbr", "away_abbr", "book")})
     try:
         _nfl_settle_bet(bet)
     except Exception:
@@ -20310,13 +20346,15 @@ function _nflGpSaveBet(){
   var stake=parseFloat(document.getElementById('nfl-gp-bet-stake').value);
   var msg=document.getElementById('nfl-gp-bet-msg');
   if(isNaN(odds)||isNaN(stake)||stake<=0){if(msg)msg.textContent='Enter valid odds and stake.';return;}
-  var payload=Object.assign({},src,{odds:odds,stake:stake,date_placed:src.date||window.__NFL_DATE__||''});
-  fetch('/api/nfl/bet',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-    .then(function(r){return r.json();})
-    .then(function(r){
+  var payload=Object.assign({},src,{market:src.stat_key,odds:Math.round(odds),stake:stake,placed_at:new Date().toISOString()});
+  fetch('/api/bets'+_nflBetAuthQS(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
+    .then(function(){
       document.getElementById('nfl-bet-modal').style.display='none';
-      _nflToast('Bet logged!');
-    }).catch(function(){if(msg)msg.textContent='Failed to save. Try again.';});
+      _nflBetToast('Bet logged');
+      var mb=document.getElementById('nfl-mybets-card');
+      if(mb&&mb.style.display!=='none') openNflMyBets(false);
+    }).catch(function(){if(msg)msg.textContent='Bet not saved. Please try again.';});
 }
 function _renderNflGamePredictor(d){
   var card=document.getElementById('nfl-gp-card');
@@ -21959,7 +21997,7 @@ function renderNflMyBets(d){
   var rows=bets.map(function(b){
     var res=b.result||'pending';
     var delBtn='<button data-delid="'+b.id+'" onclick="_nflDeleteBet(this.dataset.delid)" title="Remove" style="background:none;border:none;color:#ffffff;cursor:pointer;font-size:1rem">&#10006;</button>';
-    var pk=b.side+' '+b.line+' '+(b.stat_label||'');
+    var pk=b.market==='gp_winner'?(b.team||'')+' to Win':b.side+' '+b.line+' '+(b.stat_label||'');
     var actTxt=b.actual!=null?(' <span style="color:#ffffff;font-weight:400;font-size:.72rem">('+b.actual+')</span>'):'';
     return '<tr>'
       +'<td style="white-space:nowrap;color:#ffffff;font-family:monospace;font-size:.76rem">'+(b.date||'')+'</td>'
@@ -23019,7 +23057,7 @@ function downloadNflMyBetsCSV(){
   var rows=[['Date','Player','Team','Category','Side','Pick','Odds','Stake','Result','Actual','Profit']];
   (d.bets||[]).forEach(function(b){
     rows.push([b.date||'',b.name||'',b.team||'',b.category||'',b.side||'',
-      b.side+' '+b.line+' '+(b.stat_label||''),
+      b.market==='gp_winner'?(b.team||'')+' to Win':b.side+' '+b.line+' '+(b.stat_label||''),
       b.odds!=null?b.odds:'',b.stake!=null?b.stake:'',
       b.result||'',b.actual!=null?b.actual:'',b.profit!=null?b.profit:'']);
   });
