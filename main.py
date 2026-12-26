@@ -20924,6 +20924,19 @@ function buildNflPerfectParlay(){
   __nflPerfectParlayBoard={state:window._nflState,signature:_nflPerfectParlayBoardSignature()};
   renderNflPerfectParlay();
 }
+function _nhlCoachCard(o){
+  var accent=o.accent||'#10b981';
+  var stats=(o.stats||[]).filter(Boolean).map(function(x){return '<span>'+x[0]+': <b>'+x[1]+'</b></span>';}).join('');
+  return '<div '+(o.attrs||'')+' style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b;text-align:left">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+    +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">'+(o.rank?'#'+o.rank+' ':'')+(o.name||'')+'</b>'+(o.meta?' <span style="color:#ffffff;font-size:.82rem">('+o.meta+')</span>':'')+(o.tags||'')+'</div>'
+    +'<div style="font-weight:800;color:'+(o.playColor||(accent==='#10b981'?'#34d399':accent))+'">'+(o.play||'')+'</div></div>'
+    +(stats?'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'+stats+'</div>':'')
+    +(o.foot?'<div style="margin-top:4px;font-size:.72rem;color:#ffffff">'+o.foot+'</div>':'')
+    +'</div>';
+}
+function _nhlCoachTag(text,bg){return '<span style="background:'+(bg||'#0f766e')+';color:#fff;padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+text+'</span>';}
+function _nhlCoachPrice(odds,book){return ' &middot; '+odds+(book?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+book+'</span>':'');}
 function _nflCoachRender(question,rows,total,mode,isAlternate,target){
   var el=target||document.getElementById('nflCoachAnswer');if(!el)return;
   el.style.display='block';
@@ -21112,22 +21125,22 @@ function askNflGameTeamCoach(question,forceSide){
   var el=document.getElementById('nflCoachAnswer');
   if(el&&rows.length){
     var line=function(tag,p,cls,same){
-      if(!p)return '<div class="ngt-row"><span class="ngt-tag">'+_esc(tag)+'</span><span class="ngt-none">No positive-edge play</span></div>';
+      var label=_nhlCoachTag(_esc(tag),'#7c2d12');
+      if(!p)return _nhlCoachCard({name:'No positive-edge play',tags:label,accent:'#334155'});
       var i=rows.indexOf(p);
-      return '<div class="ngt-row"><span class="ngt-tag '+cls+'">'+_esc(tag)+'</span>'
-        +'<span class="ngt-play"><button type="button" class="ngt-link" onclick="_nflGameTeamJump('+i+')">'+(i+1)+'. '+_esc(p.player)+'</button> '
-        +'<span class="ngt-mk">'+_esc(p.market)+'</span> <b style="color:'+(p.side==='OVER'?'#4ade80':'#f87171')+'">'+p.side+' '+p.line+'</b>'
-        +(same?' <span class="ngt-same">game best</span>':'')+'</span>'
-        +'<span class="ngt-odds">'+_nflCoachOdds(p.odds)+'</span>'
-        +'<span class="ngt-edge" style="color:'+(p.edge>=0?'#4ade80':'#f87171')+'">'+_nflCoachSigned(p.edge)+'</span></div>';
+      return _nhlCoachCard({name:'<button type="button" class="ngt-link" style="font-size:inherit" onclick="_nflGameTeamJump('+i+')">'+(i+1)+'. '+_esc(p.player)+'</button>',
+        meta:_esc(p.team)+' vs '+_esc(p.opponent),tags:label+(same?_nhlCoachTag('game best','#334155'):''),
+        accent:p.side==='UNDER'?'#f87171':'#10b981',
+        play:_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+_nhlCoachPrice(_nflCoachOdds(p.odds),''),
+        stats:[['Edge',_nflCoachSigned(p.edge)]]});
     };
-    var html='<div class="ngt-wrap">'+order.map(function(key){
+    var html='<div>'+order.map(function(key){
       var g=games[key],ts=Object.keys(g.teams);
       if(g.away&&g.home)ts=[g.away,g.home].filter(function(t){return t in g.teams;}).concat(ts.filter(function(t){return t!==g.away&&t!==g.home;}));
       var label=g.away&&g.home?g.away+' @ '+g.home:ts.join(' vs ');
-      return '<div class="ngt-card"><div class="ngt-head">'+_esc(label)+'</div>'
+      return '<div class="sec">'+_esc(label)+'</div>'
         +line('Game best',g.best,'ngt-g',false)
-        +ts.map(function(t){return line(t+' best',g.teams[t],'ngt-t',g.teams[t]===g.best);}).join('')+'</div>';
+        +ts.map(function(t){return line(t+' best',g.teams[t],'ngt-t',g.teams[t]===g.best);}).join('');
     }).join('')+'</div>';
     var sum=el.querySelector('.nfl-coach-summary');
     if(sum)sum.insertAdjacentHTML('afterend',html);
@@ -26034,6 +26047,15 @@ function legsTbl(legs,graded){
       +'<td class="r">'+esc(odds(l.odds))+'<div class="ea-sub">'+esc(l.book||'')+'</div></td>'+res+'</tr>';
   }).join('')+'</table>';
 }
+function legCards(legs){
+  return (legs||[]).map(function(l){
+return window._nhlCoachCard({name:(typeof window.mpaPlBtn==='function')?window.mpaPlBtn(l):esc(l.name),
+  meta:esc(l.team||'')+(l.opp?' vs '+esc(l.opp):''),
+  tags:l.started?window._nhlCoachTag('STARTED','#92400e'):'',
+  accent:String(l.side||'').toUpperCase().charAt(0)==='U'?'#f87171':'#10b981',
+  play:esc(String(l.side||'').toUpperCase())+' '+esc(l.line==null?'':l.line)+' '+esc(l.market||'')+window._nhlCoachPrice(esc(odds(l.odds)),esc(l.book||''))});
+  }).join('');
+}
 function paint(){
   var body=document.getElementById('eaBody'),d=EA.data;if(!body||!d)return;
   if(EA.tab==='today'){
@@ -26048,7 +26070,7 @@ function paint(){
       h+='<div class="ea-card"><div class="ea-hdr"><b>#'+(i+1)+' '+esc(t.board||t.section||'Play')+(t.locked?' <span style="color:#fbbf24;font-size:.72rem">LOCKED</span>':'')+'</b>'
         +'<span style="font-size:.8rem;color:#ffffff">Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+' &middot; Pays '+money(pay)+'</span></div>'
         +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
-        +legsTbl(t.legs,false)+'</div>';
+        +legCards(t.legs)+'</div>';
     });
     body.innerHTML=h;
   }else{
@@ -30268,6 +30290,20 @@ function playRow(p,stake,graded,meta){
     '<td>'+boardsHtml(p)+'</td>'+
     (graded?'<td class="r"><span class="cp-res cp-'+esc(p.result)+'">'+esc(p.result)+'</span>'+(p.actual!=null?'<div class="cp-sub">'+esc(p.actual)+'</div>':'')+'</td>'+pl:'<td class="r">$'+stake.toFixed(2)+'</td>')+'</tr>';
 }
+function playCard(p,stake,meta,i){
+  var wi=regWhy(p,meta);
+  return window._nhlCoachCard({rank:i+1,
+name:mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:p.market,side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual}),
+meta:esc(p.team||'')+(p.opp?' vs '+esc(p.opp):''),
+tags:' <button type="button" class="cp-nm-btn" style="font-size:.7rem;margin-left:6px" onclick="openCpWhy('+wi+')">Why</button>'+(p.started?window._nhlCoachTag('STARTED','#92400e'):'')+(p.saved?window._nhlCoachTag('SAVED'):''),
+accent:String(p.side||'').toUpperCase()==='UNDER'?'#f87171':'#10b981',
+play:esc(p.side)+' '+esc(p.line)+' '+esc(p.market)+window._nhlCoachPrice(am(p.odds),esc(p.book||'')),
+stats:[['Bet','$'+stake.toFixed(2)]],foot:boardsHtml(p)});
+}
+function parlayCard(t,i,stake,meta){
+  return window._nhlCoachCard({rank:i+1,name:'2-Leg Parlay',tags:t.started?window._nhlCoachTag('STARTED','#92400e'):'',
+play:am(t.amOdds),stats:[['Bet','$'+stake.toFixed(2)]],foot:legLine(t.l1,false,meta)+legLine(t.l2,false,meta)});
+}
 window.openCpWhy=function(idx){
   var item=WHY_LIST[idx];if(!item)return;
   var p=item.p,m=item.meta||{},r=m.rule||{};
@@ -30359,14 +30395,14 @@ function renderToday(){
     box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b> ('+esc(d.sport)+'): pairs today&#39;s Consensus Plays ('+esc(ruleTxt(d.rule))+') into distinct-player 2-leg parlays in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
       window.MPA_BANK.panel({id:'cp',pct:{2:0.01}})+
       '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>2-Leg Parlays</span><b>'+tks.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+openT.length+'</b></div><div class="cp-kpi"><span>Bet per 2-Leg ('+(window.MPA_BANK.whatIf()?'what-if':'1%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*openT.length).toFixed(2)+'</b></div></div>'+
-      (tks.length?('<table class="cp-t"><thead><tr><th>#</th><th>2-Leg Parlay Legs</th><th class="r">Parlay Odds</th><th class="r">Bet</th></tr></thead><tbody>'+tks.map(function(t,i){return parlayRow(t,i,stake,false,{date:d.date,rule:d.rule,graded:false});}).join('')+'</tbody></table>'+leftNote):'<p class="cp-empty">Need at least 2 distinct-player consensus plays today to form a 2-leg parlay.</p>');
+      (tks.length?(tks.map(function(t,i){return parlayCard(t,i,stake,{date:d.date,rule:d.rule,graded:false});}).join('')+leftNote):'<p class="cp-empty">Need at least 2 distinct-player consensus plays today to form a 2-leg parlay.</p>');
     return;
   }
   var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.5)/100),open=_plays.filter(function(p){return !p.started;});
   box.innerHTML='<p class="cp-note">Rule for '+esc(d.sport)+': '+esc(ruleTxt(d.rule))+'. Each play is a single at 1.5% of your bank. Click any player name to see why they made this board. Never bet a play twice.</p>'+
     window.MPA_BANK.panel({id:'cp',pct:{1:0.015}})+
     '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Plays today</span><b>'+_plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'1.5%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*open.length).toFixed(2)+'</b></div></div>'+
-    (_plays.length?'<table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Agreeing boards</th><th class="r">Bet</th></tr></thead><tbody>'+_plays.map(function(p){return playRow(p,stake,false,{date:d.date,rule:d.rule,graded:false});}).join('')+'</tbody></table>':'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No consensus plays are priced between -150 and +120 today.':'No play meets the consensus rule today. That is normal on small slates; skip the day.')+'</p>');
+    (_plays.length?_plays.map(function(p,i){return playCard(p,stake,{date:d.date,rule:d.rule,graded:false},i);}).join(''):'<p class="cp-empty">'+(window.MPA_BANK.sweetSpot()&&(d.plays||[]).length?'No consensus plays are priced between -150 and +120 today.':'No play meets the consensus rule today. That is normal on small slates; skip the day.')+'</p>');
 }
 function renderRec(){
   syncModeBtns();
@@ -31868,14 +31904,13 @@ function _nflTdhCard(p,i){
   var logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(p.team)+'.png';
   var col=_nflTdhTierColor(p.heat_tier),edge=Number(p.coach_edge);
   var venue=p.homeRoad==='H'?'HOME':(p.homeRoad==='R'?'AWAY':'');
-  return '<details class="nfl-coach-play"><summary><span class="nfl-coach-ident"><span class="nfl-coach-avatar">'+_esc(_initials(p.player))
-    +(p.head?'<img src="'+_esc(p.head)+'" alt="" onerror="this.style.display=&#39;none&#39;"/>':'')
-    +'<img class="team-logo" src="'+_esc(logo)+'" alt="" onerror="this.style.display=&#39;none&#39;"/></span>'
-    +'<span><span class="nfl-coach-name">'+(i+1)+'. '+_esc(p.player)+'</span><span class="nfl-coach-meta">'
-    +(p.position?'<span class="nfl-coach-pos">'+_esc(p.position)+'</span>':'')
-    +'<span style="color:'+col+';font-weight:900">'+_nflTdhTierLabel(p.heat_tier)+' &#183; Heat '+Number(p.heat_score).toFixed(1)+'</span>'
-    +'<span>'+_esc(p.team)+' vs '+_esc(p.opponent)+'</span>'+(venue?'<span>&#183; '+venue+'</span>':'')+'</span></span></span>'
-    +'<span class="nfl-coach-pickmeta">Anytime TD<br><b style="color:#4ade80">OVER 0.5 &#183; '+_nflCoachOdds(p.odds)+'</b><br><small style="color:#ffffff">'+_esc(p.book||'Book unavailable')+'</small></span></summary>'
+  var head=_nhlCoachCard({rank:i+1,name:_esc(p.player),
+    meta:_esc(p.team)+' vs '+_esc(p.opponent),
+    tags:(p.position?_nhlCoachTag(_esc(p.position),'#334155'):'')+_nhlCoachTag(_nflTdhTierLabel(p.heat_tier)+' &#183; Heat '+Number(p.heat_score).toFixed(1),'#7c2d12'),
+    play:'ANYTIME TD &middot; OVER 0.5'+_nhlCoachPrice(_nflCoachOdds(p.odds),_esc(p.book||'Book unavailable')),
+    stats:[['TD games',p.td_games+'/'+p.games+' ('+Number(p.td_rate).toFixed(0)+'%)'],['Last 4',p.last4_hits+'/'+p.last4_games],
+      ['Total TDs',p.total_tds],['Edge',isFinite(edge)?_nflCoachSigned(edge):'&#8212;']],attrs:'data-tdh="1"'});
+  return '<details><summary style="list-style:none;cursor:pointer">'+head+'</summary>'
     +'<div class="nfl-coach-copy"><b style="color:'+col+'">TD in '+p.td_games+' of '+p.games+' games ('+Number(p.td_rate).toFixed(0)+'%) &#183; '+(p.streak>=2?p.streak+'-game streak &#183; ':'')+p.last4_hits+'/'+p.last4_games+' last 4 &#183; '+p.total_tds+' total TDs</b><br>'
     +'Heat probability '+Number(p.model_probability).toFixed(1)+'% vs '+(p.implied_probability!=null?Number(p.implied_probability).toFixed(1):'&#8212;')+'% implied = <b style="color:'+(edge>=0?'#4ade80':'#f87171')+'">'+(isFinite(edge)?_nflCoachSigned(edge):'&#8212;')+' edge points</b>.<br>'
     +'<span style="color:#ffffff">'+(p.reasons||[]).map(_esc).join(' &#183; ')+'</span><br>'
