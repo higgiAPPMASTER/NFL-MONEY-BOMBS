@@ -840,6 +840,8 @@ async def _deferred_alt_coach_warm(date_str: str, system: str = "OLD") -> None:
         except Exception:
             result = None
         if result and not result.get("partial"):
+            if date_str == _t3_today():
+                _t3_run_save()  # save again now that the alternate Coach picks exist
             return
     print(f"[AltCoachCache] automatic {system} scan incomplete after 3 attempts: {date_str}")
 
