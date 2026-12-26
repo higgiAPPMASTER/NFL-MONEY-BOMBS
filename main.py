@@ -19183,7 +19183,7 @@ function _nflWxSwitchHtml(games,sel){
 }
 function _nflCmdSlateHtml(games,sel,perGame,total,anySel){
   var h='<div class="nfl-slate">';
-  h+='<button type="button" class="nfl-gtile all'+(anySel?'':' on')+'" onclick="_nflCatGame(&#39;&#39;)" aria-pressed="'+(!anySel)+'"><b>All Games</b></button>';
+  h+='<button type="button" class="nfl-gtile all'+(anySel?'':' on')+'" onclick="_nflCatGame(&#39;&#39;)" aria-pressed="'+(!anySel)+'"><b>All Games</b><small>'+games.length+' game'+(games.length!==1?'s':'')+'</small></button>';
   var dates={};
   games.forEach(function(g){if(g.t!=null)dates[new Date(g.t).toDateString()]=1;});
   var days=Object.keys(dates).length>1;
@@ -19291,7 +19291,7 @@ function _nflCatHtml(){
   var nWx=games.filter(function(g){return _nflTileWx(g.key).bad;}).length;
   h+='<div class="nfl-cmd-top"><div class="nfl-cmd-games">';
   h+='<div class="nfl-cmd-lbl nfl-cmd-games-lbl">Games<span class="hint">tap a game to see only its plays</span>'+(nWx?'<span class="nfl-wxn">'+nWx+' red game'+(nWx!==1?'s':'')+': bad weather, tap for weather picks</span>':'')+'</div>';
-  h+='<button type="button" class="nfl-gbtn" onclick="_nflCmdSheet(1)">&#127944; <b>'+(selKeys.length?selKeys.length+' game'+(selKeys.length!==1?'s':''):'All games')+'</b>'+(nWx?'<em class="nfl-wxn">'+nWx+' bad weather</em>':'')+'<span>Change &#9662;</span></button>';
+  h+='<button type="button" class="nfl-gbtn" onclick="_nflCmdSheet(1)">&#127944; <b>'+(selKeys.length?selKeys.length+' game'+(selKeys.length!==1?'s':''):'All games &#183; '+games.length)+'</b>'+(nWx?'<em class="nfl-wxn">'+nWx+' bad weather</em>':'')+'<span>Change &#9662;</span></button>';
   h+='<div class="nfl-slate-wrap"><button type="button" class="nfl-arw" onclick="_nflSlateMove(-1)" aria-label="Earlier games">&#10094;</button>'+_nflCmdSlateHtml(games,cs.games,perGame,slateTotal,selKeys.length>0)+'<button type="button" class="nfl-arw" onclick="_nflSlateMove(1)" aria-label="More games">&#10095;</button></div>';
   setTimeout(_nflSlateSync,0);
   h+='</div>';
