@@ -728,6 +728,60 @@ def _alt_coach_cache_set(date_key, result, system="OLD"):
     except Exception as e:
         print(f"[AltCoachCache] write error: {e}")
 
+_NFL_ALT_SAVED_LISTS = ("picks", "alt_over", "alt_over_all",
+                        "season_consistency", "season_consistency_all")
+
+
+def _nfl_save_alt_scan(date_str, payload, system="OLD"):
+    """Keep the finished alternate scan so the Coach buttons open instantly,
+    even hours later or after a restart. Display storage only; not a record."""
+    import base64, gzip
+    if not any(payload.get(k) for k in _NFL_ALT_SAVED_LISTS):
+        return
+    try:
+        packed = base64.b64encode(gzip.compress(
+            json.dumps(payload, separators=(",", ":"), default=str).encode("utf-8"), 6)
+        ).decode("ascii")
+        if not _nfl_sb_upsert("mpa_track_ledger", [{
+                "app": "nfl_alt_scan", "date": date_str,
+                "category": f"__alt_scan_{system}__", "side": "ALL",
+                "wins": 0, "losses": 0, "locked": False, "locked_at": None,
+                "detail": {"board_gz": packed},
+        }], on_conflict="app,date,category,side", timeout=25):
+            print(f"[nfl_alt_scan] NOT saved {date_str} {system}")
+    except Exception as exc:
+        print(f"[nfl_alt_scan] NOT saved {date_str} {system}: {exc}")
+
+
+def _nfl_load_alt_scan(date_str, system="OLD"):
+    """The last complete scan (this server's copy, else the saved one)."""
+    import base64, gzip
+    saved = _alt_coach_cache_get(date_str, True, system)
+    if saved and not saved.get("partial"):
+        return saved
+    try:
+        rows = _nfl_sb_get("mpa_track_ledger", {
+            "app": "eq.nfl_alt_scan", "date": f"eq.{date_str}",
+            "category": f"eq.__alt_scan_{system}__", "select": "detail"})
+        if rows:
+            saved = json.loads(gzip.decompress(
+                base64.b64decode(rows[0]["detail"]["board_gz"])).decode("utf-8"))
+            _alt_coach_cache_set(date_str, saved, system)
+            return saved
+    except Exception as exc:
+        print(f"[nfl_alt_scan] unreadable {date_str} {system}: {exc}")
+    return None
+
+
+def _nfl_saved_alt_view(payload):
+    """Saved results without games that have already started."""
+    out = {**payload, "from_saved": True}
+    for key in _NFL_ALT_SAVED_LISTS:
+        out[key] = [r for r in (payload.get(key) or [])
+                    if not _nfl_inj_started(r.get("game_start"))]
+    return out
+
+
 def _alt_coach_raw_cache_get(date_key, allow_stale=False):
     """Return successful per-event ladders, including successful empty events."""
     p = _CACHE_DIR / f"nfl_alt_raw_v1_{date_key}.json"
@@ -8849,6 +8903,7 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
             print(f"[nfl_season_consistency] auto-capture failed: {exc}")
             payload["alt_over_tracking_status"] = "error"
         await asyncio.to_thread(_alt_coach_cache_set, date_str, payload, system)
+        await asyncio.to_thread(_nfl_save_alt_scan, date_str, payload, system)
     if partial:
         retry_key = f"{system}:{date_str}"
         count = _ALT_COACH_RETRY_COUNT.get(retry_key, 0) + 1
@@ -9498,7 +9553,7 @@ async def api_nfl_coach_alternates(request: Request, date_str: str = "",
     if stale_complete and stale_complete.get("partial"):
         stale_complete = None
     if cached and not cached.get("partial"):
-        return JSONResponse(cached)
+        return JSONResponse(_nfl_saved_alt_view(cached))
     # Category views are read-only. Run Picks owns scan scheduling and capture;
     # this endpoint can observe a shared automatic worker, never start one.
     task_key = f"{system}:{ds}"
@@ -9506,6 +9561,9 @@ async def api_nfl_coach_alternates(request: Request, date_str: str = "",
     deferred = _ALT_COACH_DEFERRED.get(task_key)
     waiting = deferred is not None and not deferred.done()
     if task is None and not waiting:
+        saved = await asyncio.to_thread(_nfl_load_alt_scan, ds, system)
+        if saved:
+            return JSONResponse(_nfl_saved_alt_view(saved))
         return JSONResponse({
             "pending": False, "date": ds, "system": system,
             "error": "Run Picks to generate and track Coach presets automatically. "
@@ -21295,6 +21353,7 @@ async function askNflAltCoach(){
     var input=document.getElementById('nflCoachInput');
     if(input)input.value='Show the top 10 safe-value alternate-line plays priced -1000 or better, at 85% model probability and 70% book probability or better';
     var shown=askNflCoach({props:altProps,alternate:true});
+    if(answer)answer.insertAdjacentHTML('afterbegin',_nflAltSavedNote(data));
     run.viewSeq=window.__NFL_COACH_VIEW_SEQ__||run.viewSeq;
     window.__NFL_ALT_PARLAY_CANDIDATES__=shown.slice();
     window.__NFL_ALT_PARLAY_DATE__=date;
@@ -32442,10 +32501,10 @@ function renderNflAltOverCoach(filterTag){
   var intro='Tests genuine sportsbook alternate Over lines strictly above each player&#39;s standard line with modest, realistic pricing (-115 to +250 — no extreme longshots). Qualifies via <b>Vs-Team Killer</b> (cleared 50%+ and 2+ times vs today&#39;s opponent) or <b>Boom Ceiling</b> (cleared 40%+ of L5 or 50%+ this season, 4+ games) with at least +5% probability edge, keeping each player&#39;s strongest-edge modest line per market. Top 10 overall is saved automatically before kickoff in its own Best Alt Over Record.';
   var html='<div class="nfl-coach-question">'+_esc(q)+'</div><div class="nfl-coach-summary">'+intro+'</div>'+bar;
   if(!list.length){
-    el.innerHTML=html+'<div class="nfl-coach-summary">No qualifying high-upside alternate Over plays found for this filter on the loaded slate.</div>';
+    el.innerHTML=(window.__NFL_AO_NOTE__||'')+html+'<div class="nfl-coach-summary">No qualifying high-upside alternate Over plays found for this filter on the loaded slate.</div>';
     return;
   }
-  el.innerHTML=html+list.map(function(p,i){return _nflAoCard(p,i);}).join('');
+  el.innerHTML=(window.__NFL_AO_NOTE__||'')+html+list.map(function(p,i){return _nflAoCard(p,i);}).join('');
 }
 var _nflLiveRowsAll=[],_nflLiveSide='ALL',_nflLiveMeta={};
 function renderNflLivePlays(side){
@@ -32602,10 +32661,15 @@ function renderNflSeasonConsistencyCoach(flt){
   var intro='Scans every standard and genuine alternate OVER line priced -200 or better against each player&#39;s full current-season game log (min 6 games, 70%+ hit rate, demoted backups excluded). Keeps one strongest category per player; Top 10 overall is saved automatically before kickoff in Edge Coach Record.';
   var html='<div class="nfl-coach-question">'+_esc(q)+'</div><div class="nfl-coach-summary">'+intro+'</div>'+bar;
   if(!list.length){
-    el.innerHTML=html+'<div class="nfl-coach-summary">No qualifying 70%+ Season Consistency Over plays priced -200 or better found for this filter on the loaded slate.</div>';
+    el.innerHTML=(window.__NFL_SC_NOTE__||'')+html+'<div class="nfl-coach-summary">No qualifying 70%+ Season Consistency Over plays priced -200 or better found for this filter on the loaded slate.</div>';
     return;
   }
-  el.innerHTML=html+list.map(function(p,i){return _nflScCard(p,i);}).join('');
+  el.innerHTML=(window.__NFL_SC_NOTE__||'')+html+list.map(function(p,i){return _nflScCard(p,i);}).join('');
+}
+function _nflAltSavedNote(data){
+  if(!data||!data.from_saved||!data.generated_at)return '';
+  var when=new Date(data.generated_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  return '<div class="nfl-coach-summary">Odds from your saved run: '+_esc(when)+'. Run Picks to update them.</div>';
 }
 async function askNflSeasonConsistencyCoach(){
   var el=document.getElementById('nflCoachAnswer');if(!el)return;
@@ -32637,6 +32701,7 @@ async function askNflSeasonConsistencyCoach(){
     if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
     _nflScRowsAll=Array.isArray(data.season_consistency_all)&&data.season_consistency_all.length?data.season_consistency_all:(Array.isArray(data.season_consistency)?data.season_consistency:[]);
     _nflScFilter='ALL';
+    window.__NFL_SC_NOTE__=_nflAltSavedNote(data);
     renderNflSeasonConsistencyCoach('ALL');
   }catch(e){
     if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
@@ -32676,6 +32741,7 @@ async function askNflAltOverCoach(){
     if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
     _nflAoRowsAll=Array.isArray(data.alt_over_all)&&data.alt_over_all.length?data.alt_over_all:(Array.isArray(data.alt_over)?data.alt_over:[]);
     _nflAoFilter='ALL';
+    window.__NFL_AO_NOTE__=_nflAltSavedNote(data);
     renderNflAltOverCoach('ALL');
   }catch(e){
     if((window.__NFL_COACH_VIEW_SEQ__||0)!==mySeq)return;
