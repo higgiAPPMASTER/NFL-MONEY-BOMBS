@@ -21646,10 +21646,9 @@ function renderResults(d){
   var weekNotice=d.week_notice?('<div style="margin-bottom:10px;padding:11px 14px;border:1px solid '+(d.incomplete?'#b45309':'#6d28d9')+';background:'+(d.incomplete?'rgba(180,83,9,.16)':'rgba(109,40,217,.12)')+';border-radius:10px;color:'+(d.incomplete?'#fde68a':'#ffffff')+';font-size:.82rem;font-weight:'+(d.incomplete?'700':'400')+'">'+_esc(d.week_notice)+'</div>'):'';
   var note=d.data_note?('<div style="margin-bottom:10px;padding:11px 14px;border:1px solid #24506b;background:#0b2230;border-radius:10px;color:#9bd5f5;font-size:.82rem">'+d.data_note+'</div>'):'';
   var warn=d.data_warning?('<div class="err-box" style="margin-bottom:10px">'+d.data_warning+'</div>'):'';
-  var legacyWarn=d.defense_legacy_warning?('<div class="err-box" style="margin-bottom:10px">'+_esc(d.defense_legacy_warning)+'</div>'):'';
   var skipped=(d.skipped_matchups||[]);
   var completenessWarn=skipped.length?('<div class="err-box" style="margin-bottom:10px"><strong>Incomplete sportsbook slate:</strong> no player props were loaded for '+skipped.map(_esc).join(', ')+'. These matchups were skipped after the sportsbook request timed out or failed.</div>'):'';
-  res.innerHTML=weekNotice+completenessWarn+legacyWarn+note+warn+'<div class="nfl-toolbar mpa-hd"><div><div class="mpa-hd-t">&#127944; Browse All Picks</div><div class="mpa-hd-s">Choose a game, market and Over or Under, or search a player</div></div><input id="nflSearch" type="search" autocomplete="off" placeholder="&#128269; Search players" aria-label="Search player" oninput="_nflPaint(this.value)"/></div><div id="nflBody"></div>';
+  res.innerHTML=weekNotice+completenessWarn+note+warn+'<div class="nfl-toolbar mpa-hd"><div><div class="mpa-hd-t">&#127944; Browse All Picks</div><div class="mpa-hd-s">Choose a game, market and Over or Under, or search a player</div></div><input id="nflSearch" type="search" autocomplete="off" placeholder="&#128269; Search players" aria-label="Search player" oninput="_nflPaint(this.value)"/></div><div id="nflBody"></div>';
   _renderNflGamePredictor(d);
   _renderNflTdPredictor(d);
   _nflPaint('');
