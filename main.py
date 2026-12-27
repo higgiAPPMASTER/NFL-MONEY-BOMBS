@@ -35800,6 +35800,9 @@ _MPA_HD_CSS = """<style>
 .mpa-hd.mpa-hd{box-sizing:border-box;margin:34px 0 18px!important;padding:20px 24px!important;border:1px solid #c29530;border-left:6px solid #c29530;border-radius:16px;background:linear-gradient(135deg,#232327,#141416);box-shadow:0 10px 26px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;text-align:left}
 .mpa-hd .mpa-hd-t{font-family:'Playfair Display',serif;font-size:1.7rem!important;font-weight:800;line-height:1.2;color:#ffffff}
 .mpa-hd .mpa-hd-s{font-size:.95rem;color:#ffffff;margin-top:4px}
+/* Browse All Picks heading and its filters read as one box */
+.nfl-toolbar.mpa-hd.mpa-hd:has(+#nflBody .nfl-cmd){margin-bottom:0!important;border-bottom:1px solid rgba(194,149,48,.4);border-radius:16px 16px 0 0;box-shadow:none}
+#nflBody #nflCatWrap>.nfl-cmd{margin-top:0!important;border:1px solid #c29530!important;border-top:0!important;border-left-width:6px!important;border-radius:0 0 16px 16px!important}
 .mpa-hd input{font-size:1rem!important;padding:12px 16px!important;border:1px solid #c29530!important;border-radius:10px!important;width:280px!important;max-width:100%!important}
 @media(max-width:600px){.mpa-hd.mpa-hd{padding:16px!important;margin-top:26px!important}.mpa-hd .mpa-hd-t{font-size:1.35rem!important}.mpa-hd input{width:100%!important}}
 </style>"""
