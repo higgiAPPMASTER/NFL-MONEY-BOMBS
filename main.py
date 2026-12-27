@@ -9063,8 +9063,6 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
             disp_clk = st_obj.get("displayClock") or "15:00"
             short_det = ((st_obj.get("type") or {}).get("shortDetail") or f"Q{period} {disp_clk}")
             rem_min = _nfl_live_rem_minutes(period, disp_clk, short_det)
-            if rem_min < 3.0:
-                continue
             comp = (ev.get("competitions") or [{}])[0]
             ht = at = ""
             hs = as_ = "0"
@@ -9196,6 +9194,8 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                         if not _gt:
                             continue
                         ls = _gt
+                    if ls["rem_min"] < 3.0:
+                        continue
                     cur = float(ls.get(mkey, 0.0))
                     if cur > ln:
                         continue
@@ -9261,8 +9261,31 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
         ranked.append(_r)
     if ranked:
         await asyncio.to_thread(_nfl_live_save_plays, ds, ranked)
+    # Plays already picked for games still in progress, with the latest numbers,
+    # including ones no longer in the list above.
+    _label_key = {v[0]: k for k, v in _mkt_map.items()}
+    _shown = {(_nfl_live_key(r["player"]), r["market"], r["side"], float(r["line"])) for r in ranked}
+    tracked = []
+    for row in await asyncio.to_thread(_nfl_live_read_saved, ds):
+        game = live_game_by_team.get(str(row.get("team") or ""))
+        try:
+            line = float(row.get("line"))
+        except (TypeError, ValueError):
+            continue
+        key = _nfl_live_key(row.get("player"))
+        mkey = _label_key.get(row.get("market"))
+        if not game or not mkey or (key, row.get("market"), row.get("side"), line) in _shown:
+            continue
+        cur = float((live_stats.get(key) or {}).get(mkey, 0.0))
+        tracked.append({
+            "player": row.get("player"), "team": game["team"], "opponent": game["opp"],
+            "clock": game["clock"], "score": game["score"], "market": row.get("market"),
+            "side": row.get("side"), "line": line, "odds": row.get("odds"), "book": row.get("book"),
+            "current": int(cur) if cur.is_integer() else round(cur, 1),
+        })
     return JSONResponse({
         "plays": ranked,
+        "tracked": tracked,
         "liveGames": len(live_events_espn),
         "message": "" if ranked else f"Checked {len(live_events_espn)} live NFL game(s) — Live Sniper waits past Q1/P1 (25%+ elapsed) and requires 15%+ edge (max 5/game).",
     })
@@ -9352,6 +9375,27 @@ def _nfl_live_save_plays(ds: str, plays: list) -> int:
     except Exception:
         return 0
     return added
+
+
+def _nfl_live_read_saved(ds: str) -> list:
+    """Today's plays the app already picked (read only)."""
+    url, hdrs = _nfl_live_sb_cfg()
+    if not url:
+        return []
+    try:
+        r = httpx.get(f"{url}/rest/v1/mpa_track_ledger",
+                      params={"app": f"eq.{_nfl_LIVE_LEDGER_APP}", "date": f"eq.{ds}",
+                              "category": f"eq.{_nfl_LIVE_LEDGER_CAT}", "side": "eq.ALL", "select": "detail"},
+                      headers=hdrs, timeout=12)
+        if r.status_code == 200 and r.json():
+            detail = r.json()[0].get("detail")
+            if isinstance(detail, str):
+                detail = json.loads(detail)
+            if isinstance(detail, list):
+                return [row for row in detail if isinstance(row, dict)]
+    except Exception as exc:
+        print(f"[nfl_live] saved picks unreadable: {exc}")
+    return []
 
 
 async def _nfl_live_fetch_final_stats(ds: str) -> dict:
@@ -32676,6 +32720,20 @@ function renderNflLivePlays(side){
         +'</div></div>';
     }).join('');
   }
+  var held=(_nflLiveMeta.tracked||[]).filter(function(p){return _nflLiveSide==='ALL'||p.side===_nflLiveSide;});
+  if(held.length){
+    html+='<div class="nfl-coach-question" style="margin-top:14px">Picked earlier &middot; latest numbers</div>';
+    html+=held.map(function(p){
+      var over=p.side==='OVER',cur=Number(p.current),line=Number(p.line),passed=cur>line;
+      var state=passed?(over?'Over has hit':'Under is lost'):(over?'Needs '+(Math.floor(line)+1-cur)+' more':'Still under');
+      var good=passed?over:!over;
+      var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
+      return '<div style="border-left:3px solid '+(over?'#10b981':'#f87171')+';padding:9px 14px;margin:6px 0;background:#0f172a;border-radius:8px">'
+        +'<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b style="color:#f8fafc">'+_esc(p.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+' &middot; '+_esc(p.clock||'')+')</span></div>'
+        +'<div style="font-weight:800;color:'+(over?'#34d399':'#f87171')+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_esc(oddsStr)+'</div></div>'
+        +'<div style="margin-top:4px;font-size:.82rem;color:#ffffff">Now: <b style="color:#38bdf8">'+_esc(String(p.current))+' / '+_esc(String(p.line))+'</b> &middot; <b style="color:'+(good?'#4ade80':(passed?'#f87171':'#ffffff'))+'">'+state+'</b></div></div>';
+    }).join('');
+  }
   el.innerHTML=html;
   try{el.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}
 }
@@ -32758,7 +32816,7 @@ async function askNflLivePlays(){
     var txt=await res.text(),data={};try{data=JSON.parse(txt);}catch(_pe){throw new Error(txt.slice(0,180)||('HTTP '+res.status));}
     if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
     _nflLiveRowsAll=Array.isArray(data.plays)?data.plays:[];
-    _nflLiveMeta={liveGames:data.liveGames||0,message:data.message||''};
+    _nflLiveMeta={liveGames:data.liveGames||0,message:data.message||'',tracked:Array.isArray(data.tracked)?data.tracked:[]};
     renderNflLivePlays('ALL');
   }catch(e){
     if(el){el.innerHTML='<div class="nfl-coach-summary" style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';el.style.display='block';}
