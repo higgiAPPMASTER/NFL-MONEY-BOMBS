@@ -8916,6 +8916,12 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
         _ALT_COACH_NEXT_RETRY.pop(retry_key, None)
     return payload
 
+def _nfl_live_key(name) -> str:
+    """Live name key: ESPN says "Aaron Jones Sr.", sportsbooks say "Aaron Jones"."""
+    base = re.sub(r"\s+(jr|sr|ii|iii|iv|v)\.?\s*$", "", str(name or "").lower())
+    return re.sub(r"[^a-z0-9]", "", base)
+
+
 def _nfl_live_norm_sf(x: float) -> float:
     return 0.5 * math.erfc(x / math.sqrt(2.0))
 
@@ -9018,7 +9024,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                 for row in _rows:
                     if not isinstance(row, dict) or not (row.get("name") or row.get("player")):
                         continue
-                    nm = _norm(str(row.get("name") or row.get("player") or ""))
+                    nm = _nfl_live_key(row.get("name") or row.get("player"))
                     raw_mk = str(row.get("market") or row.get("market_key") or "").strip().lower()
                     mk = _lbl_to_mkey.get(raw_mk, raw_mk)
                     sd = str(row.get("pick") or row.get("side") or "OVER").upper()
@@ -9084,7 +9090,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                         vals = ath.get("stats") or []
                         if not nm_raw or not vals:
                             continue
-                        nm = _norm(nm_raw)
+                        nm = _nfl_live_key(nm_raw)
                         rec = live_stats.setdefault(nm, {
                             "name": nm_raw, "team": tm_ab, "opp": opp_ab,
                             "clock": short_det, "score": score_lbl, "rem_min": rem_min,
@@ -9178,7 +9184,7 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
                         continue
                     if odds_i < -350 or odds_i > 200:
                         continue
-                    nm = _norm(pname)
+                    nm = _nfl_live_key(pname)
                     pg = pregame_map.get((nm, mkey, sd)) or pregame_map.get((nm, mkey, "OVER" if sd == "UNDER" else "UNDER"))
                     # Mean-reversion: require genuine pregame baseline (never invent avg from an inflated live/alt line)
                     if not pg or not pg.get("proj") or float(pg["proj"]) <= 0:
@@ -9351,7 +9357,7 @@ def _nfl_live_save_plays(ds: str, plays: list) -> int:
 async def _nfl_live_fetch_final_stats(ds: str) -> dict:
     """Fetch final NFL player stats for date ds -> {norm_name: {market_label: val}}."""
     out = {}
-    def _ln(x): return re.sub(r"[^a-z0-9]", "", str(x or "").lower())
+    _ln = _nfl_live_key
     d_nodash = ds.replace("-", "")
     async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
         r = await c.get(f"https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates={d_nodash}")
@@ -9422,7 +9428,7 @@ async def api_nfl_live_plays_record(request: Request, token: str = "", admin: st
         rows = []
 
     def _pnorm(x):
-        return re.sub(r"[^a-z0-9]", "", str(x or "").lower()) if "nfl" == "nfl" else re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]+", "", str(x or "").lower())).strip()
+        return _nfl_live_key(x)
 
     days_out = []
     wins = losses = pushes = pending = 0
