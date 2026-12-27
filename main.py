@@ -37024,3 +37024,412 @@ html.mpa-android nav .logo,html.mpa-android nav .logo span{font-size:1.15rem!imp
 </style>
 """
 HTML = HTML.replace("</head>", _MPA_ANDROID + "</head>", 1)
+
+import unicodedata
+
+
+# ==================== ODD NUMBER ALERT (halftime, separate record) ====================
+# At halftime, one book's line is sometimes well away from the other books.
+# The play is to bet toward the others at that book. Nothing here touches picks,
+# Live Plays or any other record.
+_ODD_SPORT = "NFL"
+_ODD_APP = "nfl_odd_number"
+_ODD_CAT = "odd_number_record"
+_ODD_ESPN = "https://site.api.espn.com/apis/site/v2/sports/football/nfl"
+_ODD_API = "https://api.the-odds-api.com/v4/sports/americanfootball_nfl"
+# odds market: (label shown, how far off the number has to be)
+_ODD_MARKETS = {"player_reception_yds": ("Rec Yds", 8.0), "player_rush_yds": ("Rush Yds", 8.0),
+                "player_receptions": ("Receptions", 1.0)}
+# books a play can be made at; every book in the feed counts toward "the others"
+_ODD_BOOKS = ("draftkings", "fanduel", "betmgm", "williamhill_us", "betrivers", "espnbet", "ballybet")
+_odd_cache = {"at": 0.0, "data": None}
+_odd_lock = asyncio.Lock()
+
+
+def _odd_name(name) -> str:
+    base = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode().lower()
+    base = re.sub(r"\s+(jr|sr|ii|iii|iv|v)\.?\s*$", "", base)
+    return re.sub(r"[^a-z0-9]", "", base)
+
+
+def _odd_num(value) -> float:
+    try:
+        return float(str(value).replace(",", ""))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _odd_time(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _odd_box(summary: dict) -> dict:
+    """ESPN box score -> {name: {"team": abbr, market label: value}}."""
+    out = {}
+    for team_block in ((summary.get("boxscore") or {}).get("players") or []):
+        team = str((team_block.get("team") or {}).get("abbreviation") or "").upper()
+        for group in (team_block.get("statistics") or []):
+            keys = [str(k).upper() for k in (group.get("labels") if _ODD_SPORT == "NBA" else group.get("keys") or group.get("labels")) or []]
+            kind = str(group.get("name") or "").lower()
+            for athlete in (group.get("athletes") or []):
+                name = _odd_name((athlete.get("athlete") or {}).get("displayName"))
+                values = athlete.get("stats") or []
+                if not name or not values:
+                    continue
+                row = dict(zip(keys, values))
+                rec = out.setdefault(name, {"team": team})
+                if _ODD_SPORT == "NBA":
+                    rec["Points"] = _odd_num(row.get("PTS"))
+                    rec["3-Pointers"] = _odd_num(str(row.get("3PT") or "0").split("-")[0])
+                elif kind == "receiving":
+                    rec["Receptions"] = _odd_num(row.get("REC") or row.get("RECEPTIONS"))
+                    rec["Rec Yds"] = _odd_num(row.get("YDS") or row.get("RECEIVINGYARDS"))
+                elif kind == "rushing":
+                    rec["Rush Yds"] = _odd_num(row.get("YDS") or row.get("RUSHINGYARDS"))
+    return out
+
+
+def _odd_break_time(summary: dict):
+    """Clock time of the last play of the 2nd period."""
+    plays = summary.get("plays") or []
+    if not plays:
+        drives = summary.get("drives") or {}
+        for drive in (drives.get("previous") or []) + ([drives.get("current")] if drives.get("current") else []):
+            plays = plays + (drive.get("plays") or [])
+    times = [t for t in (_odd_time(p.get("wallclock")) for p in plays
+                         if (p.get("period") or {}).get("number") == 2) if t]
+    return max(times) if times else None
+
+
+def _odd_find(event_odds: dict, since) -> list:
+    """Every player whose line at one book is far from the other books."""
+    quotes = {}
+    for book in (event_odds.get("bookmakers") or []):
+        for market in (book.get("markets") or []):
+            if market.get("key") not in _ODD_MARKETS:
+                continue
+            updated = _odd_time(market.get("last_update") or book.get("last_update"))
+            if not updated or (since and (since - updated).total_seconds() > 120):
+                continue
+            for outcome in (market.get("outcomes") or []):
+                side, player = str(outcome.get("name") or "").upper(), outcome.get("description")
+                if side not in ("OVER", "UNDER") or not player or outcome.get("point") is None:
+                    continue
+                key = (market["key"], _odd_name(player))
+                entry = quotes.setdefault(key, {"player": player, "lines": {}})
+                line = entry["lines"].setdefault((book.get("key"), float(outcome["point"])), {"title": book.get("title") or book.get("key")})
+                line[side] = int(round(_odd_num(outcome.get("price"))))
+    plays = []
+    for (mkey, name), entry in quotes.items():
+        two_way = {k: v for k, v in entry["lines"].items() if "OVER" in v and "UNDER" in v}
+        label, need = _ODD_MARKETS[mkey]
+        best = None
+        for (book, line), prices in two_way.items():
+            if book not in _ODD_BOOKS:
+                continue
+            others = sorted(l2 for (b2, l2), p2 in two_way.items() if b2 != book and -160 <= p2["OVER"] <= 130)
+            if len(others) < 3:
+                continue
+            half = len(others) // 2
+            middle = others[half] if len(others) % 2 else (others[half - 1] + others[half]) / 2
+            gap = middle - line
+            if abs(gap) < need or (best and abs(gap) <= best["gap"]):
+                continue
+            side = "OVER" if gap > 0 else "UNDER"
+            if not -350 <= prices[side] <= 200:
+                continue
+            best = {"player": entry["player"], "name": name, "market": label, "side": side,
+                    "line": line, "odds": prices[side], "book": prices["title"],
+                    "others": middle, "otherBooks": len(others), "gap": round(abs(gap), 1)}
+        if best:
+            plays.append(best)
+    return plays
+
+
+async def _odd_scan() -> dict:
+    """One look at every game now at halftime. Costs odds credits only then."""
+    async with _odd_lock:
+        if _odd_cache["data"] is not None and time.time() - _odd_cache["at"] < 45:
+            return _odd_cache["data"]
+        data = {"plays": [], "games": [], "message": ""}
+        api_key = os.environ.get("ODDS_API_KEY", "").strip()
+        async with httpx.AsyncClient(timeout=20, follow_redirects=True) as c:
+            board = (await c.get(_ODD_ESPN + "/scoreboard")).json().get("events") or []
+            halftime = [e for e in board
+                        if ((e.get("status") or {}).get("type") or {}).get("name") == "STATUS_HALFTIME"
+                        or (((e.get("status") or {}).get("type") or {}).get("name") == "STATUS_END_PERIOD"
+                            and (e.get("status") or {}).get("period") == 2)]
+            if halftime and api_key:
+                listed = (await c.get(_ODD_API + "/events", params={"apiKey": api_key, "dateFormat": "iso"})).json()
+                now = datetime.now(ZoneInfo("UTC"))
+                for event in halftime:
+                    competitors = (event.get("competitions") or [{}])[0].get("competitors") or []
+                    abbr = {cm.get("homeAway"): str((cm.get("team") or {}).get("abbreviation") or "") for cm in competitors}
+                    score = {cm.get("homeAway"): str(cm.get("score") or "0") for cm in competitors}
+                    words = {_odd_name(str((cm.get("team") or {}).get("displayName") or "").split()[-1]) for cm in competitors}
+                    title = f"{abbr.get('away', '')} {score.get('away', '')}-{score.get('home', '')} {abbr.get('home', '')}"
+                    data["games"].append(title)
+                    summary = (await c.get(_ODD_ESPN + "/summary", params={"event": event["id"]})).json()
+                    since = _odd_break_time(summary)
+                    # tested a few minutes into the break, once books have reposted
+                    if since and (now - since).total_seconds() < 180:
+                        continue
+                    match = next((o for o in listed if isinstance(o, dict) and
+                                  {_odd_name(str(o.get("home_team") or "").split()[-1]),
+                                   _odd_name(str(o.get("away_team") or "").split()[-1])} == words), None)
+                    if not match:
+                        continue
+                    reply = await c.get(f"{_ODD_API}/events/{match['id']}/odds",
+                                        params={"apiKey": api_key, "regions": "us,us2", "oddsFormat": "american",
+                                                "markets": ",".join(_ODD_MARKETS)})
+                    if reply.status_code != 200:
+                        continue
+                    stats = _odd_box(summary)
+                    played = _odd_time(event.get("date")) or now
+                    for play in _odd_find(reply.json(), since):
+                        player = stats.get(play.pop("name"))
+                        if player is None and _ODD_SPORT == "NBA":
+                            continue
+                        current = (player or {}).get(play["market"], 0.0)
+                        if current > play["line"]:
+                            continue
+                        team = (player or {}).get("team", "")
+                        opponent = (abbr.get("away") if team == abbr.get("home", "").upper() else abbr.get("home")) if team else ""
+                        play.update({"team": team, "opponent": opponent, "game": str(event["id"]), "score": title,
+                                     "clock": "Halftime", "current": int(current),
+                                     "day": played.astimezone(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")})
+                        data["plays"].append(play)
+        data["plays"].sort(key=lambda p: (p["score"], -p["gap"] / max(p["line"], 1)))
+        if not data["games"]:
+            data["message"] = "No game is at halftime right now."
+        elif not data["plays"]:
+            data["message"] = "No odd number right now. Books are checked from about 3 minutes into halftime."
+        if data["plays"]:
+            await asyncio.to_thread(_odd_save, data["plays"])
+        _odd_cache.update(at=time.time(), data=data)
+        return data
+
+
+def _odd_db():
+    url, hdrs = _nfl_live_sb_cfg()
+    return url, hdrs
+
+
+def _odd_read(url, hdrs, day=None):
+    params = {"app": f"eq.{_ODD_APP}", "category": f"eq.{_ODD_CAT}", "side": "eq.ALL",
+              "select": "date,detail", "order": "date.desc", "limit": "90"}
+    if day:
+        params["date"] = f"eq.{day}"
+    r = httpx.get(f"{url}/rest/v1/mpa_track_ledger", params=params, headers=hdrs, timeout=12)
+    r.raise_for_status()
+    rows = r.json() or []
+    for row in rows:
+        if isinstance(row.get("detail"), str):
+            row["detail"] = json.loads(row["detail"])
+    return rows
+
+
+def _odd_write(url, hdrs, day, picks):
+    httpx.post(f"{url}/rest/v1/mpa_track_ledger?on_conflict=app,date,category,side", headers=hdrs,
+               json=[{"app": _ODD_APP, "date": day, "category": _ODD_CAT, "side": "ALL", "detail": picks}],
+               timeout=15).raise_for_status()
+
+
+def _odd_save(plays: list) -> None:
+    """The first time a player's odd number is seen is what goes in the record."""
+    url, hdrs = _odd_db()
+    if not url:
+        return
+    try:
+        for day in {p["day"] for p in plays}:
+            rows = _odd_read(url, hdrs, day)
+            saved = list(rows[0].get("detail") or []) if rows else []
+            seen = {(p.get("game"), _odd_name(p.get("player")), p.get("market")) for p in saved}
+            new = [{**p, "result": "PENDING", "actual": None, "profit": 0.0} for p in plays
+                   if p["day"] == day and (p["game"], _odd_name(p["player"]), p["market"]) not in seen]
+            if new:
+                _odd_write(url, hdrs, day, saved + new)
+    except Exception as exc:
+        print(f"[odd_number] not saved: {exc}")
+
+
+def _odd_record_data() -> dict:
+    url, hdrs = _odd_db()
+    days, totals = [], {"wins": 0, "losses": 0, "pushes": 0, "pending": 0, "profit": 0.0}
+    boxes = {}
+    for row in (_odd_read(url, hdrs) if url else []):
+        picks, changed = row.get("detail") or [], False
+        for pick in picks:
+            if pick.get("result") == "PENDING":
+                game = pick.get("game")
+                if game not in boxes:
+                    try:
+                        summary = httpx.get(_ODD_ESPN + "/summary", params={"event": game}, timeout=15).json()
+                        status = ((summary.get("header") or {}).get("competitions") or [{}])[0].get("status") or {}
+                        boxes[game] = _odd_box(summary) if (status.get("type") or {}).get("completed") else None
+                    except Exception:
+                        boxes[game] = None
+                stats = boxes[game]
+                if stats:
+                    player = stats.get(_odd_name(pick.get("player")))
+                    if player is None and _ODD_SPORT == "NBA":
+                        pick.update(result="PUSH", profit=0.0)
+                    else:
+                        actual = (player or {}).get(pick.get("market"), 0.0)
+                        line, odds = float(pick["line"]), float(pick["odds"])
+                        if actual == line:
+                            pick.update(result="PUSH", profit=0.0)
+                        elif (actual > line) == (pick["side"] == "OVER"):
+                            pick.update(result="WIN", profit=round(odds if odds > 0 else 10000 / abs(odds), 2))
+                        else:
+                            pick.update(result="LOSS", profit=-100.0)
+                        pick["actual"] = int(actual)
+                    changed = True
+            key = {"WIN": "wins", "LOSS": "losses", "PUSH": "pushes"}.get(pick.get("result"), "pending")
+            totals[key] += 1
+            totals["profit"] += float(pick.get("profit") or 0)
+        if changed:
+            try:
+                _odd_write(url, hdrs, row["date"], picks)
+            except Exception as exc:
+                print(f"[odd_number] result not saved: {exc}")
+        days.append({"date": row["date"], "picks": picks})
+    totals["profit"] = round(totals["profit"], 2)
+    return {"days": days, "summary": totals}
+
+
+def _odd_allowed(request: Request) -> bool:
+    token = request.query_params.get("token", "")
+    admin = request.query_params.get("admin", "")
+    return bool(_verify_hub_token(token)) or (bool(admin) and admin == os.environ.get("INTERNAL_API_TOKEN", "__none__"))
+
+
+@app.get("/api/nfl/odd-number")
+async def api_nfl_odd_number(request: Request):
+    if not _odd_allowed(request):
+        raise HTTPException(status_code=401, detail="Subscription required — please log in via moneypicksarena.com")
+    try:
+        return JSONResponse(await _odd_scan())
+    except Exception as exc:
+        print(f"[odd_number] scan failed: {exc}")
+        return JSONResponse({"plays": [], "games": [], "message": "Could not check right now. Try again in a minute."})
+
+
+@app.get("/api/nfl/odd-number-record")
+async def api_nfl_odd_number_record(request: Request):
+    if not _odd_allowed(request):
+        raise HTTPException(status_code=401, detail="Subscription required — please log in via moneypicksarena.com")
+    try:
+        return JSONResponse(await asyncio.to_thread(_odd_record_data))
+    except Exception as exc:
+        print(f"[odd_number] record unavailable: {exc}")
+        raise HTTPException(status_code=503, detail="The record could not be read. Try again in a minute.")
+
+
+async def _odd_loop():
+    """Every minute. Only the free scoreboard is read unless a game is at halftime."""
+    await asyncio.sleep(50)
+    while True:
+        try:
+            await _odd_scan()
+        except Exception as exc:
+            print(f"[odd_number] {exc}")
+        await asyncio.sleep(60)
+
+
+@app.on_event("startup")
+async def _start_odd_loop():
+    app.state.odd_task = asyncio.create_task(_odd_loop())
+
+
+_ODD_UI = r"""
+<style>#oddBtn#oddBtn{background:#27272a!important;color:#ffffff!important;border:1px solid #d4a53a!important;box-shadow:none!important}</style>
+<script>
+(function(){
+  var timer=null,seen={},audio=null;
+  function el(tag,css,text){var n=document.createElement(tag);if(css)n.style.cssText=css;if(text!=null)n.textContent=text;return n;}
+  function url(path){
+    var t=localStorage.getItem('__mpa_token')||'',a=new URLSearchParams(location.search).get('admin')||'';
+    return path+'?token='+encodeURIComponent(t)+'&_tok='+encodeURIComponent(t)+'&admin='+encodeURIComponent(a);
+  }
+  function get(path){return fetch(url(path),{cache:'no-store'}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.detail||('Error '+r.status));return d;});});}
+  function close(){if(timer)clearInterval(timer);timer=null;var o=document.getElementById('oddOv');if(o)o.remove();}
+  function open(title){
+    close();
+    var ov=el('div','position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,.84);display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;overflow-y:auto');ov.id='oddOv';
+    var box=el('div','width:100%;max-width:820px;background:#0b1220;border:1px solid #1e293b;border-radius:14px;padding:16px;color:#ffffff');
+    var head=el('div','display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px');
+    head.appendChild(el('b','font-size:1.05rem;color:#ffffff',title));
+    var x=el('button','padding:6px 12px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#ffffff;font-weight:800;cursor:pointer','Close');
+    x.type='button';x.onclick=close;head.appendChild(x);box.appendChild(head);
+    var body=el('div','font-size:.86rem;line-height:1.5','Checking...');box.appendChild(body);
+    ov.appendChild(box);ov.onclick=function(e){if(e.target===ov)close();};document.body.appendChild(ov);
+    return body;
+  }
+  function beep(){try{var o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.35);}catch(e){}}
+  function price(o){return Number(o)>0?'+'+o:String(o);}
+  function card(p,extra){
+    var c=el('div','border:1px solid #1e293b;border-left:3px solid #06b6d4;border-radius:8px;background:#0f172a;padding:10px 12px;margin:8px 0');
+    c.appendChild(el('div','font-weight:800',p.player+(p.team?' ('+p.team+' vs '+p.opponent+')':'')+' - '+p.score));
+    c.appendChild(el('div','font-weight:800;color:#38bdf8;font-size:.98rem',p.side+' '+p.line+' '+p.market+' '+price(p.odds)+' at '+p.book));
+    c.appendChild(el('div','',extra));
+    return c;
+  }
+  function show(body){
+    get('/api/nfl/odd-number').then(function(d){
+      if(!body.isConnected)return;
+      body.textContent='';
+      body.appendChild(el('div','margin-bottom:6px','One book is well away from the others. This works at halftime only. Check the number is still there in your own app before you bet. Keep this open: it checks every minute and beeps for a new one.'));
+      if(d.games&&d.games.length)body.appendChild(el('div','font-weight:800','At halftime: '+d.games.join(', ')));
+      if(d.message)body.appendChild(el('div','margin-top:8px',d.message));
+      var fresh=false;
+      (d.plays||[]).forEach(function(p){
+        var k=p.game+p.player+p.market;if(!seen[k]){seen[k]=1;fresh=true;}
+        body.appendChild(card(p,'Other books: '+p.others+' (middle of '+p.otherBooks+'). So far: '+p.current+'.'));
+      });
+      if(fresh)beep();
+    }).catch(function(e){if(body.isConnected)body.textContent=e.message;});
+  }
+  function alerts(){
+    try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume();}catch(e){}
+    var body=open('Odd Number - halftime alert');
+    show(body);timer=setInterval(function(){show(body);},60000);
+  }
+  function record(){
+    var body=open('Odd Number Record');
+    get('/api/nfl/odd-number-record').then(function(d){
+      var s=d.summary,done=s.wins+s.losses;
+      body.textContent='';
+      body.appendChild(el('div','font-weight:800;margin-bottom:8px','Record '+s.wins+'-'+s.losses+(s.pushes?'-'+s.pushes:'')+(done?' ('+Math.round(1000*s.wins/done)/10+'%)':'')+' | Pending '+s.pending+' | Profit at $100: '+(s.profit<0?'-$':'+$')+Math.abs(Math.round(s.profit))));
+      if(!d.days.length)body.appendChild(el('div','','Nothing saved yet. Plays are saved at halftime while the app is running.'));
+      d.days.forEach(function(day){
+        var det=el('details','margin:6px 0;border:1px solid #1e293b;border-radius:8px;background:#0f172a;padding:8px 10px');
+        var w=0,l=0;day.picks.forEach(function(p){if(p.result==='WIN')w++;if(p.result==='LOSS')l++;});
+        det.appendChild(el('summary','cursor:pointer;font-weight:800',day.date+'  '+w+'-'+l+'  ('+day.picks.length+' plays)'));
+        day.picks.forEach(function(p){det.appendChild(card(p,(p.actual!=null?'Final: '+p.actual+'. ':'')+p.result+'. Other books were '+p.others+'.'));});
+        body.appendChild(det);
+      });
+    }).catch(function(e){body.textContent=e.message;});
+  }
+  function mount(){
+    var live=document.getElementById('nflLivePlaysBtn');
+    if(live&&!document.getElementById('oddBtn')){
+      var b=el('button','font-weight:800','\u26a1 Odd Number');b.id='oddBtn';b.type='button';b.className=live.className;b.onclick=alerts;
+      live.parentNode.insertBefore(b,live.nextSibling);
+    }
+    var item=document.querySelector('[onclick="_nflNavGo(openNflLivePlaysRecord)"]');
+    if(item&&!document.getElementById('oddRecItem')){
+      var r=item.cloneNode(false);r.id='oddRecItem';r.textContent='\u26a1 Odd Number Record';r.removeAttribute('onclick');
+      r.addEventListener('click',function(){if(window._nflNavGo)window._nflNavGo(record);else record();});
+      item.parentNode.insertBefore(r,item.nextSibling);
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+})();
+</script>
+"""
+
+HTML = (lambda h, i: h[:i] + _ODD_UI + h[i:])(HTML, HTML.rindex("</body>"))
