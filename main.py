@@ -9254,8 +9254,9 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
     _per_game = {}
     ranked = []
     for _r in _all_ranked:
-        _gk = tuple(sorted([str(_r.get("team") or ""), str(_r.get("opponent") or "")]))
-        if _per_game.get(_gk, 0) >= 5:
+        # up to 10 Overs and 10 Unders for every live game
+        _gk = (tuple(sorted([str(_r.get("team") or ""), str(_r.get("opponent") or "")])), _r.get("side"))
+        if _per_game.get(_gk, 0) >= 10:
             continue
         _per_game[_gk] = _per_game.get(_gk, 0) + 1
         ranked.append(_r)
@@ -9286,8 +9287,11 @@ async def api_nfl_live_plays(request: Request, date_str: str = "", system: str =
     return JSONResponse({
         "plays": ranked,
         "tracked": tracked,
+        "games": sorted({"|".join(sorted([g["team"], g["opp"]])): {
+            "key": "|".join(sorted([g["team"], g["opp"]])), "score": g["score"], "clock": g["clock"],
+        } for g in live_game_by_team.values()}.values(), key=lambda g: g["key"]),
         "liveGames": len(live_events_espn),
-        "message": "" if ranked else f"Checked {len(live_events_espn)} live NFL game(s) — Live Sniper waits past Q1/P1 (25%+ elapsed) and requires 15%+ edge (max 5/game).",
+        "message": "" if ranked else f"Checked {len(live_events_espn)} live NFL game(s) — Live Sniper waits past Q1/P1 (25%+ elapsed) and requires 15%+ edge (up to 10 Overs and 10 Unders per game).",
     })
 
 
@@ -9343,11 +9347,13 @@ def _nfl_live_save_plays(ds: str, plays: list) -> int:
     except Exception:
         pass
     seen = {_k(x) for x in existing if isinstance(x, dict)}
-    # Cap for the whole game, not per scan: at most 5 saved early and 5 saved
-    # late (10 per game). Plays arrive biggest edge first, so those go in first.
+    # Cap for the whole game, not per scan: for Overs and Unders separately, at
+    # most 5 saved early and 5 saved late (10 Overs + 10 Unders per game).
+    # Plays arrive biggest edge first, so those go in first.
     def _slot(r):
         late = re.search(r"halftime|\b3rd\b|\b4th\b|\bq[34]\b|ot\b|end of (2nd|3rd)", str(r.get("clock") or ""), re.I)
-        return (tuple(sorted([str(r.get("team") or ""), str(r.get("opponent") or "")])), bool(late))
+        return (tuple(sorted([str(r.get("team") or ""), str(r.get("opponent") or "")])), bool(late),
+                str(r.get("side") or "").upper())
     used = {}
     for x in existing:
         if isinstance(x, dict):
@@ -32684,43 +32690,56 @@ function renderNflAltOverCoach(filterTag){
   }
   el.innerHTML=(window.__NFL_AO_NOTE__||'')+html+list.map(function(p,i){return _nflAoCard(p,i);}).join('');
 }
-var _nflLiveRowsAll=[],_nflLiveSide='ALL',_nflLiveMeta={};
-function renderNflLivePlays(side){
+var _nflLiveRowsAll=[],_nflLiveSide='ALL',_nflLiveGame='ALL',_nflLiveMeta={};
+function renderNflLivePlays(side,game){
   _nflLiveSide=side||'ALL';
+  if(game)_nflLiveGame=game;
   var el=document.getElementById('nflCoachAnswer');if(!el)return;
   el.style.display='block';
-  var list=_nflLiveSide==='ALL'?_nflLiveRowsAll.slice(0,10):_nflLiveRowsAll.filter(function(p){return p.side===_nflLiveSide;}).slice(0,10);
-  var tabs=[['ALL','All Top 10'],['OVER','Overs'],['UNDER','Unders']];
-  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+tabs.map(function(it){
-    var on=_nflLiveSide===it[0];
-    return '<button type="button" onclick="renderNflLivePlays(&#39;'+it[0]+'&#39;)" style="padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#ffffff')+'">'+it[1]+'</button>';
+  var games=_nflLiveMeta.games||[];
+  if(!games.some(function(g){return g.key===_nflLiveGame;}))_nflLiveGame='ALL';
+  function inView(p){return _nflLiveGame==='ALL'||[p.team,p.opponent].slice().sort().join('|')===_nflLiveGame;}
+  function chip(on,attrs,label){return '<button type="button" '+attrs+' aria-pressed="'+(on?'true':'false')+'" style="padding:5px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid '+(on?'#06b6d4':'#334155')+';background:'+(on?'#06b6d4':'#0f172a')+';color:'+(on?'#04131c':'#ffffff')+'">'+label+'</button>';}
+  var gameBar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0">'
+    +chip(_nflLiveGame==='ALL','data-g="ALL" onclick="renderNflLivePlays(_nflLiveSide,this.getAttribute(&#39;data-g&#39;))"','All Games')
+    +games.map(function(g){return chip(_nflLiveGame===g.key,'data-g="'+_esc(g.key)+'" onclick="renderNflLivePlays(_nflLiveSide,this.getAttribute(&#39;data-g&#39;))"',_esc(g.score)+' &middot; '+_esc(g.clock));}).join('')
+    +'</div>';
+  var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 10px">'+[['ALL','Overs + Unders'],['OVER','Overs'],['UNDER','Unders']].map(function(it){
+    return chip(_nflLiveSide===it[0],'onclick="renderNflLivePlays(&#39;'+it[0]+'&#39;)"',it[1]);
   }).join('')+'<button type="button" onclick="askNflLivePlays()" style="margin-left:auto;padding:4px 11px;border-radius:999px;font-size:.74rem;font-weight:800;cursor:pointer;border:1px solid #10b981;background:#064e3b;color:#6ee7b7">&#8635; Refresh Live Now</button></div>';
   var gCount=Number(_nflLiveMeta.liveGames||0);
   var html='<div class="nfl-coach-question">&#9889; Best Live NFL Plays Now ('+gCount+' live game'+(gCount===1?'':'s')+')</div>'
-    +'<div class="nfl-coach-summary">Combines live NFL box scores (current stat, quarter/clock), your app&#39;s pregame probabilities, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+bar;
-  if(!list.length){
+    +'<div class="nfl-coach-summary">Combines live NFL box scores (current stat, quarter/clock), your app&#39;s pregame probabilities, and fresh live in-game odds. <b>100% isolated</b> — never modifies pregame picks or records.</div>'+gameBar+bar;
+  function card(p,i){
+    var isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
+    var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
+    var tagBg=p.spotTag==='Buy the Dip'?'#7c2d12':(p.spotTag==='Almost There'?'#064e3b':(p.spotTag==='Pace Fade'?'#1e3a8a':'#312e81'));
+    var tagFg=p.spotTag==='Buy the Dip'?'#fdba74':(p.spotTag==='Almost There'?'#6ee7b7':(p.spotTag==='Pace Fade'?'#93c5fd':'#c7d2fe'));
+    return '<div style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
+      +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+' &middot; '+_esc(p.clock||'')+' &middot; '+_esc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_esc(p.spotTag||'Live Edge')+'</span></div>'
+      +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_esc(oddsStr)+(p.book?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+_esc(p.book)+'</span>':'')+'</div>'
+      +'</div>'
+      +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'
+      +'<span>Now: <b style="color:#38bdf8">'+_esc(String(p.current))+' / '+_esc(String(p.line))+'</b></span>'
+      +'<span>Pregame Prob: <b>'+_esc(String(p.pregameProb))+'%</b></span>'
+      +'<span>Live Prob: <b style="color:'+accent+'">'+_esc(String(p.liveProb))+'%</b></span>'
+      +'<span>Live Implied: <b>'+_esc(String(p.implied))+'%</b></span>'
+      +'<span>Live Edge: <b style="color:#4ade80">+'+_esc(String(p.liveEdge))+'%</b></span>'
+      +'</div></div>';
+  }
+  if(!_nflLiveRowsAll.length){
     html+='<div class="nfl-coach-summary">'+_esc(_nflLiveMeta.message||'No qualifying live NFL plays right now (check during a live game or halftime).')+'</div>';
   }else{
-    html+=list.map(function(p,i){
-      var isUnder=p.side==='UNDER',accent=isUnder?'#f87171':'#10b981',playClr=isUnder?'#f87171':'#34d399';
-      var oddsStr=p.odds!=null?(Number(p.odds)>0?'+'+p.odds:String(p.odds)):'--';
-      var tagBg=p.spotTag==='Buy the Dip'?'#7c2d12':(p.spotTag==='Almost There'?'#064e3b':(p.spotTag==='Pace Fade'?'#1e3a8a':'#312e81'));
-      var tagFg=p.spotTag==='Buy the Dip'?'#fdba74':(p.spotTag==='Almost There'?'#6ee7b7':(p.spotTag==='Pace Fade'?'#93c5fd':'#c7d2fe'));
-      return '<div style="border-left:3px solid '+accent+';padding:11px 14px;margin:8px 0;background:#0f172a;border-radius:8px;border-top:1px solid #1e293b;border-right:1px solid #1e293b;border-bottom:1px solid #1e293b">'
-        +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-        +'<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f8fafc">#'+(i+1)+' '+_esc(p.player)+'</b> <span style="color:#ffffff;font-size:.82rem">('+_esc(p.team)+' vs '+_esc(p.opponent)+' &middot; '+_esc(p.clock||'')+' &middot; '+_esc(p.score||'')+')</span><span style="background:'+tagBg+';color:'+tagFg+';padding:1px 6px;border-radius:4px;font-size:.66rem;font-weight:800;margin-left:6px">'+_esc(p.spotTag||'Live Edge')+'</span></div>'
-        +'<div style="font-weight:800;color:'+playClr+'">'+_esc(p.side)+' '+_esc(String(p.line))+' '+_esc(p.market)+' &middot; '+_esc(oddsStr)+(p.book?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+_esc(p.book)+'</span>':'')+'</div>'
-        +'</div>'
-        +'<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:.8rem;color:#ffffff">'
-        +'<span>Now: <b style="color:#38bdf8">'+_esc(String(p.current))+' / '+_esc(String(p.line))+'</b></span>'
-        +'<span>Pregame Prob: <b>'+_esc(String(p.pregameProb))+'%</b></span>'
-        +'<span>Live Prob: <b style="color:'+accent+'">'+_esc(String(p.liveProb))+'%</b></span>'
-        +'<span>Live Implied: <b>'+_esc(String(p.implied))+'%</b></span>'
-        +'<span>Live Edge: <b style="color:#4ade80">+'+_esc(String(p.liveEdge))+'%</b></span>'
-        +'</div></div>';
-    }).join('');
+    ['OVER','UNDER'].forEach(function(sd){
+      if(_nflLiveSide!=='ALL'&&_nflLiveSide!==sd)return;
+      var word=sd==='OVER'?'Overs':'Unders';
+      var rows=_nflLiveRowsAll.filter(function(p){return p.side===sd&&inView(p);}).slice(0,10);
+      html+='<div class="nfl-coach-question" style="margin-top:14px">Top 10 '+word+' &middot; '+(_nflLiveGame==='ALL'?'all live games':'this game')+' ('+rows.length+')</div>';
+      html+=rows.length?rows.map(card).join(''):'<div class="nfl-coach-summary">No '+word+' qualify right now.</div>';
+    });
   }
-  var held=(_nflLiveMeta.tracked||[]).filter(function(p){return _nflLiveSide==='ALL'||p.side===_nflLiveSide;});
+  var held=(_nflLiveMeta.tracked||[]).filter(function(p){return (_nflLiveSide==='ALL'||p.side===_nflLiveSide)&&inView(p);});
   if(held.length){
     html+='<div class="nfl-coach-question" style="margin-top:14px">Picked earlier &middot; latest numbers</div>';
     html+=held.map(function(p){
@@ -32816,8 +32835,8 @@ async function askNflLivePlays(){
     var txt=await res.text(),data={};try{data=JSON.parse(txt);}catch(_pe){throw new Error(txt.slice(0,180)||('HTTP '+res.status));}
     if(!res.ok||data.error)throw new Error((data&&(data.detail||data.error))||('HTTP '+res.status));
     _nflLiveRowsAll=Array.isArray(data.plays)?data.plays:[];
-    _nflLiveMeta={liveGames:data.liveGames||0,message:data.message||'',tracked:Array.isArray(data.tracked)?data.tracked:[]};
-    renderNflLivePlays('ALL');
+    _nflLiveMeta={liveGames:data.liveGames||0,message:data.message||'',tracked:Array.isArray(data.tracked)?data.tracked:[],games:Array.isArray(data.games)?data.games:[]};
+    renderNflLivePlays(_nflLiveSide);
   }catch(e){
     if(el){el.innerHTML='<div class="nfl-coach-summary" style="color:#f87171">'+_esc((e&&e.message)||String(e))+'</div>';el.style.display='block';}
   }finally{
