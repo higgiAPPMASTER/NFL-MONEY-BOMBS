@@ -30541,6 +30541,625 @@ HTML = HTML.replace('onclick="_nflNavGo(openBankProtocol)">&#127974; Building Ba
 HTML = HTML.replace("</body>", _CP_UI + "</body>", 1)
 
 
+# ─── Top 10 League Leaders vs Team (own record) ─────────────────────────────
+# In each of 8 stats, the Top 10 players by per-game average this season (3+
+# games) who play today. UNDER pick: his home/away average this season AND his
+# last 3 at that venue are below the line AND the opponent allows less than the
+# league average in that stat. OVER lean (tracked apart, not recommended): the
+# reverse. History vs the opponent is shown only. Lines and prices are the saved
+# pregame sportsbook lines (no extra odds calls).
+_LL_APP = "nfl_league_leaders"
+_LL_CAT = "__snapshot__"
+_LL_TOP = 10
+_LL_MIN_GP = 3
+# (saved-line key, stats column, label, box-score market)
+_LL_STATS = (
+    ("pass_yds", "passing_yards", "Pass Yds", "player_pass_yds"),
+    ("pass_tds", "passing_tds", "Pass TDs", "player_pass_tds"),
+    ("completions", "completions", "Completions", "player_pass_completions"),
+    ("pass_att", "attempts", "Pass Attempts", "player_pass_attempts"),
+    ("rush_yds", "rushing_yards", "Rush Yds", "player_rush_yds"),
+    ("rush_att", "carries", "Rush Attempts", "player_rush_attempts"),
+    ("rec_yds", "receiving_yards", "Receiving Yds", "player_reception_yds"),
+    ("receptions", "receptions", "Receptions", "player_receptions"),
+)
+_LL_MEM: dict = {}
+_LL_LOCK = _t3_th.Lock()
+
+
+def _ll_avg(vals):
+    return round(sum(vals) / len(vals), 2) if vals else None
+
+
+def _ll_history(schedule_rows: list) -> dict:
+    """Player rows with home/away and game date, plus each team's weekly totals."""
+    frame = _load_nfl_stats_sync()
+    if frame is None:
+        raise RuntimeError("Player stats could not be read. Please retry.")
+    games = {}
+    for r in schedule_rows:
+        try:
+            season, week = int(r.get("season")), int(r.get("week"))
+        except (TypeError, ValueError):
+            continue
+        day = str(r.get("gameday") or "")
+        for col, is_home in (("home_team", True), ("away_team", False)):
+            games[(season, week, _nfl_history_team(str(r.get(col) or "").upper()))] = (is_home, day)
+    cols = ["player_display_name", "player_id", "headshot_url", "recent_team", "opponent_team",
+            "season", "week"] + [s[1] for s in _LL_STATS]
+    cols = [c for c in cols if c in frame.columns]
+    rows = frame[cols].to_dict("records")
+    players, allowed = {}, {}
+    for r in rows:
+        season, week = int(r["season"]), int(r["week"])
+        team = _nfl_history_team(str(r.get("recent_team") or "").upper())
+        hit = games.get((season, week, team))
+        name = str(r.get("player_display_name") or "")
+        if not hit or not name or name == "nan":
+            continue
+        g = {"season": season, "week": week, "home": hit[0], "date": hit[1], "team": team,
+             "opp": _nfl_history_team(str(r.get("opponent_team") or "").upper()),
+             "name": name, "img": str(r.get("headshot_url") or "")}
+        for _key, col, _label, _box in _LL_STATS:
+            try:
+                v = float(r.get(col) or 0)
+            except (TypeError, ValueError):
+                v = 0.0
+            g[col] = 0.0 if v != v else v
+        players.setdefault(str(r.get("player_id") or name), []).append(g)
+    for games_list in players.values():
+        games_list.sort(key=lambda x: x["date"])
+        for g in games_list:
+            tot = allowed.setdefault((g["season"], g["opp"], g["date"]), {})
+            for _key, col, _label, _box in _LL_STATS:
+                tot[col] = tot.get(col, 0.0) + g[col]
+    return {"players": players, "allowed": allowed}
+
+
+def _ll_leaders(hist: dict, season: int, day: str) -> dict:
+    """{stat key: [(rank, player id)]} using only games before the date."""
+    out = {}
+    for key, col, _label, _box in _LL_STATS:
+        scored = []
+        for pid, games in hist["players"].items():
+            vals = [g[col] for g in games if g["season"] == season and g["date"] < day]
+            if len(vals) >= _LL_MIN_GP:
+                scored.append((sum(vals) / len(vals), pid))
+        scored.sort(key=lambda x: -x[0])
+        out[key] = [(i, pid) for i, (_v, pid) in enumerate(scored[:_LL_TOP], 1)]
+    return out
+
+
+def _ll_defense(hist: dict, season: int, day: str, opp: str, col: str):
+    """(opponent average allowed, league average) or (None, None)."""
+    mine, league = [], []
+    for (s, team, date_s), tot in hist["allowed"].items():
+        if s == season and date_s < day:
+            league.append(tot[col])
+            if team == opp:
+                mine.append(tot[col])
+    if len(mine) < 3 or not league:
+        return None, None
+    return _ll_avg(mine), _ll_avg(league)
+
+
+def _ll_quotes(day: str) -> dict:
+    out = {}
+    for k, books in (_slg_read_book_quotes(day) or {}).items():
+        name, _, stat = k.rpartition("|")
+        out[(_t3_name(name), stat)] = books
+    return out
+
+
+def _ll_line(books: dict):
+    books = {b: v for b, v in (books or {}).items() if isinstance(v, list) and len(v) >= 3}
+    if not books:
+        return None
+    lines = [v[0] for v in books.values()]
+    line = books["bet99"][0] if "bet99" in books else max(lines, key=lines.count)
+    best = []
+    for i in (1, 2):
+        found = [(_t3_odds(v[i]), b) for b, v in books.items() if v[0] == line]
+        found = [x for x in found if x[0] is not None]
+        best.append(max(found, key=lambda x: _t3_dec(x[0])) if found else (None, ""))
+    return float(line), best[0][0], best[0][1], best[1][0], best[1][1]
+
+
+def _ll_card(hist, day, season, games, stat, rank, opp, is_home, books) -> dict:
+    """One leader in one stat for one date, using only games before that date."""
+    key, col, label, box = stat
+    past = [g for g in games if g["date"] < day]
+    last = past[-1]
+    ha = [g[col] for g in past if g["season"] == season and g["home"] == is_home]
+    l3 = [g[col] for g in past if g["home"] == is_home][-3:]
+    cur = [g[col] for g in past if g["season"] == season]
+    vs = [g for g in past if g["opp"] == opp]
+    dmine, dleague = _ll_defense(hist, season, day, opp, col)
+    card = {"pid": f"{_t3_name(last['name'])}|{key}", "name": last["name"], "img": last["img"],
+            "opp": opp, "home": is_home, "stat": key, "market": label, "box": box, "rank": rank,
+            "season_avg": _ll_avg(cur), "season_n": len(cur), "ha_avg": _ll_avg(ha), "ha_n": len(ha),
+            "l3_avg": _ll_avg(l3), "l3": l3[::-1], "vs_avg": _ll_avg([g[col] for g in vs[-6:]]),
+            "vs_n": len(vs[-6:]), "vs_ha_avg": _ll_avg([g[col] for g in vs if g["home"] == is_home][-6:]),
+            "def_avg": dmine, "lg_avg": dleague, "line": None, "side": "", "odds": None, "book": "",
+            "over_odds": None, "under_odds": None}
+    quote = _ll_line(books)
+    if not quote:
+        return card
+    line, over, over_book, under, under_book = quote
+    card.update(line=line, over_odds=over, under_odds=under)
+    a, b = card["ha_avg"], card["l3_avg"]
+    if a is None or b is None or dmine is None:
+        return card
+    if a < line and b < line and dmine < dleague and under is not None:
+        card.update(side="UNDER", odds=int(under), book=under_book)
+    elif a > line and b > line and dmine > dleague and over is not None:
+        card.update(side="OVER", odds=int(over), book=over_book)
+    return card
+
+
+def _ll_order(p: dict):
+    return (p.get("side") != "UNDER", not p.get("side"), int(p.get("rank") or 99), str(p.get("pid")))
+
+
+def _ll_saved(day: str):
+    """Saved pregame picks for a date; [] if none, None if the read failed."""
+    try:
+        rows = _t3_read({"app": f"eq.{_LL_APP}", "category": f"eq.{_LL_CAT}", "side": "eq.ALL",
+                         "date": f"eq.{day}", "select": "detail"})
+        return list(((rows[0].get("detail") or {}).get("plays") or [])) if rows else []
+    except Exception as exc:
+        print(f"[leaders] read saved {day} failed: {exc!r}")
+        return None
+
+
+def _ll_save(day: str, plays: list) -> bool:
+    return _t3_upsert([{"app": _LL_APP, "date": day, "category": _LL_CAT, "side": "ALL",
+                        "wins": 0, "losses": 0, "locked": False,
+                        "detail": {"plays": plays,
+                                   "updated_at": datetime.utcnow().isoformat() + "Z"}}])
+
+
+async def _ll_slate(day: str):
+    games = await get_espn_games(day) or []
+    schedule = await _load_nfl_games_history()
+    return games, schedule
+
+
+def _ll_today(capture: bool = True) -> dict:
+    day = _t3_today()
+    with _LL_LOCK:
+        hit = _LL_MEM.get(day)
+        if hit and time.time() - hit[0] < 300:
+            return hit[1]
+        games, schedule = asyncio.run(_ll_slate(day))
+        season = int(_cur_season)
+        matchup = {}
+        for g in games:
+            if str(g.get("season_type") or "REG") != "REG":
+                continue  # regular season only, like every NFL record
+            h = _nfl_history_team(str(g.get("home_abbr") or "").upper())
+            a = _nfl_history_team(str(g.get("away_abbr") or "").upper())
+            matchup[h] = (a, True, str(g.get("start") or ""))
+            matchup[a] = (h, False, str(g.get("start") or ""))
+        cards, injured = [], []
+        if matchup:
+            if not schedule:
+                raise RuntimeError("The schedule could not be read. Please retry.")
+            hist = _ll_history(schedule)
+            quotes = _ll_quotes(day)
+            try:
+                blocked = _nfl_inj_run_sync(lambda: _nfl_injury_blocked(day))
+            except Exception as exc:
+                print(f"[leaders] injury report unavailable: {exc}")
+                blocked = set()
+            leaders = _ll_leaders(hist, season, day)
+            for stat in _LL_STATS:
+                for rank, pid in leaders[stat[0]]:
+                    player = hist["players"][pid]
+                    past = [g for g in player if g["date"] < day]
+                    team = past[-1]["team"]
+                    if team not in matchup:
+                        continue
+                    opp, is_home, start = matchup[team]
+                    name = past[-1]["name"]
+                    if _norm(name) in blocked and not _nfl_inj_started(start):
+                        if name not in injured:
+                            injured.append(name)
+                        continue
+                    card = _ll_card(hist, day, season, player, stat, rank, opp, is_home,
+                                    quotes.get((_t3_name(name), stat[0])))
+                    card.update(team=team, start=start)
+                    cards.append(card)
+        saved = _ll_saved(day) if capture else []
+        kept = {p.get("pid"): p for p in saved or []}
+        for name in injured:
+            for k, p in list(kept.items()):
+                if p.get("name") == name and not _nfl_inj_started(p.get("start")):
+                    kept.pop(k)
+        shown = []
+        for c in cards:
+            old = kept.get(c["pid"])
+            if _nfl_inj_started(c.get("start")):
+                # Only a pick saved before kickoff counts.
+                c = dict(old or dict(c, side="", odds=None, book=""), started=True, saved=bool(old))
+            elif old and c["line"] is None:
+                c = dict(old, saved=True)
+            else:
+                if c["side"]:
+                    kept[c["pid"]] = dict(c)
+                else:
+                    kept.pop(c["pid"], None)
+                c = dict(c, saved=bool(c["side"]))
+            shown.append(c)
+        plays = sorted(kept.values(), key=_ll_order)
+        if capture and saved is not None and plays != saved and not _ll_save(day, plays):
+            print(f"[leaders] picks NOT saved for {day}")
+            shown = [dict(c, saved=False) for c in shown]
+        shown.sort(key=_ll_order)
+        doc = {"date": day, "sport": "NFL", "plays": [c for c in shown if c.get("side")],
+               "nopick": [c for c in shown if not c.get("side")], "injured": injured}
+        _LL_MEM.clear()
+        _LL_MEM[day] = (time.time(), doc)
+        return doc
+
+
+def _ll_record() -> dict:
+    rows = _t3_read({"app": f"eq.{_LL_APP}", "category": f"eq.{_LL_CAT}", "side": "eq.ALL",
+                     "select": "date,detail", "order": "date.desc"}, page=50)
+    today, box, days = _t3_today(), {}, []
+    for r in rows:
+        d = r.get("date")
+        plays = list((r.get("detail") or {}).get("plays") or [])
+        changed = False
+        for p in plays:
+            if p.get("result") or not d or d > today:
+                continue
+            got = _t3_box_fallback_leg(d, {"name": p.get("name"), "market": p.get("box"),
+                                           "line": p.get("line"), "side": p.get("side")}, box)
+            if got:
+                p["result"], p["actual"], changed = got[0], got[1], True
+        if changed:
+            _ll_save(d, plays)
+        if plays:
+            days.append({"date": d, "plays": [dict(p, result=p.get("result") or "PENDING")
+                                              for p in plays]})
+    return {"sport": "NFL", "days": days}
+
+
+_cp_ll_capture_orig = _t3_capture_bg
+
+
+def _t3_capture_bg():
+    _cp_ll_capture_orig()
+
+    def _go():
+        try:
+            _t3_time.sleep(90)  # let the run finish saving its sportsbook lines
+            _LL_MEM.clear()
+            _ll_today()
+        except Exception as exc:
+            print(f"[leaders] capture after run failed: {exc!r}")
+    _t3_th.Thread(target=_go, daemon=True).start()
+
+
+async def _ll_reply(work, what: str):
+    from fastapi.responses import JSONResponse as _JR
+    try:
+        return _JR(await _mpa_bg(work), headers={"Cache-Control": "no-store"})
+    except _MpaPending:
+        return _mpa_pending_reply()
+    except Exception as exc:
+        print(f"[leaders] {what} failed: {exc!r}")
+        return _JR({"detail": f"League Leaders {what} is unavailable right now. Please retry."}, status_code=503)
+
+
+@app.get("/api/league-leaders")
+async def league_leaders_today():
+    return await _ll_reply(_ll_today, "list")
+
+
+@app.get("/api/league-leaders/record")
+async def league_leaders_record():
+    return await _ll_reply(_ll_record, "record")
+
+
+@app.post("/api/league-leaders/results")
+async def league_leaders_results():
+    return await _ll_reply(_ll_record, "results")
+
+
+_LL_UI = r"""
+<style>
+#llOv{position:fixed;inset:0;z-index:10055;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
+#llOv.open{display:block}
+#llPanel{max-width:980px;margin:0 auto;background:#0b1220;border:1px solid #1f2a44;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.cp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid #1f2a44;position:sticky;top:0;background:#0b1220;border-radius:14px 14px 0 0;z-index:2}
+.cp-title{font-weight:800;font-size:1.1rem;color:#fff}
+.cp-btn{background:#1e293b;color:#ffffff;border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.cp-btn.pri{background:#a78bfa;color:#140b2e;border-color:#a78bfa}
+.cp-btn:disabled{opacity:.55;cursor:default}
+.cp-tabs{display:flex;gap:8px;padding:12px 18px 0;flex-wrap:wrap}
+.cp-tab{background:#111827;color:#ffffff;border:1px solid #273449;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700;font-size:.82rem}
+.cp-tab.on{background:#a78bfa;color:#140b2e;border-color:#a78bfa}
+.cp-body{padding:14px 18px 22px}
+.cp-note{font-size:.76rem;color:#ffffff;margin:0 0 10px;line-height:1.45}
+.cp-warn{background:#2d1f0b;border:1px solid #854d0e;color:#fde68a;border-radius:10px;padding:9px 12px;font-size:.78rem;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cp-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#0f172a;border:1px solid #1f2a44;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.cp-ctl label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;color:#ffffff;font-weight:700}
+.cp-ctl input[type=number]{width:120px;background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.9rem;font-weight:700}
+.cp-ctl select{background:#020617;color:#fff;border:1px solid #334155;border-radius:8px;padding:6px 8px;font-size:.86rem;font-weight:700}
+.cp-sum{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.cp-kpi{background:#0f172a;border:1px solid #1f2a44;border-radius:10px;padding:8px 12px;min-width:110px}
+.cp-kpi span{display:block;font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.cp-kpi b{font-size:1.05rem;color:#fff}
+.cp-t{width:100%;border-collapse:collapse;font-size:.8rem}
+.cp-t th,.cp-t td{padding:7px 7px;border-bottom:1px solid #1f2a44;text-align:left;vertical-align:top}
+.cp-t th{color:#a78bfa;font-size:.64rem;text-transform:uppercase;letter-spacing:.06em}
+.cp-t td.r,.cp-t th.r{text-align:right;white-space:nowrap}
+.cp-nm{font-weight:800;color:#fff}
+.cp-nm-btn{background:none;border:0;padding:0;margin:0;color:#c4b5fd;font-weight:800;font-size:inherit;font-family:inherit;cursor:pointer;text-align:left;text-decoration:none}
+.cp-nm-btn:hover{color:#fff;text-decoration-color:#fff}
+.cp-sub{color:#ffffff;font-size:.7rem}
+.cp-bd summary{cursor:pointer;color:#c4b5fd;font-weight:700;font-size:.74rem}
+.cp-bd ul{margin:4px 0 0;padding-left:16px;font-size:.7rem;color:#ffffff}
+.cp-res{font-weight:800;font-size:.72rem;border-radius:6px;padding:1px 7px}
+.cp-WIN{background:#064e3b;color:#6ee7b7}.cp-LOSS{background:#7f1d1d;color:#fecaca}.cp-PUSH,.cp-PENDING{background:#334155;color:#ffffff}
+.cp-st{background:#713f12;color:#fde68a;font-weight:800;font-size:.66rem;border-radius:999px;padding:1px 7px}
+.cp-sv{background:#064e3b;color:#6ee7b7;font-weight:800;font-size:.64rem;border-radius:999px;padding:1px 7px;margin-left:4px}
+.cp-pos{color:#34d399}.cp-neg{color:#f87171}
+.cp-day{border:1px solid #1f2a44;border-radius:10px;margin:0 0 8px;background:#0f172a}
+.cp-day summary{cursor:pointer;padding:9px 12px;font-weight:700;font-size:.84rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cp-day .cp-t{margin:0 0 6px}
+.cp-empty{font-size:.8rem;color:#ffffff;padding:12px 4px}
+#llWhyOv{position:fixed;inset:0;z-index:10065;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:28px 12px}
+#llWhyOv.open{display:block}
+#llWhyBox{max-width:680px;margin:0 auto;background:#0b1220;border:1px solid #334155;border-radius:14px;color:#ffffff;font-family:'Source Sans Pro',system-ui,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.75);overflow:hidden}
+.cp-why-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:1px solid #1f2a44;background:#0f172a}
+.cp-why-bd{padding:14px 16px 18px}
+.cp-why-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.cp-why-pill{background:#111827;border:1px solid #273449;border-radius:8px;padding:6px 10px;font-size:.75rem;color:#ffffff}
+.cp-why-pill b{color:#fff}
+.cp-sig{display:inline-block;background:#1e293b;color:#ffffff;border-radius:6px;padding:1px 6px;font-size:.66rem;margin:2px 3px 0 0;white-space:nowrap}
+@media (max-width:600px){#llOv{padding:8px 4px}.cp-body{padding:10px}.cp-t .hm{display:none}#llWhyOv{padding:12px 6px}}
+</style>
+<div id="llOv" role="dialog" aria-modal="true" aria-labelledby="llTitle" onclick="if(event.target===this)closeLeaders()">
+  <div id="llPanel">
+    <div class="cp-bar"><span class="cp-title" id="llTitle">&#127944; Top 10 League Leaders</span><span><button type="button" class="cp-btn" onclick="llLoad(true)">Refresh</button> <button type="button" class="cp-btn" onclick="closeLeaders()" aria-label="Close">&#10005; Close</button></span></div>
+    <div class="cp-tabs" role="tablist" aria-label="View" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="cp-tab on" id="llTabToday" role="tab" onclick="llTab('today')">Today's Plays</button>
+        <button type="button" class="cp-tab" id="llTabRec" role="tab" onclick="llTab('record')">Leaders Record</button>
+      </div>
+      <div role="group" aria-label="Ticket type" style="display:flex;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b">
+        <button type="button" class="cp-tab on" id="llModeSingles" onclick="llMode('singles')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Singles</button>
+        <button type="button" class="cp-tab" id="llModeParlay2" onclick="llMode('parlay2')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">2-Leg Parlays</button>
+      </div>
+    </div>
+    <div class="cp-body">
+      <div id="llToday"><p class="cp-note">Loading...</p></div>
+      <div id="llRec" style="display:none"><p class="cp-note">Loading...</p></div>
+    </div>
+  </div>
+</div>
+<div id="llWhyOv" role="dialog" aria-modal="true" aria-labelledby="llWhyTitle" onclick="if(event.target===this)closeLlWhy()">
+  <div id="llWhyBox">
+    <div class="cp-why-hd"><div><div class="cp-title" id="llWhyTitle"></div><div class="cp-sub" id="llWhySub"></div></div><button type="button" class="cp-btn" onclick="closeLlWhy()" aria-label="Close">&#10005; Close</button></div>
+    <div class="cp-why-bd" id="llWhyBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+var KEY='ll_nfl_',TAB='today',TODAY=null,REC=null,WHY_LIST=[],GETTING=false;
+function el(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(id,def){var v=parseFloat((el(id)||{}).value);return isFinite(v)&&v>0?v:def;}
+function get(k,def){try{var v=localStorage.getItem(KEY+k);return v==null?def:v;}catch(e){return def;}}
+function put(k,v){try{localStorage.setItem(KEY+k,String(v));}catch(e){}}
+function am(o){o=Number(o);return isFinite(o)?(o>0?'+'+o:String(o)):'-';}
+function dec(o){o=Number(o);return o>0?1+o/100:1+100/-o;}
+function money(x){var s='$'+Math.abs(x).toFixed(2);return x>0.004?'+'+s:(x<-0.004?'-'+s:s);}
+function cls(x){return x>0.004?'cp-pos':(x<-0.004?'cp-neg':'');}
+function ruleTxt(){return 'home/away average and last 3 at that venue both below the line, against a defense allowing less than average';}
+function fetchJ(u,opt){return fetch(u,Object.assign({credentials:'include',cache:'no-store'},opt||{})).then(function(r){return mpaJ(r);});}
+function n1(v){return v==null?'-':Number(v).toFixed(1);}
+function regWhy(p,meta){var idx=WHY_LIST.length;WHY_LIST.push({p:p,meta:meta});return idx;}
+function facts(p){return [['Season',n1(p.season_avg)+' ('+p.season_n+' games)'],[(p.home?'Home':'Away')+' this season',n1(p.ha_avg)+' ('+p.ha_n+')'],['Last 3 '+(p.home?'home':'away'),n1(p.l3_avg)+' ['+(p.l3||[]).join(', ')+']'],['Vs '+p.opp+' (last '+p.vs_n+')',n1(p.vs_avg)],['Vs '+p.opp+' '+(p.home?'at home':'on the road'),n1(p.vs_ha_avg)],[p.opp+' allows',n1(p.def_avg)+' (league '+n1(p.lg_avg)+')']];}
+function boardsHtml(p){return '<details class="cp-bd"><summary>#'+esc(p.rank)+' in '+esc(p.market)+'</summary><ul>'+facts(p).map(function(x){return '<li>'+esc(x[0])+': <b>'+esc(x[1])+'</b></li>';}).join('')+'</ul></details>';}
+function playRow(p,stake,graded,meta){
+  var wi=regWhy(p,meta),pl='';
+  if(graded){var v=p.result==='WIN'?stake*(dec(p.odds)-1):(p.result==='LOSS'?-stake:0);pl='<td class="r '+cls(v)+'">'+(p.result==='PENDING'?'-':money(v))+'</td>';}
+  return '<tr><td>'+mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:p.market,side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual})+' <button type="button" class="cp-nm-btn" style="font-size:.7rem;opacity:.8" onclick="openLlWhy('+wi+')">Why</button><div class="cp-sub">'+esc(p.team||'')+(p.opp?' vs '+esc(p.opp):'')+'</div></td>'+
+    '<td>'+esc(p.side)+' '+esc(p.line)+' '+esc(p.market)+(p.started?' <span class="cp-st">Started</span>':'')+((!graded&&p.saved)?' <span class="cp-sv">Saved</span>':'')+'</td>'+
+    '<td class="r">'+am(p.odds)+'<div class="cp-sub hm">'+esc(p.book||'')+'</div></td>'+
+    '<td>'+boardsHtml(p)+'</td>'+
+    (graded?'<td class="r"><span class="cp-res cp-'+esc(p.result)+'">'+esc(p.result)+'</span>'+(p.actual!=null?'<div class="cp-sub">'+esc(p.actual)+'</div>':'')+'</td>'+pl:'<td class="r">$'+stake.toFixed(2)+'</td>')+'</tr>';
+}
+function playCard(p,stake,meta,i){
+  var wi=regWhy(p,meta);
+  return window._nhlCoachCard({rank:i+1,
+name:mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:p.market,side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual}),
+meta:esc(p.team||'')+(p.home?' vs ':' @ ')+esc(p.opp||'')+' &middot; #'+esc(p.rank)+' '+esc(p.market),
+tags:' <button type="button" class="cp-nm-btn" style="font-size:.7rem;margin-left:6px" onclick="openLlWhy('+wi+')">Why</button>'+(p.started?window._nhlCoachTag('STARTED','#92400e'):'')+(p.saved?window._nhlCoachTag('SAVED'):''),
+accent:String(p.side||'').toUpperCase()==='UNDER'?'#f87171':'#10b981',
+play:p.side?((p.side==='OVER'?'LEAN: ':'')+esc(p.side)+' '+esc(p.line)+' '+esc(p.market)+window._nhlCoachPrice(am(p.odds),esc(p.book||''))):(p.line==null?'No line yet':'No pick'),
+stats:(stake?[['Bet','$'+stake.toFixed(2)]]:[]).concat(p.line==null?[]:[['Line',esc(p.line)]],[['Home/Away',n1(p.ha_avg)],['Last 3',n1(p.l3_avg)],['Vs team',n1(p.vs_avg)],['Defense allows',n1(p.def_avg)+' / avg '+n1(p.lg_avg)]]),foot:(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy" style="width:54px;height:40px;object-fit:cover;border-radius:8px;float:right">':'')+boardsHtml(p)});
+}
+function parlayCard(t,i,stake,meta){
+  return window._nhlCoachCard({rank:i+1,name:'2-Leg Parlay',tags:t.started?window._nhlCoachTag('STARTED','#92400e'):'',
+play:am(t.amOdds),stats:[['Bet','$'+stake.toFixed(2)]],foot:legLine(t.l1,false,meta)+legLine(t.l2,false,meta)});
+}
+window.openLlWhy=function(idx){
+  var item=WHY_LIST[idx];if(!item)return;
+  var p=item.p,m=item.meta||{};
+  el('llWhyTitle').textContent=(p.name||'')+' \u2014 '+[p.side,p.line,p.market].filter(function(x){return x!=null&&x!=='';}).join(' ');
+  el('llWhySub').textContent=[p.team||'',p.opp?('vs '+p.opp):'',m.date||'',p.side?am(p.odds)+(p.book?' ('+p.book+')':''):''].filter(Boolean).join(' \u00b7 ');
+  var res=m.graded?('<div class="cp-why-pill">Result <b><span class="cp-res cp-'+esc(p.result)+'">'+esc(p.result)+'</span>'+(p.actual!=null?' ('+esc(p.actual)+')':'')+'</b></div>'):'';
+  el('llWhyBody').innerHTML='<div class="cp-why-pills"><div class="cp-why-pill">Rank <b>#'+esc(p.rank)+'</b> in '+esc(p.market)+'</div><div class="cp-why-pill">Over <b>'+am(p.over_odds)+'</b> / Under <b>'+am(p.under_odds)+'</b></div>'+res+'</div>'+
+    (document.body.classList.contains('is-admin')?'<p class="cp-note">UNDER pick: '+esc(ruleTxt())+'. OVER lean: the reverse (tracked apart, not recommended). History vs the team is shown only.</p>':'')+
+    '<table class="cp-t"><tbody>'+facts(p).map(function(x){return '<tr><td>'+esc(x[0])+'</td><td><b>'+esc(x[1])+'</b></td></tr>';}).join('')+'</tbody></table>';
+  var ov=el('llWhyOv');if(ov){ov.classList.add('open');ov.scrollTop=0;}
+};
+window.closeLlWhy=function(){var ov=el('llWhyOv');if(ov)ov.classList.remove('open');};
+var MODE=get('mode','singles');
+if(MODE!=='parlay2')MODE='singles';
+function decToAm(d){if(!isFinite(d)||d<=1.0001)return -1000;return d>=2?Math.round((d-1)*100):Math.round(-100/(d-1));}
+function buildTwoLeg(plays){
+  var used={},out=[],list=(plays||[]).slice();
+  for(var i=0;i<list.length;i++){
+    if(used[i])continue;
+    var p1=list[i],n1=String(p1.name||'').toLowerCase().trim(),j=-1;
+    for(var k=i+1;k<list.length;k++){
+      if(used[k])continue;
+      var n2=String(list[k].name||'').toLowerCase().trim();
+      if(n2!==n1&&!(p1.team&&p1.team===list[k].team)){j=k;break;}
+    }
+    if(j<0)continue;
+    used[i]=1;used[j]=1;
+    var p2=list[j];
+    var d1=dec(p1.odds),d2=dec(p2.odds),dd=d1*d2;
+    var r1=String(p1.result||'PENDING').toUpperCase(),r2=String(p2.result||'PENDING').toUpperCase();
+    var res='PENDING',payDec=dd;
+    if(r1==='LOSS'||r2==='LOSS'){res='LOSS';payDec=0;}
+    else if((r1==='WIN'||r1==='PUSH')&&(r2==='WIN'||r2==='PUSH')){
+      if(r1==='PUSH'&&r2==='PUSH'){res='PUSH';payDec=1;}
+      else if(r1==='PUSH'){res='WIN';payDec=d2;}
+      else if(r2==='PUSH'){res='WIN';payDec=d1;}
+      else{res='WIN';payDec=dd;}
+    }
+    out.push({l1:p1,l2:p2,decOdds:dd,payDec:payDec,amOdds:decToAm(dd),result:res,started:Boolean(p1.started||p2.started)});
+  }
+  var leftover=[];
+  for(var m=0;m<list.length;m++){if(!used[m])leftover.push(list[m]);}
+  return {tickets:out,leftover:leftover};
+}
+function legLine(p,graded,meta){
+  var wi=regWhy(p,meta);
+  var resTag=graded?(' <span class="cp-res cp-'+esc(p.result)+'">'+esc(p.result)+'</span>'+(p.actual!=null?' <span class="cp-sub">('+esc(p.actual)+')</span>':'')):'';
+  return '<div style="padding:3px 0">'+mpaPlBtn({name:p.name,team:p.team,opp:p.opp,market:p.market,side:p.side,line:p.line,odds:p.odds,book:p.book,result:p.result,actual:p.actual})+' <button type="button" class="cp-nm-btn" style="font-size:.68rem;opacity:.8" onclick="openLlWhy('+wi+')">Why</button> <span class="cp-sub">'+esc(p.team||'')+(p.opp?' vs '+esc(p.opp):'')+'</span> &middot; <b>'+esc(p.side)+' '+esc(p.line)+' '+esc(p.market)+'</b> <span class="cp-sub">('+am(p.odds)+(p.book?' '+esc(p.book):'')+' &middot; #'+esc(p.rank)+')</span>'+resTag+'</div>';
+}
+function parlayRow(t,idx,stake,graded,meta){
+  var pl='';
+  if(graded){
+    var v=t.result==='WIN'?stake*(t.payDec-1):(t.result==='LOSS'?-stake:0);
+    pl='<td class="r '+cls(v)+'">'+(t.result==='PENDING'?'-':money(v))+'</td>';
+  }
+  return '<tr><td style="white-space:nowrap;font-weight:700;color:#ffffff">#'+(idx+1)+'</td>'
+    +'<td>'+legLine(t.l1,graded,meta)+legLine(t.l2,graded,meta)+(t.started&&!graded?'<span class="cp-st">Started</span>':'')+'</td>'
+    +'<td class="r" style="font-weight:800;white-space:nowrap">'+am(t.amOdds)+'</td>'
+    +(graded?'<td class="r"><span class="cp-res cp-'+esc(t.result)+'">'+esc(t.result)+'</span></td>'+pl:'<td class="r">$'+stake.toFixed(2)+'</td>')+'</tr>';
+}
+function syncModeBtns(){
+  var b1=el('llModeSingles'),b2=el('llModeParlay2');
+  if(b1)b1.classList.toggle('on',MODE==='singles');
+  if(b2)b2.classList.toggle('on',MODE==='parlay2');
+}
+window.llMode=function(m){MODE=(m==='parlay2')?'parlay2':'singles';put('mode',MODE);syncModeBtns();llRepaint();};
+function renderToday(){
+  syncModeBtns();
+  var box=el('llToday'),d=TODAY;if(!d)return;
+  WHY_LIST=[];
+  window.MPA_BANK.register('ll',llRepaint);
+  var bank=window.MPA_BANK.bank();
+  var _plays=(d.plays||[]).filter(function(p){return p.side==='UNDER'&&window.MPA_BANK.legOk(p.odds);});
+  var _leans=(d.plays||[]).filter(function(p){return p.side==='OVER';});
+  if(MODE==='parlay2'){
+    var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.0)/100);
+    var built=buildTwoLeg(_plays),tks=built.tickets,openT=tks.filter(function(t){return !t.started;});
+    var leftNote=built.leftover.length?('<p class="cp-note" style="margin-top:8px">Unpaired leftover single today: '+built.leftover.map(function(x){return esc(x.name)+' ('+esc(x.side)+' '+esc(x.line)+' '+esc(x.market)+')';}).join(', ')+'</p>'):'';
+    box.innerHTML='<p class="cp-note"><b>2-Leg Parlays Mode</b>: pairs today&#39;s Under picks (different players and teams) in ranked order at 1% of your bank. Click any player name or Why to inspect.</p>'+
+      window.MPA_BANK.panel({id:'ll',pct:{2:0.01}})+
+      '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>2-Leg Parlays</span><b>'+tks.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+openT.length+'</b></div><div class="cp-kpi"><span>Bet per 2-Leg ('+(window.MPA_BANK.whatIf()?'what-if':'1%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*openT.length).toFixed(2)+'</b></div></div>'+
+      (tks.length?(tks.map(function(t,i){return parlayCard(t,i,stake,{date:d.date,rule:d.rule,graded:false});}).join('')+leftNote):'<p class="cp-empty">Need at least 2 Under picks today (different players and teams) to form a 2-leg parlay.</p>');
+    return;
+  }
+  var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.5)/100),open=_plays.filter(function(p){return !p.started;});
+  var n=0,card=function(p,s){return playCard(p,s,{date:d.date,graded:false},n++);};
+  box.innerHTML='<p class="cp-note">Under picks are singles at 1.5% of your bank. Click any player name or Why to see the numbers. Never bet a play twice.</p>'+
+    (d.injured&&d.injured.length?'<p class="cp-note">Left off (injury report): '+esc(d.injured.join(', '))+'</p>':'')+
+    window.MPA_BANK.panel({id:'ll',pct:{1:0.015}})+
+    '<div class="cp-sum"><div class="cp-kpi"><span>Date</span><b>'+esc(d.date)+'</b></div><div class="cp-kpi"><span>Under picks</span><b>'+_plays.length+'</b></div><div class="cp-kpi"><span>Not started</span><b>'+open.length+'</b></div><div class="cp-kpi"><span>Bet per play ('+(window.MPA_BANK.whatIf()?'what-if':'1.5%')+')</span><b>$'+stake.toFixed(2)+'</b></div><div class="cp-kpi"><span>Total if all bet</span><b>$'+(stake*open.length).toFixed(2)+'</b></div></div>'+
+    (_plays.length?_plays.map(function(p){return card(p,stake);}).join(''):'<p class="cp-empty">No Under pick today.</p>')+
+    (_leans.length?'<p class="cp-note" style="margin-top:12px"><b>Over leans</b> (tracked, not recommended)</p>'+_leans.map(function(p){return card(p,0);}).join(''):'')+
+    ((d.nopick||[]).length?'<details class="cp-day" style="margin-top:12px"><summary>Leaders with no pick ('+d.nopick.length+')</summary><div style="padding:0 10px">'+d.nopick.map(function(p){return card(p,0);}).join('')+'</div></details>':'');
+}
+function renderRec(){
+  syncModeBtns();
+  var box=el('llRec');if(!REC)return;
+  var pick=get('pick','UNDER');
+  var d={grading:REC.grading,days:(REC.days||[]).map(function(x){return {date:x.date,plays:x.plays.filter(function(q){return pick==='ALL'||q.side===pick;})};}).filter(function(x){return x.plays.length>0;})};
+  var pickSel='<label>Show<select id="llPick" onchange="llPick(this.value)">'+[['UNDER','Under picks'],['OVER','Over leans'],['ALL','All']].map(function(o){return '<option value="'+o[0]+'"'+(pick===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></label>';
+  WHY_LIST=[];
+  window.MPA_BANK.register('ll',llRepaint);
+  var _b0=window.MPA_BANK.bank();
+  var warns=(d.grading&&d.grading.warnings&&d.grading.warnings.length)?('<div class="cp-warn"><span>'+esc(d.grading.warnings.join(' '))+'</span></div>'):'';
+  if(MODE==='parlay2'){
+    var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.0)/100);
+    var days=d.days.map(function(x){
+      var fplays=x.plays.filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);});
+      return Object.assign({},x,{plays:fplays,tickets:buildTwoLeg(fplays).tickets});
+    }).filter(function(x){return x.tickets.length>0;});
+    var w=0,l=0,p=0,pe=0,st=0,pl=0,bank=_b0,low=_b0,hi=_b0;
+    days.slice().reverse().forEach(function(x){
+      var s=Math.max(1,Math.round(bank*1.0)/100),dp=0;
+      x.tickets.forEach(function(t){
+        if(t.result==='WIN'){w++;st+=stake;pl+=stake*(t.payDec-1);dp+=s*(t.payDec-1);}
+        else if(t.result==='LOSS'){l++;st+=stake;pl-=stake;dp-=s;}
+        else if(t.result==='PUSH'){p++;}
+        else{pe++;}
+      });
+      bank+=dp;low=Math.min(low,bank);hi=Math.max(hi,bank);
+    });
+    var roi=st?pl/st*100:null;
+    box.innerHTML=window.MPA_BANK.panel({id:'ll',pct:{2:0.01}})+
+      '<p class="cp-note"><b>2-Leg Parlays Record</b>: pairs each day&#39;s saved picks (different players and teams) in ranked order and grades every ticket from the leg results.</p>'+
+      warns+
+      '<div class="cp-ctl">'+pickSel+'<button type="button" class="cp-btn pri" id="llGetResBtn" onclick="llGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
+      '<div class="cp-sum"><div class="cp-kpi"><span>2-Legs graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
+      (days.length?days.map(function(x){
+        var dw=0,dl=0,dp=0;
+        x.tickets.forEach(function(t){if(t.result==='WIN'){dw++;dp+=stake*(t.payDec-1);}else if(t.result==='LOSS'){dl++;dp-=stake;}});
+        return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.tickets.length+' 2-leg parlays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>#</th><th>2-Leg Parlay Legs</th><th class="r">Odds</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.tickets.map(function(t,i){return parlayRow(t,i,stake,true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';
+      }).join(''):'<p class="cp-empty">No 2-leg parlays yet.</p>');
+    return;
+  }
+  var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),days=d.days.map(function(x){return Object.assign({},x,{plays:x.plays.filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);})});}).filter(function(x){return x.plays.length>0;});
+  var w=0,l=0,p=0,pe=0,st=0,pl=0,bank=_b0,low=_b0,hi=_b0;
+  days.slice().reverse().forEach(function(x){var s=Math.max(1,Math.round(bank*1.5)/100),dp=0;x.plays.forEach(function(q){if(q.result==='WIN'){w++;st+=stake;pl+=stake*(dec(q.odds)-1);dp+=s*(dec(q.odds)-1);}else if(q.result==='LOSS'){l++;st+=stake;pl-=stake;dp-=s;}else if(q.result==='PUSH'){p++;}else{pe++;}});bank+=dp;low=Math.min(low,bank);hi=Math.max(hi,bank);});
+  var roi=st?pl/st*100:null;
+  box.innerHTML=window.MPA_BANK.panel({id:'ll',pct:{1:0.015}})+'<p class="cp-note">Every saved pick, with results. Days before December 27, 2026 were filled in afterwards from saved lines.</p>'+
+    warns+
+    '<div class="cp-ctl">'+pickSel+'<label style="display:none">Flat bet per play ($)<input type="number" id="llStake" min="1" step="1" value="'+esc(stake)+'" oninput="llStakeChange()"></label><button type="button" class="cp-btn pri" id="llGetResBtn" onclick="llGetResults()"'+(GETTING?' disabled':'')+'>'+(GETTING?'Getting results...':'Get Results')+'</button></div>'+
+    '<div class="cp-sum"><div class="cp-kpi"><span>Plays graded</span><b>'+(w+l)+'</b></div><div class="cp-kpi"><span>Won-Lost-Push</span><b>'+w+'-'+l+'-'+p+'</b></div><div class="cp-kpi"><span>Win %</span><b>'+(w+l?Math.round(w/(w+l)*1000)/10+'%':'-')+'</b></div><div class="cp-kpi"><span>Total bet</span><b>$'+st.toFixed(2)+'</b></div><div class="cp-kpi"><span>Profit</span><b class="'+cls(pl)+'">'+money(pl)+'</b></div><div class="cp-kpi"><span>ROI</span><b class="'+cls(pl)+'">'+(roi==null?'-':(roi>=0?'+':'')+roi.toFixed(1)+'%')+'</b></div><div class="cp-kpi"><span>Pending</span><b>'+pe+'</b></div><div class="cp-kpi"><span>Your bank at 1.5% (from $'+_b0.toFixed(2)+')</span><b class="'+cls(bank-_b0)+'">$'+bank.toFixed(2)+'</b></div><div class="cp-kpi"><span>Bank low / high</span><b>$'+low.toFixed(0)+' / $'+hi.toFixed(0)+'</b></div></div>'+
+    (days.length?days.map(function(x){var dw=0,dl=0,dp=0;x.plays.forEach(function(q){if(q.result==='WIN'){dw++;dp+=stake*(dec(q.odds)-1);}else if(q.result==='LOSS'){dl++;dp-=stake;}});
+      return '<details class="cp-day"><summary><span>'+esc(x.date)+' &middot; '+x.plays.length+' plays &middot; '+dw+'-'+dl+'</span><span class="'+cls(dp)+'">'+money(dp)+'</span></summary><table class="cp-t"><thead><tr><th>Player</th><th>Play</th><th class="r">Odds</th><th>Leader rank</th><th class="r">Result</th><th class="r">P/L</th></tr></thead><tbody>'+x.plays.map(function(q){return playRow(q,stake,true,{date:x.date,rule:d.rule,graded:true});}).join('')+'</tbody></table></details>';}).join(''):'<p class="cp-empty">No picks saved yet.</p>');
+}
+window.llPick=function(v){put('pick',v);renderRec();};
+function llRepaint(){if(TAB==='today'){if(TODAY)renderToday();}else if(REC)renderRec();}
+window.llBankChange=function(){put('bank',num('llBank',500));var v=el('llBank').value;renderToday();var i=el('llBank');if(i){i.focus();i.value=v;}};
+window.llStakeChange=function(){put('stake',num('llStake',20));var v=el('llStake').value;renderRec();var i=el('llStake');if(i){i.focus();i.value=v;}};
+window.llGetResults=function(){
+  if(GETTING)return;
+  GETTING=true;renderRec();
+  fetchJ('/api/league-leaders/results',{method:'POST'}).then(function(d){GETTING=false;REC=d;renderRec();}).catch(function(e){GETTING=false;el('llRec').innerHTML='<div class="cp-warn"><span>'+esc(e.message||'Could not get results.')+'</span><button type="button" class="cp-btn pri" onclick="llGetResults()">Retry Get Results</button></div>'+(REC?'':'');if(REC){renderRec();el('llRec').insertAdjacentHTML('afterbegin','<div class="cp-warn"><span>'+esc(e.message||'Could not get results.')+'</span></div>');}});
+};
+window.llLoad=function(force){
+  if(TAB==='today'){el('llToday').innerHTML='<p class="cp-note">Loading today\u2019s league leaders...</p>';
+    fetchJ('/api/league-leaders').then(function(d){TODAY=d;renderToday();}).catch(function(e){el('llToday').innerHTML='<p class="cp-note">'+esc(e.message)+' <button type="button" class="cp-btn" onclick="llLoad(true)">Retry</button></p>';});}
+  else{el('llRec').innerHTML='<p class="cp-note">'+(force?'Refreshing the Leaders Record from saved results...':'Loading the Leaders Record from saved results. First load can take a minute.')+'</p>';
+    fetchJ('/api/league-leaders/record'+(force?'?force=true':'')).then(function(d){REC=d;renderRec();}).catch(function(e){el('llRec').innerHTML='<p class="cp-note">'+esc(e.message)+' <button type="button" class="cp-btn" onclick="llLoad(true)">Retry</button></p>';});}
+};
+window.llTab=function(t){TAB=t;el('llTabToday').classList.toggle('on',t==='today');el('llTabRec').classList.toggle('on',t==='record');el('llToday').style.display=t==='today'?'':'none';el('llRec').style.display=t==='record'?'':'none';if(t==='today'?!TODAY:!REC)llLoad(false);};
+window.openLeaders=function(){var ov=el('llOv');if(!ov)return;ov.classList.add('open');ov.scrollTop=0;document.body.style.overflow='hidden';llTab(TAB);};
+window.closeLeaders=function(){var ov=el('llOv');if(ov)ov.classList.remove('open');document.body.style.overflow='';};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(el('llWhyOv')&&el('llWhyOv').classList.contains('open')){window.closeLlWhy();return;}if(el('llOv')&&el('llOv').classList.contains('open'))window.closeLeaders();}});
+})();
+</script>
+"""
+
+HTML = HTML.replace('onclick="_nflNavGo(openConsensus)">&#129309; Consensus Plays</button>', 'onclick="_nflNavGo(openConsensus)">&#129309; Consensus Plays</button>\n        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#c29530" onclick="_nflNavGo(openLeaders)">&#127944; Top 10 League Leaders</button>', 1)
+HTML = HTML.replace("</body>", _LL_UI + "</body>", 1)
+
+
 # ─── Day of Week Win % Bank (own record) ─────────────────────────────────────
 # Separate from Building Bank Protocol so the two can be compared over the
 # season. Each day: Top 30 ROI Categories (Top Picks), All Time, today's day of
@@ -36591,7 +37210,7 @@ NFL_TIPS_HTML = r"""
 (function(){
 'use strict';
 if(!window.matchMedia||!window.matchMedia("(hover: hover)").matches)return;
-var F={"openRoi30": "See how the categories rank by results. Use the buttons inside to change the view.", "openSlateSplits": "Compare how categories have done on busy nights and quiet nights.", "openT3Roi": "Today's tickets ranked for return, from singles to 5 legs.", "openT3Win": "Today's tickets ranked for winning most often, from singles to 5 legs.", "openOnly1": "Today's tickets from the single top category, from 1 to 5 legs.", "openBankProtocol": "Tonight's suggested bets and stakes based on your bankroll.", "openNewBankTest": "A test betting plan with its own tickets and record.", "openDowBank": "Today's weekday tickets with stakes from your bank.", "openDowSingles": "Today's weekday single bets.", "openTopPicksParlays": "Today's single bets and the parlays built from them.", "openDailyMasterPlan": "Today's set 2, 3 and 4-leg tickets, with their own record.", "openSportsbookGaps": "Find which sportsbook has the better line for a player.", "openConsensus": "Plays that show up across several categories.", "getPicks": "Shows the saved picks for the chosen date.", "runPicks": "Builds new picks for the chosen date.", "buildParlay": "Builds a parlay from your choices.", "generateParlay": "Makes another parlay from the same choices.", "r30Load": "Refreshes this screen or updates its results.", "t3GetResults": "Updates results for finished games. Picks stay the same.", "eaGetResults": "Updates results for finished games. Picks stay the same.", "bpGetResults": "Updates results for finished games. Picks stay the same.", "dwGetResults": "Updates results for finished games. Picks stay the same.", "dsGetResults": "Updates results for finished games. Picks stay the same.", "tppGetResults": "Updates results for finished games. Picks stay the same.", "nbtpGetResults": "Updates results for finished games. Picks stay the same.", "dmpGetResults": "Updates results for finished games. Picks stay the same.", "slgGetResults": "Updates results for finished games. Picks stay the same.", "bpRefresh": "Reloads this screen.", "dwRefresh": "Reloads this screen.", "dsRefresh": "Reloads this screen.", "nbtpRefresh": "Reloads this screen.", "dmpRefresh": "Reloads this screen.", "slgRefresh": "Reloads this screen.", "cpLoad": "Reloads this screen.", "closeT3Roi": "Closes this window.", "closeEA": "Closes this window.", "closeBankProtocol": "Closes this window.", "closeRoi30": "Closes this window.", "closeRoiCat": "Closes this window.", "closeConsensus": "Closes this window.", "closeCpWhy": "Closes this window.", "closeDowBank": "Closes this window.", "closeDowSingles": "Closes this window.", "closeTopPicksParlays": "Closes this window.", "closeNewBankTest": "Closes this window.", "closeDailyMasterPlan": "Closes this window.", "closeSportsbookGaps": "Closes this window.", "_nflNavToggle": "Opens the menu of boards, tools and records.", "runBothSystems": "Builds picks for both the OLD and NEW systems.", "askNflLivePlays": "Looks for plays in games happening now.", "openNflCoachTrack": "Results of past Edge Coach lists.", "showNflPerfectParlayBuilder": "Build a parlay: choose categories, number of legs and side.", "buildNflPerfectParlay": "Builds your parlay from the choices above.", "generateNewNflPerfectParlay": "Makes a different parlay from the same choices.", "changeNflPerfectParlayLeg": "Swaps this leg for another player.", "_replaceNflParlayLeg": "Swaps this leg for another player.", "generateNflCoachCategories": "A separate Top 10 for each market you ticked, using your sides, Rookie and games.", "askNflCoach": "Answers the question typed in the box.", "openNflGameSim": "See simulated winner, spread and total results for each game.", "runNflGameSim": "Runs the simulations for today's games.", "openNflSimRecord": "Results of past Simulator calls.", "openNflGamePicksRecord": "Results of past 80-100% game plays.", "openNflLadder": "This player's recent games.", "_nflSaveBet": "Saves this bet to My Bets.", "_nflCardBet": "Opens the form to log this exact bet.", "downloadNflMyBetsCSV": "Downloads your bets as a spreadsheet file.", "_nflDeleteBet": "Removes this bet.", "_nflGpSaveBet": "Saves this bet to My Bets.", "openNflGpRecord": "Results of past Game Predictor calls.", "openNflHcTrack": "Results of past Hot and Cold plays.", "openNflPfTrack": "Results of past Position Funnel plays.", "openNflStTrack": "Results of past Streak plays.", "openNflLivePlaysRecord": "Results of past Live Plays.", "openNflTdHeatTrack": "Results of past TD Heat Check plays.", "openNflAltOverTrack": "Results of past Best Alt Over plays.", "openNflParlay": "Builds parlays from the categories you choose.", "openNflRoleRisk": "Flags players whose role may be at risk before kickoff.", "openNflTeamRanks": "How every team ranks on offense and defense.", "openNflMyBets": "Your own logged bets, with results and profit.", "_nflNavTrack": "Results of past Top 10 picks.", "_nflNavOverflow": "Results of past Overflow plays.", "_nflNavRoiFocus": "Results of past ROI Focus plays.", "_nflNavFunnels": "Results of past Matchup Funnel plays.", "_nflNavFunnelPicks": "Plays based on this week's matchups.", "_nflNavHotCold": "Players on hot and cold runs.", "_nflNavHistorical": "Replays of past games, separate from the official record.", "_nflCmdReset": "Puts the game, side and market filters back to normal.", "_nflCmdClearSearch": "Clears the player search.", "_nflCmdSheet": "Choose which games to show.", "_nflSlateMove": "Scrolls to more games.", "setNflPerfectParlayCategories": "Ticks or clears every category.", "_nflGameSetAll": "Picks or clears every game.", "_nflParlaySetAll": "Ticks or clears every category.", "_nflCoachSetMarkets": "Ticks or clears every market.", "_nflCoachSetSides": "Ticks or clears both sides."};
+var F={"openRoi30": "See how the categories rank by results. Use the buttons inside to change the view.", "openSlateSplits": "Compare how categories have done on busy nights and quiet nights.", "openT3Roi": "Today's tickets ranked for return, from singles to 5 legs.", "openT3Win": "Today's tickets ranked for winning most often, from singles to 5 legs.", "openOnly1": "Today's tickets from the single top category, from 1 to 5 legs.", "openBankProtocol": "Tonight's suggested bets and stakes based on your bankroll.", "openNewBankTest": "A test betting plan with its own tickets and record.", "openDowBank": "Today's weekday tickets with stakes from your bank.", "openDowSingles": "Today's weekday single bets.", "openTopPicksParlays": "Today's single bets and the parlays built from them.", "openDailyMasterPlan": "Today's set 2, 3 and 4-leg tickets, with their own record.", "openSportsbookGaps": "Find which sportsbook has the better line for a player.", "openConsensus": "Plays that show up across several categories.", "openLeaders": "The top 10 players in each stat against tonight's defense.", "getPicks": "Shows the saved picks for the chosen date.", "runPicks": "Builds new picks for the chosen date.", "buildParlay": "Builds a parlay from your choices.", "generateParlay": "Makes another parlay from the same choices.", "r30Load": "Refreshes this screen or updates its results.", "t3GetResults": "Updates results for finished games. Picks stay the same.", "eaGetResults": "Updates results for finished games. Picks stay the same.", "bpGetResults": "Updates results for finished games. Picks stay the same.", "dwGetResults": "Updates results for finished games. Picks stay the same.", "dsGetResults": "Updates results for finished games. Picks stay the same.", "tppGetResults": "Updates results for finished games. Picks stay the same.", "nbtpGetResults": "Updates results for finished games. Picks stay the same.", "dmpGetResults": "Updates results for finished games. Picks stay the same.", "slgGetResults": "Updates results for finished games. Picks stay the same.", "bpRefresh": "Reloads this screen.", "dwRefresh": "Reloads this screen.", "dsRefresh": "Reloads this screen.", "nbtpRefresh": "Reloads this screen.", "dmpRefresh": "Reloads this screen.", "slgRefresh": "Reloads this screen.", "cpLoad": "Reloads this screen.", "closeT3Roi": "Closes this window.", "closeEA": "Closes this window.", "closeBankProtocol": "Closes this window.", "closeRoi30": "Closes this window.", "closeRoiCat": "Closes this window.", "closeConsensus": "Closes this window.", "closeCpWhy": "Closes this window.", "closeDowBank": "Closes this window.", "closeDowSingles": "Closes this window.", "closeTopPicksParlays": "Closes this window.", "closeNewBankTest": "Closes this window.", "closeDailyMasterPlan": "Closes this window.", "closeSportsbookGaps": "Closes this window.", "_nflNavToggle": "Opens the menu of boards, tools and records.", "runBothSystems": "Builds picks for both the OLD and NEW systems.", "askNflLivePlays": "Looks for plays in games happening now.", "openNflCoachTrack": "Results of past Edge Coach lists.", "showNflPerfectParlayBuilder": "Build a parlay: choose categories, number of legs and side.", "buildNflPerfectParlay": "Builds your parlay from the choices above.", "generateNewNflPerfectParlay": "Makes a different parlay from the same choices.", "changeNflPerfectParlayLeg": "Swaps this leg for another player.", "_replaceNflParlayLeg": "Swaps this leg for another player.", "generateNflCoachCategories": "A separate Top 10 for each market you ticked, using your sides, Rookie and games.", "askNflCoach": "Answers the question typed in the box.", "openNflGameSim": "See simulated winner, spread and total results for each game.", "runNflGameSim": "Runs the simulations for today's games.", "openNflSimRecord": "Results of past Simulator calls.", "openNflGamePicksRecord": "Results of past 80-100% game plays.", "openNflLadder": "This player's recent games.", "_nflSaveBet": "Saves this bet to My Bets.", "_nflCardBet": "Opens the form to log this exact bet.", "downloadNflMyBetsCSV": "Downloads your bets as a spreadsheet file.", "_nflDeleteBet": "Removes this bet.", "_nflGpSaveBet": "Saves this bet to My Bets.", "openNflGpRecord": "Results of past Game Predictor calls.", "openNflHcTrack": "Results of past Hot and Cold plays.", "openNflPfTrack": "Results of past Position Funnel plays.", "openNflStTrack": "Results of past Streak plays.", "openNflLivePlaysRecord": "Results of past Live Plays.", "openNflTdHeatTrack": "Results of past TD Heat Check plays.", "openNflAltOverTrack": "Results of past Best Alt Over plays.", "openNflParlay": "Builds parlays from the categories you choose.", "openNflRoleRisk": "Flags players whose role may be at risk before kickoff.", "openNflTeamRanks": "How every team ranks on offense and defense.", "openNflMyBets": "Your own logged bets, with results and profit.", "_nflNavTrack": "Results of past Top 10 picks.", "_nflNavOverflow": "Results of past Overflow plays.", "_nflNavRoiFocus": "Results of past ROI Focus plays.", "_nflNavFunnels": "Results of past Matchup Funnel plays.", "_nflNavFunnelPicks": "Plays based on this week's matchups.", "_nflNavHotCold": "Players on hot and cold runs.", "_nflNavHistorical": "Replays of past games, separate from the official record.", "_nflCmdReset": "Puts the game, side and market filters back to normal.", "_nflCmdClearSearch": "Clears the player search.", "_nflCmdSheet": "Choose which games to show.", "_nflSlateMove": "Scrolls to more games.", "setNflPerfectParlayCategories": "Ticks or clears every category.", "_nflGameSetAll": "Picks or clears every game.", "_nflParlaySetAll": "Ticks or clears every category.", "_nflCoachSetMarkets": "Ticks or clears every market.", "_nflCoachSetSides": "Ticks or clears both sides."};
 var METHOD={"top": "Shows tickets using the Top Picks method.", "top2": "Shows tickets using the second Top Picks method.", "mix": "Shows tickets using the mixed method.", "full": "Shows tickets using the full list method.", "win": "Shows tickets focused on winning more often.", "win2": "Shows the second win-focused set of tickets.", "winmix": "Shows the mixed win-focused set of tickets.", "winfull": "Shows the full list win-focused set of tickets.", "only1": "Shows tickets from the single top category.", "only1_2": "Shows the second set from the single top category."};
 var DMP={"1": "Shows the first set of tickets.", "2": "Shows the second set of tickets."};
 var TAB={"today": "Today's plays or tickets for this tool.", "record": "Past plays or tickets and their results. These are not today's picks.", "gaps": "Today's biggest line differences between sportsbooks.", "gaprec": "Results of past Biggest Line Gaps plays."};
