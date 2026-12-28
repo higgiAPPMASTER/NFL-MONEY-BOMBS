@@ -26479,7 +26479,16 @@ def _bm_capture(event) -> None:
 
 
 def _bm_shown(ev: dict) -> list:
-    return [p for p in ev.get("plays") or [] if _BM_ODDS[0] <= p.get("odds", 0) <= _BM_ODDS[1]]
+    """In the price range, and one play per player per stat: never both sides."""
+    best = {}
+    for p in ev.get("plays") or []:
+        if not _BM_ODDS[0] <= p.get("odds", 0) <= _BM_ODDS[1]:
+            continue
+        key = (p["name"].lower(), p["key"])
+        fair = (1 + p["edge"] / 100) / _bm_dec(p["odds"])
+        if key not in best or fair > best[key][0]:
+            best[key] = (fair, p)
+    return [p for _, p in best.values()]
 
 
 def _bm_ticket(play: dict, ev: dict, started: bool) -> dict:
@@ -26589,6 +26598,48 @@ def _bm_add_stats(dated: list) -> None:
             ["Edge vs Price", f"{gap:+.1f}%"]]
 
 
+_BM_TEAM_CACHE = {}
+
+
+def _bm_team(name: str, game: str) -> str:
+    """The player's team, only when it is one of the two teams in the game."""
+    rows = _nfl_player_history(_load_nfl_stats_sync(), name)
+    if not len(rows):
+        return ""
+    abbr = str(rows.sort_values(["season", "week"])["recent_team"].iloc[-1])
+    return next((t for t in game.split(" @ ") if _name_to_abbr(t) == abbr), "")
+
+
+def _bm_add_teams(tickets: list) -> None:
+    """Show each player's team in front of the game."""
+    from concurrent.futures import ThreadPoolExecutor
+    legs = [leg for ticket in tickets for leg in ticket["legs"]]
+
+    def load(item):
+        name, game = item
+        cached = _BM_TEAM_CACHE.get(item)
+        if cached and time.time() - cached[0] < 3600:
+            return item, cached[1]
+        try:
+            team = _bm_team(name, game)
+        except Exception as exc:
+            print(f"[book_mistakes] team unavailable for {name}: {exc}")
+            return item, ""
+        if team:
+            _BM_TEAM_CACHE[item] = (time.time(), team)
+        return item, team
+
+    want = {(leg["name"], leg["team"]) for leg in legs}
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        found = dict(pool.map(load, want))
+    done = set()
+    for leg in legs:
+        team = found.get((leg["name"], leg["team"]))
+        if team and id(leg) not in done:
+            done.add(id(leg))
+            leg["team"] = f"{team} · {leg['team']}"
+
+
 def _bm_today(legs: int = 1) -> dict:
     from datetime import datetime as _d, timezone as _tz
     now, today = _d.now(_tz.utc), _t3_today()
@@ -26609,6 +26660,7 @@ def _bm_today(legs: int = 1) -> dict:
                 t["tag"] += f" · {row.get('date')}"
         tickets += day
     _bm_add_stats(dated)
+    _bm_add_teams(tickets)
     return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
             "desc": ("Each parlay pairs two of the day's plays, most likely first. " if legs == 2 else "") +
                     ("Plays priced -110 to +150 where one sportsbook pays at least 5% more than the fair "
@@ -26663,6 +26715,7 @@ def _bm_record(legs: int = 1) -> dict:
         w, l, pushes, pending = (sum(t["result"] == r for t in done) for r in ("WIN", "LOSS", "PUSH", "PENDING"))
         net_total = sum(t["net"] or 0.0 for t in done)
     decided = w + l
+    _bm_add_teams([t for day in days for t in day["tickets"]])
     return {"kind": "mistakes", "stake": _T3_STAKE, "wins": w, "losses": l, "pushes": pushes,
             "pending": pending, "net": round(net_total, 2),
             "roi": round(net_total / (_T3_STAKE * decided) * 100, 1) if decided else 0.0,
