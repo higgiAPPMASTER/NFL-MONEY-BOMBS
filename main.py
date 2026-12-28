@@ -16254,6 +16254,15 @@ new MutationObserver(function(list){
 </script>"""
 
 
+# every percentage on screen shows at most one decimal (values under 1%, e.g. 0.25% bet sizes, stay)
+_PCT1_JS = r"""<script>(function(){var R=/[0-9]*[.][0-9]{2,}(?= ?%)/g,S=/^(SCRIPT|STYLE|TEXTAREA)$/;
+function fx(n){var s=n.nodeValue;if(!s||s.indexOf('%')<0||(n.parentNode&&S.test(n.parentNode.nodeName)))return;
+var t=s.replace(R,function(m){var v=parseFloat(m);return v>=1?(Math.round(v*10+1e-7)/10).toFixed(1):m;});if(t!==s)n.nodeValue=t;}
+function walk(r){if(r.nodeType===3){fx(r);return;}if(r.nodeType!==1||S.test(r.nodeName))return;for(var c=r.firstChild;c;c=c.nextSibling)walk(c);}
+new MutationObserver(function(l){l.forEach(function(m){if(m.type==='characterData')fx(m.target);else m.addedNodes.forEach(walk);});})
+.observe(document.documentElement,{childList:true,subtree:true,characterData:true});walk(document.documentElement);})();</script>"""
+
+
 def _cs_page(page, choice):
     choice = str(choice or "")
     theme = _CS_TEAM.get(choice)
@@ -16275,7 +16284,7 @@ def _cs_page(page, choice):
     ui = (_CS_UI.replace("__DATA__", json.dumps(_CS)).replace("__TEAMS__", json.dumps(_CS_TEAMS))
           .replace("__NOW__", json.dumps(choice)).replace("__CUR__", json.dumps(theme)))
     # keep the sign-in part of the address so the reload after picking stays signed in
-    page = page.replace("<head>", "<head>" + _cs_open(theme) + "<script>window.__mpaQ=location.search;</script>" + _CS_NAME, 1)
+    page = page.replace("<head>", "<head>" + _PCT1_JS + _cs_open(theme) + "<script>window.__mpaQ=location.search;</script>" + _CS_NAME, 1)
     return page.replace("</head>", ui + "</head>", 1)
 
 
@@ -34374,7 +34383,7 @@ function _nflScCard(p,idx){
     +'<span>Season: <b style="color:#10b981">'+_esc(String(p.seasonHits))+'/'+_esc(String(p.seasonGames))+' ('+_esc(String(p.seasonRate))+'%)</b></span>'
     +'<span>L5: <b>'+_esc(String(p.l5Hits))+'/'+_esc(String(p.l5Games))+'</b></span>'
     +'<span>Season Avg: <b>'+_esc(String(p.seasonAvg))+'</b></span>'
-    +'<span>Edge vs Price: <b style="color:'+(Number(p.edge)>=0?'#4ade80':'#fbbf24')+'">'+(Number(p.edge)>=0?'+':'')+_esc(String(p.edge))+'%</b></span>'
+    +'<span>Edge vs Price: <b style="color:'+(Number(p.edge)>=0?'#4ade80':'#fbbf24')+'">'+(Number(p.edge)>=0?'+':'')+Number(p.edge).toFixed(1)+'%</b></span>'
     +'</div></div>';
 }
 function renderNflSeasonConsistencyCoach(flt){
