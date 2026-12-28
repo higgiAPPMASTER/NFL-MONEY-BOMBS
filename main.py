@@ -13736,6 +13736,82 @@ def _nfl_backfill_roi_focus(d: str, cfg: dict, system: str, agg) -> list:
     ]
 
 
+_NFL_GAP_CHECKED = set()
+_NFL_GAP_DAYS = 14
+
+def _nfl_fill_record_gaps(cfg: dict, system: str, locked_rows) -> None:
+    """Safety net: a recorded day that is missing saved pregame plays gets them
+    added. It only ADDS (a whole missing category, or a whole missing team);
+    results already recorded are never changed or removed."""
+    from datetime import date as _d, timedelta as _td
+    today = _d.fromisoformat(_nfl_today())
+    since = (today - _td(days=_NFL_GAP_DAYS)).isoformat()
+    for d in sorted(r.get("date") or "" for r in locked_rows or []):
+        if not (since <= d < today.isoformat()) or (system, d) in _NFL_GAP_CHECKED:
+            continue
+        try:
+            saved = {}
+            for key in ("ledger", "detail", "overflow"):
+                got = _nfl_sb_get_strict("mpa_track_ledger", {
+                    "app": f"eq.{cfg['app']}", "date": f"eq.{d}",
+                    "category": f"eq.{cfg[key]}", "side": "eq.ALL",
+                    "select": "detail", "limit": "1"})
+                if got is None:
+                    raise RuntimeError("saved record could not be read")
+                saved[key] = got[0].get("detail") if got else None
+            snap = _nfl_record_snapshot(d, system)
+            if not snap:
+                continue
+            graded = _nfl_grade_date(d, snap)
+            if not graded.get("any_game") or not (
+                    graded.get("all_final") or (today - _d.fromisoformat(d)).days >= 2):
+                continue
+            have = [r for r in (saved["detail"] or []) + (saved["overflow"] or [])
+                    if isinstance(r, dict)]
+            sides = {(r.get("category"), str(r.get("side")).upper()) for r in have}
+            ranks = {(r.get("category"), str(r.get("side")).upper(), r.get("rank")) for r in have}
+            teams = {r.get("team") for r in have}
+
+            def missing(r):
+                cat, side = str(r.get("category") or ""), str(r.get("side")).upper()
+                head, _, rest = cat.partition(" ")
+                # Older days keep one combined receiving board; do not add the
+                # same plays again split by position.
+                if (head in ("WR", "TE", "RB")
+                        and rest.startswith(("Rec Yds (", "Receptions ("))
+                        and (rest, side) in sides):
+                    return False
+                if (cat, side) not in sides:
+                    return True
+                return r.get("team") not in teams and (cat, side, r.get("rank")) not in ranks
+
+            add = [r for r in _nfl_detail_graded(graded, include_overflow=False) if missing(r)]
+            add_ovf = [r for r in _nfl_detail_graded(graded, overflow_only=True) if missing(r)]
+            if add or add_ovf:
+                agg = dict(saved["ledger"] or {})
+                for cat, by_side in _nfl_aggregate_graded(
+                        {"main": add, "overflow": add_ovf}).items():
+                    if cat == _NFL_ROI_FOCUS_MARKER:
+                        agg.setdefault(cat, by_side)
+                        continue
+                    entry = dict(agg.get(cat) or {})
+                    for side, wl in by_side.items():
+                        old = entry.get(side) or [0, 0]
+                        entry[side] = [old[0] + wl[0], old[1] + wl[1]]
+                    agg[cat] = entry
+                rows = [{"app": cfg["app"], "date": d, "category": cfg[key], "side": "ALL",
+                         "wins": 0, "losses": 0, "locked": True, "detail": value}
+                        for key, value in (
+                            ("ledger", agg),
+                            ("detail", (saved["detail"] or []) + add),
+                            ("overflow", (saved["overflow"] or []) + add_ovf))]
+                if _nfl_sb_upsert("mpa_track_ledger", rows, "app,date,category,side") is False:
+                    continue
+                print(f"[nfl_track] added {len(add) + len(add_ovf)} missing results {system} {d}")
+            _NFL_GAP_CHECKED.add((system, d))
+        except Exception as exc:
+            print(f"[nfl_track] gap check skipped {system} {d}: {exc!r}")
+
 def _nfl_update_track_ledger(include_date: str = "", system: str = "OLD"):
     """Grade all saved pick snapshots for past dates not yet locked.
     Safe to call repeatedly — locked dates are skipped."""
@@ -13756,30 +13832,6 @@ def _nfl_update_track_ledger(include_date: str = "", system: str = "OLD"):
             rd = r.get("date")
             if rd and not (isinstance(agg, dict) and _NFL_ROI_FOCUS_MARKER in agg):
                 upserts += _nfl_backfill_roi_focus(rd, cfg, system, agg)
-            # Backfill missing Hot / Cold rows on locked dates when the pregame snapshot has hcRow plays.
-            if rd and isinstance(agg, dict) and not any(
-                str(k).startswith(("Hot ", "Cold ", "Double Hot ", "Double Cold ")) for k in agg
-            ):
-                try:
-                    _hc_snap = _nfl_record_snapshot(rd, system)
-                    if _hc_snap and any(isinstance(x, dict) and x.get("hcRow") for x in _hc_snap):
-                        _hc_g = _nfl_grade_date(rd, _hc_snap)
-                        if _hc_g.get("any_game") and (_hc_g.get("all_final") or (_d.today() - _d.fromisoformat(rd)).days >= 2):
-                            _hc_agg = _nfl_aggregate_graded(_hc_g)
-                            _hc_det = _nfl_detail_graded(_hc_g, include_overflow=False)
-                            _hc_ovf = _nfl_detail_graded(_hc_g, overflow_only=True)
-                            if any(str(k).startswith(("Hot ", "Cold ", "Double Hot ", "Double Cold ")) for k in _hc_agg):
-                                upserts += [
-                                    {"app": cfg["app"], "date": rd, "category": cfg["ledger"], "side": "ALL",
-                                     "wins": 0, "losses": 0, "locked": True, "detail": _hc_agg},
-                                    {"app": cfg["app"], "date": rd, "category": cfg["detail"], "side": "ALL",
-                                     "wins": 0, "losses": 0, "locked": True, "detail": _hc_det},
-                                    {"app": cfg["app"], "date": rd, "category": cfg["overflow"], "side": "ALL",
-                                     "wins": 0, "losses": 0, "locked": True, "detail": _hc_ovf},
-                                ]
-                                print(f"[nfl_track] backfilled missing Hot/Cold rows for locked {system} {rd}")
-                except Exception as _hc_exc:
-                    print(f"[nfl_track] Hot/Cold backfill skipped {system} {rd}: {_hc_exc!r}")
         snap_dates = _nfl_list_snap_dates(system)
         if include_date and include_date not in snap_dates:
             snap_dates.append(include_date)
@@ -13832,6 +13884,7 @@ def _nfl_update_track_ledger(include_date: str = "", system: str = "OLD"):
             for i in range(0, len(upserts), 10):
                 _nfl_sb_upsert("mpa_track_ledger", upserts[i:i+10], "app,date,category,side")
             print(f"[nfl_track] saved {len(upserts)} official record rows (main, overflow, ROI Focus)")
+        _nfl_fill_record_gaps(cfg, system, locked_rows)
     try:
         _nfl_update_gp_ledger(include_date, system)
     except Exception as e:
