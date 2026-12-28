@@ -4584,6 +4584,92 @@ def _nfl_weather_both(core, pl, df, home_abbr, away_abbr, opponent_df):
         calm["wxAlt"]["pick"] = stormy.get("pick")
     return calm
 
+_NFL_ESPN_TACKLE_COLS = {"tackles_assists": "totalTackles",
+                         "solo_tackles": "soloTackles",
+                         "tackle_assists": "assistTackles"}
+_NFL_TACKLE_MARKETS = {"player_tackles_assists", "player_solo_tackles",
+                       "player_assists"}
+_NFL_ESPN_TACKLE_CACHE: Dict = {}
+
+
+async def _nfl_overlay_espn_tackles(lines, df, roster_map):
+    """Replace nflverse tackle numbers with ESPN's (the source used to grade)
+    for every defensive player who has a tackle line. Changes df in place.
+    A player ESPN cannot supply keeps the nflverse numbers."""
+    wanted = {}
+    for line in lines or []:
+        if line.get("market") not in _NFL_TACKLE_MARKETS:
+            continue
+        info = (roster_map or {}).get(_norm(line.get("name", ""))) or {}
+        if info.get("athlete_id"):
+            wanted[line.get("name", "")] = str(info["athlete_id"])
+    if not wanted or df is None:
+        return
+    sem = asyncio.Semaphore(8)
+    done = set()
+
+    async def _log(client, athlete_id, season):
+        key = (athlete_id, season)
+        cached = _NFL_ESPN_TACKLE_CACHE.get(key)
+        if cached and time.time() - cached[0] < 6 * 3600:
+            return cached[1]
+        async with sem:
+            r = await client.get(
+                "https://site.web.api.espn.com/apis/common/v3/sports/football/"
+                f"nfl/athletes/{athlete_id}/gamelog", params={"season": season})
+        r.raise_for_status()
+        data = r.json()
+        names = data.get("names") or []
+        games = {}
+        for block in data.get("seasonTypes", []):
+            title = str(block.get("displayName") or "")
+            if "Regular" not in title and "Post" not in title:
+                continue
+            for category in block.get("categories", []):
+                for event in category.get("events", []):
+                    meta = (data.get("events") or {}).get(event.get("eventId")) or {}
+                    week = meta.get("week")
+                    if not week:
+                        continue
+                    if "Post" in title:
+                        week = {1: 19, 2: 20, 3: 21, 4: 22, 5: 22}.get(week, week)
+                    stats = dict(zip(names, event.get("stats") or []))
+                    values = {}
+                    for col, field in _NFL_ESPN_TACKLE_COLS.items():
+                        try:
+                            values[col] = float(stats[field])
+                        except (KeyError, TypeError, ValueError):
+                            pass
+                    games[int(week)] = values
+        _NFL_ESPN_TACKLE_CACHE[key] = (time.time(), games)
+        return games
+
+    async def _one(client, name, athlete_id):
+        rows = _nfl_player_history(df, name)
+        if rows.empty:
+            return
+        for season in sorted({int(s) for s in rows["season"]}):
+            try:
+                games = await _log(client, athlete_id, season)
+            except Exception as exc:
+                print(f"[NFL Data] ESPN tackles {name} {season} unavailable: {exc}")
+                continue
+            same = rows[rows["season"].astype(int) == season]
+            for index, week in zip(same.index, same["week"]):
+                for col, value in (games.get(int(week)) or {}).items():
+                    if col in df.columns:
+                        df.at[index, col] = value
+                        done.add(name)
+
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            await asyncio.wait_for(asyncio.gather(
+                *[_one(client, n, a) for n, a in wanted.items()]), timeout=45)
+    except Exception as exc:
+        print(f"[NFL Data] ESPN tackle numbers incomplete: {exc!r}")
+    print(f"[NFL Data] ESPN tackle numbers applied for {len(done)}/{len(wanted)} players")
+
+
 def _analyze_prop(pl: Dict, df, home_abbr: str, away_abbr: str,
                   opponent_df=None) -> Optional[Dict]:
     return _nfl_weather_both(_analyze_prop_core, pl, df, home_abbr, away_abbr, opponent_df)
@@ -8231,6 +8317,7 @@ async def _run_pipeline_unlocked(date_str: str, progress=None, simulate: bool = 
     df = await get_nfl_stats()
     if df is None:
         return _error_result({"picks":[],"all":[],"error":"Could not load NFL stats data — try again in a moment"})
+    await _nfl_overlay_espn_tackles(all_lines, df, roster_map)
 
     # Historical replay analysis is strictly point-in-time: only rows from
     # before the selected game's week may influence picks. The selected-week
@@ -8912,6 +8999,7 @@ async def _build_alt_coach_unlocked(date_str: str, system: str = "OLD") -> dict:
     if df is None:
         raise RuntimeError("NFL stats are unavailable.")
     alt_target = games[0] if games else {}
+    await _nfl_overlay_espn_tackles(priced_lines, df, roster_map)
     defense_df = await asyncio.to_thread(
         _nfl_prop_analysis_frame, df, alt_target.get("season"),
         alt_target.get("week"), alt_target.get("season_type", "REG"))
