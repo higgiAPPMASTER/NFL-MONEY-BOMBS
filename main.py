@@ -10634,6 +10634,9 @@ def _nfl_box_lookup(date_str: str) -> dict:
     _NFL_BOX_CACHE[date_str] = {"ts": now, "final": allfinal, "data": res}
     return res
 
+_NFL_BOX_SETTLED: set = set()
+
+
 def _nfl_box_lookup_raw(date_str: str):
     """Return (results, complete). results = {lowername: {'final': bool, market: value}}.
     complete is True only when EVERY event for the date is final AND its box score was
@@ -10653,6 +10656,7 @@ def _nfl_box_lookup_raw(date_str: str):
         print(f"[nfl_box] scoreboard failed {date_str}: {e}")
         return results, False
     complete = True
+    waiting_pbp = False
     for ev in events:
         is_final = ev.get("status", {}).get("type", {}).get("completed", False)
         if not is_final:
@@ -10714,9 +10718,11 @@ def _nfl_box_lookup_raw(date_str: str):
                     if long_pass is not None:
                         ps["player_pass_longest_completion"] = long_pass
                     elif comp and is_final:
-                        complete = False  # retry until play-by-play publishes
+                        waiting_pbp = True  # retry until play-by-play publishes
                 results[_nfl_player_name_key(name)] = ps
-    return results, complete
+    if complete and results:
+        _NFL_BOX_SETTLED.add(date_str)     # every game final and read
+    return results, complete and not waiting_pbp
 
 
 _NFL_PBP_LONG_PASS_CACHE: dict = {}
@@ -25987,6 +25993,17 @@ def _t3_box_market(leg: dict) -> str:
     return ""
 
 
+def _t3_box_saved(date_str: str) -> dict:
+    """Final box stats saved once, so records never re-download a finished day."""
+    try:
+        rows = _t3_read({"app": f"eq.{_T3_APP}", "category": "eq.__box_final__",
+                         "side": "eq.ALL", "date": f"eq.{date_str}", "select": "date,detail"}, page=1)
+        return ((rows[0].get("detail") or {}).get("box") or {}) if rows else {}
+    except Exception as exc:
+        print(f"[t3] saved box unavailable for {date_str}: {exc}")
+        return {}
+
+
 def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
     """Direct ESPN final box-score fallback for NFL Edge Angles / Strategy legs
     whose player or market was not present in the cached Top-3 summary map."""
@@ -25995,6 +26012,9 @@ def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
     if date_str not in cache:
         if date_str < _t3_today() and date_str in _NFL_T3_BOX_CACHE:
             cache[date_str] = _NFL_T3_BOX_CACHE[date_str]
+        elif date_str < _t3_today() and (saved_box := _t3_box_saved(date_str)):
+            cache[date_str] = _NFL_T3_BOX_CACHE[date_str] = saved_box
+            _NFL_BOX_SETTLED.add(date_str)
         else:
             try:
                 raw = _nfl_box_lookup(date_str) or {}
@@ -26005,8 +26025,12 @@ def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
                         norm_map[_t3_name(_k)] = _v
                         norm_map[_norm(_k)] = _v
                 cache[date_str] = norm_map
-                if date_str < _t3_today():
+                if date_str < _t3_today() and date_str in _NFL_BOX_SETTLED:
                     _NFL_T3_BOX_CACHE[date_str] = norm_map
+                    if norm_map:
+                        _t3_upsert([{"app": _T3_APP, "date": date_str, "category": "__box_final__",
+                                     "side": "ALL", "wins": 0, "losses": 0, "locked": True,
+                                     "detail": {"box": norm_map}}])
             except Exception:
                 cache[date_str] = {}
     box = cache.get(date_str) or {}
@@ -26014,12 +26038,15 @@ def _t3_box_fallback_leg(date_str: str, leg: dict, cache: dict):
         return None
     pname = leg.get("name") or leg.get("player") or ""
     st = box.get(_norm(pname)) or box.get(_t3_name(pname)) or box.get(str(pname).lower().strip())
-    all_fin = bool((_NFL_BOX_CACHE.get(date_str) or {}).get("final"))
+    all_fin = date_str in _NFL_BOX_SETTLED
     if st is None:
         return ("PUSH", "DNP") if (all_fin and date_str < _t3_today()) else None
     if not isinstance(st, dict) or not st.get("final"):
         return None
     mkey = _t3_box_market(leg)
+    if mkey not in st and mkey == "player_pass_longest_completion":
+        live = _nfl_box_lookup(date_str) or {}       # published later than the rest
+        st = live.get(_nfl_player_name_key(pname)) or st
     if mkey not in st:
         return None
     try:
@@ -36160,6 +36187,8 @@ def _t3_warm_today() -> None:
                 with _t3_hv():
                     _t3_record()           # first open of the record is the slow one
                     _t3_record(win=True)
+                    _dmp_record("1")
+                    _dmp_record("2")
                 _T3_RUN_STATE["warmed"] = today
         except Exception as exc:
             print(f"[t3] warm failed: {exc!r}")
