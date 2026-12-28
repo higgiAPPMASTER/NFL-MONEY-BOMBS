@@ -38448,6 +38448,9 @@ _ODD_UI = r"""
     if(live&&!document.getElementById('oddBtn')){
       var b=el('button','font-weight:800','\u26a1 Odd Number');b.id='oddBtn';b.type='button';b.className=live.className;b.onclick=alerts;
       live.parentNode.insertBefore(b,live.nextSibling);
+      b.title='Odd Number: a halftime alert. It finds a player whose receiving yards, rushing yards or receptions line at one sportsbook is well away from the other books. Tap it at halftime.';
+      var note=el('div','width:100%;max-width:560px;margin:8px auto 0;color:#ffffff;font-size:.74rem;line-height:1.45;text-align:center','\u26a1 Odd Number: a halftime alert. It finds a player whose receiving yards, rushing yards or receptions line at one sportsbook is well away from the other books. Tap it at halftime.');note.id='oddNote';
+      live.parentNode.parentNode.insertBefore(note,live.parentNode.nextSibling);
     }
     var item=document.querySelector('[onclick="_nflNavGo(openNflLivePlaysRecord)"]');
     if(item&&!document.getElementById('oddRecItem')){
