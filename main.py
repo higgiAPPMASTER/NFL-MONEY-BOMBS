@@ -925,7 +925,7 @@ def _schedule_alt_coach_warm(date_str: str, system: str = "OLD") -> None:
 _nfl_df = None
 _nfl_df_lock = asyncio.Lock()
 _nfl_stats_load_task = None
-_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v11.pkl" # v11: keeps played games with no recorded stat
+_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v12.pkl" # v11: keeps played games with no recorded stat
 _NFL_LONG_PKL = _CACHE_DIR / "nfl_longest_cache_v1.pkl"
 
 # nfl-verse team codes that differ from ESPN's (ESPN is what the schedule,
@@ -1093,7 +1093,7 @@ _NFL_SOURCE_COLS = set(_KEEP_COLS) | {
     # Alternate source names used by the combined, defense, kicking, and snap
     # releases before they are normalized into the model schema.
     "team", "player", "player_name", "passing_interceptions",
-    "def_tackles", "def_tackles_solo", "def_tackle_assists",
+    "def_tackles", "def_tackles_solo", "def_tackles_with_assist", "def_tackle_assists",
     "def_interceptions", "def_sacks", "fg_made", "pat_made",
     "offense_snaps", "defense_snaps", "st_snaps", "opponent", "game_type",
 }
@@ -1438,8 +1438,9 @@ def _load_nfl_stats_sync():
             d["anytime_td"]      = col("rushing_tds") + col("receiving_tds")  # scorer only — no passing TDs
             d["rush_rec_yards"]  = col("rushing_yards") + col("receiving_yards")
             d["pass_rush_yards"] = col("passing_yards") + col("rushing_yards")
-            d["tackles_assists"] = col("def_tackles_solo") + col("def_tackle_assists")
-            d["solo_tackles"]    = col("def_tackles_solo")
+            # Official solo tackles include "tackle with assist" (ESPN/books).
+            d["solo_tackles"]    = col("def_tackles_solo") + col("def_tackles_with_assist")
+            d["tackles_assists"] = d["solo_tackles"] + col("def_tackle_assists")
             d["tackle_assists"]  = col("def_tackle_assists")
             d["def_ints"]        = col("def_interceptions")
             d["kicking_points"]  = col("fg_made") * 3 + col("pat_made")
@@ -37518,9 +37519,9 @@ window.openNflLadder=function(key){
   }
   var t3=function(k,v){return '<div class="nba-pc-tile"><div class="nba-pc-k">'+k+'</div><div class="v">'+v+'</div></div>';};
   var avg=mean(recent);
-  body+='<div class="nba-pc-three">'+t3('L'+(recent.length||10)+' avg',avg==null?'—':avg)+t3('L'+(recent.length||10)+' vs line',cnt(recent))+t3('Vs opponent',cnt(opp))+'</div>';
+  body+='<div class="nba-pc-three">'+t3(E(p.mkt)+' · L'+(recent.length||10)+' avg',avg==null?'—':avg)+t3('L'+(recent.length||10)+' vs line',cnt(recent))+t3('Vs opponent',cnt(opp))+'</div>';
   body+=slider(real?line:null,[{label:'Last '+(recent.length||10),vals:recent},{label:'Vs '+E(p.opponent||'opponent'),vals:opp}]);
-  body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games (newest last)</div><div class="nba-pc-chips">'+chips(p.glog||[])+'</div>'+
+  body+='<div class="nba-pc-sec"><div class="nba-pc-k">'+E(p.mkt)+' · last '+(recent.length||10)+' games (newest last)</div><div class="nba-pc-chips">'+chips(p.glog||[])+'</div>'+
     '<div class="nba-pc-k" style="margin-top:12px">Opponent history · vs '+E(p.opponent)+' (all meetings, newest last)</div><div class="nba-pc-chips">'+chips(p.vsOppLog||[])+'</div>'+
     (side?'<div class="nba-pc-dim" style="margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div>':'')+'</div>';
   // More stats
