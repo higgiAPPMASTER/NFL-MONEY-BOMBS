@@ -12432,6 +12432,30 @@ def _nfl_coach_save_all(date_str, category, rows, system="OLD", captured_at=None
         return "error"
 
 
+def _nfl_coach_confirm_save(app, date_str, category, frozen, deadline, stamp) -> str:
+    """A save that got no reply is often there. Look before warning; retry once."""
+    key = {"app": app, "date": date_str, "category": category, "side": "ALL"}
+
+    def saved():
+        rows = _nfl_sb_get_strict("mpa_track_ledger", {
+            **{k: f"eq.{v}" for k, v in key.items()},
+            "select": "detail", "limit": "1"})
+        detail = (rows[0].get("detail") or []) if rows else []
+        return bool(detail) and str(detail[0].get("captured_at") or "") >= stamp
+
+    time.sleep(2)
+    if saved():
+        return "saved"
+    if datetime.now(timezone.utc) >= datetime.fromisoformat(deadline):
+        return "error"
+    status = _nfl_sb_save_latest_unlocked("mpa_track_ledger", {
+        **key, "wins": 0, "losses": 0, "locked": False,
+        "locked_at": deadline, "detail": frozen}, stamp)
+    if status == "error" and saved():
+        return "saved"
+    return status
+
+
 def _nfl_auto_capture_coach_categories(
         date_str: str, result: dict, system: str = "OLD") -> dict:
     """Bank every existing standard preset independently of main-slate capture."""
@@ -12490,6 +12514,9 @@ def _nfl_auto_capture_coach_categories(
                 "wins": 0, "losses": 0, "locked": False,
                 "locked_at": deadline, "detail": frozen,
             }, captured_at.isoformat())
+        if statuses[category] == "error":
+            statuses[category] = _nfl_coach_confirm_save(
+                cfg["coach"], date_str, category, frozen, deadline, captured_at.isoformat())
         if category not in _NFL_COACH_HC_MARKET_CATS:
             _nfl_coach_save_all(date_str, category,
                                 _nfl_coach_hist_select(candidates, category, limit=None),
