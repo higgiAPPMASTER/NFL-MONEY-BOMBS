@@ -925,7 +925,7 @@ def _schedule_alt_coach_warm(date_str: str, system: str = "OLD") -> None:
 _nfl_df = None
 _nfl_df_lock = asyncio.Lock()
 _nfl_stats_load_task = None
-_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v12.pkl" # v11: keeps played games with no recorded stat
+_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v14.pkl" # v11: keeps played games with no recorded stat
 _NFL_LONG_PKL = _CACHE_DIR / "nfl_longest_cache_v1.pkl"
 
 # nfl-verse team codes that differ from ESPN's (ESPN is what the schedule,
@@ -1313,9 +1313,10 @@ def _nfl_add_played_zero_games(df, snap_frames):
                else pd.Series("", index=sn.index)).astype(str).str.upper()
         offense = pos.isin(["QB", "RB", "FB", "WR", "TE"])
         kicker = pos.isin(["K", "P"])
-        sn = sn[(offense & (num(sn, "offense_snaps") > 0))
-                | (kicker & ((num(sn, "st_snaps") > 0) | (num(sn, "offense_snaps") > 0)))
-                | (~offense & ~kicker & (num(sn, "defense_snaps") > 0))]
+        # Any snap (offense, defense or special teams) means he played: books
+        # grade the prop and ESPN lists the game.
+        sn = sn[(num(sn, "offense_snaps") > 0) | (num(sn, "defense_snaps") > 0)
+                | (num(sn, "st_snaps") > 0)]
         ids = df["player_display_name"].map(_nfl_player_identity_key)
         have = set(zip(ids, df["season"].astype(int), df["week"].astype(int)))
         people = {}
@@ -1354,7 +1355,10 @@ def _nfl_add_played_zero_games(df, snap_frames):
         played = num(df, "offense_snaps") > 0
         for col in _NFL_LONG_COLS:
             if col in df.columns:
-                df.loc[df[col].isna() & played, col] = 0.0
+                volume = {"long_pass": "completions", "long_rec": "receptions",
+                          "long_rush": "carries"}.get(col)
+                none = (df[volume] == 0) if volume in df.columns else False
+                df.loc[df[col].isna() & (played | none), col] = 0.0
         print(f"[NFL Data] added {len(added):,} played games with no recorded stat")
     except Exception as exc:
         print(f"[NFL Data] zero-game fill failed: {exc}")
@@ -3967,7 +3971,19 @@ def _nfl_player_identity_key(name) -> str:
     suffixes = {"jr", "sr", "ii", "iii", "iv", "v"}
     while tokens and tokens[-1] in suffixes:
         tokens.pop()
-    return " ".join(tokens)
+    # "D.J. Wonnum", "D. J. Wonnum" and "DJ Wonnum" are one player.
+    merged, initials = [], ""
+    for token in tokens:
+        if len(token) == 1:
+            initials += token
+            continue
+        if initials:
+            merged.append(initials)
+            initials = ""
+        merged.append(token)
+    if initials:
+        merged.append(initials)
+    return " ".join(merged)
 
 def _nfl_player_history(df, name, lookup=None):
     """Reuse full-name player slices, including suffix variants and old teams."""
