@@ -21243,6 +21243,7 @@ function _nhlCoachTag(text,bg){return '<span style="background:'+(bg||'#0f766e')
 function _nhlCoachPrice(odds,book){return ' &middot; '+odds+(book?' <span style="color:#ffffff;font-size:.75rem;font-weight:600">'+book+'</span>':'');}
 function _nflCoachRender(question,rows,total,mode,isAlternate,target){
   var el=target||document.getElementById('nflCoachAnswer');if(!el)return;
+  if(window.mpaBookRows)rows=window.mpaBookRows(rows);
   el.style.display='block';
   var summary=mode==='movement_over'
     ?'A positive Over line move means the sportsbook raised the required number after opening. That often reflects market action or a higher expectation, but it is not a guarantee—and the higher current number is harder to clear.'
@@ -21432,6 +21433,7 @@ function askNflGameTeamCoach(question,forceSide){
       var label=_nhlCoachTag(_esc(tag),'#7c2d12');
       if(!p)return _nhlCoachCard({name:'No positive-edge play',tags:label,accent:'#334155'});
       var i=rows.indexOf(p);
+      if(window.mpaBookOn&&window.mpaBookOn()){p=window.mpaBookRow(p);if(!p)return '';i=window.mpaBookRows(rows.slice(0,i)).length;}
       return _nhlCoachCard({name:'<button type="button" class="ngt-link" style="font-size:inherit" onclick="_nflGameTeamJump('+i+')">'+(i+1)+'. '+_esc(p.player)+'</button>',
         meta:_esc(p.team)+' vs '+_esc(p.opponent),tags:label+(same?_nhlCoachTag('game best','#334155'):''),
         accent:p.side==='UNDER'?'#f87171':'#10b981',
@@ -30191,6 +30193,203 @@ schedule();
 </script>
 """
 HTML = HTML.replace("</body>", _PLC_UI + "</body>", 1)
+def _book_lines_payload(quotes: dict) -> dict:
+    merged = {}
+    for key, books in (quotes or {}).items():
+        row = {}
+        for slug, value in books.items():
+            row["bet99" if slug == "bet99_ca_on" else slug] = value
+        merged[key] = row
+    return {"quotes": merged, "books": sorted({s for v in merged.values() for s in v})}
+
+@app.get("/api/book-lines")
+async def api_book_lines(request: Request, day: str = "", scope: str = "",
+                         token: str = "", admin: str = ""):
+    """Read-only: each book's saved pregame standard lines, for Pick a Book."""
+    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
+    if not (_verify_hub_token(tok) or _nfl_bet_admin_ok(tok, admin)):
+        return JSONResponse({"detail": "Please log in again."}, status_code=401)
+    try:
+        datetime.strptime(day, "%Y-%m-%d")
+    except ValueError:
+        day = _nfl_today()
+    def read():
+        days = _nfl_week_dates(day) if scope == "week" else [day]
+        merged = {}
+        for d in days:
+            for key, books in (_slg_read_book_quotes(d) or {}).items():
+                merged.setdefault(key, {}).update(books)
+        return merged
+    return JSONResponse(_book_lines_payload(await asyncio.to_thread(read)),
+                        headers={"Cache-Control": "no-store"})
+
+_BOOK_UI = r"""
+<style>
+#bkPickOv{position:fixed;inset:0;z-index:10080;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#bkPickOv .bk-box{background:#1b1b1d;border-radius:14px;max-width:360px;width:100%;max-height:85vh;overflow:auto;padding:16px;color:#ffffff;font-family:system-ui,sans-serif}
+#bkPickOv h3{margin:0 0 10px;font-size:1.05rem}
+#bkPickOv button{display:block;width:100%;margin-top:8px}
+</style>
+<script>
+(function(){
+var APP='NFL';
+var B={slug:'',label:'',quotes:{},books:[],date:''},last=null;
+var CARD={NFL:'#nflCoachCard',NBA:'#nba-coach',NHL:'#frankAiCard',MLB:'#mlbCoachCard'}[APP];
+var LABELS={bet99:'Bet99',thescore:'theScore Bet',bet365:'bet365',draftkings:'DraftKings',fanduel:'FanDuel',betmgm:'BetMGM',caesars:'Caesars',betrivers:'BetRivers',ballybet:'Bally Bet'};
+function slug(v){
+  var k=String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!k)return '';
+  var t=[['bet99','bet99'],['thescore','thescore'],['scorebet','thescore'],['espnbet','thescore'],['bet365','bet365'],['draftking','draftkings'],['fanduel','fanduel'],['betmgm','betmgm'],['caesar','caesars'],['williamhill','caesars'],['betriver','betrivers'],['bally','ballybet']];
+  for(var i=0;i<t.length;i++)if(k.indexOf(t[i][0])>=0)return t[i][1];
+  return k==='dk'?'draftkings':k==='fd'?'fanduel':k==='mgm'?'betmgm':'';
+}
+function nameKey(v){
+  var s=String(v||'');
+  if(APP==='NBA')return s.normalize('NFD').replace(/[^\x00-\x7f]/g,'').toLowerCase().replace(/[^a-z ]/g,'').trim();
+  return s.toLowerCase().replace(/-/g,' ').replace(/[^a-z ]/g,'').split(' ').filter(function(w){return w&&['jr','sr','ii','iii','iv','v'].indexOf(w)<0;}).join(' ');
+}
+function statKey(o){
+  if(APP==='NBA'){
+    var c=String(o.stat||o.stat_key||'');
+    if(/^(PTS|REB|AST|FG3M|STL|BLK|PRA|PTS_REB|PTS_AST|REB_AST)$/.test(c))return c;
+    var f=window._nbaStatFromText&&window._nbaStatFromText(o.stat_label||o.market||c);return f?f.stat:'';
+  }
+  var t=String(o.market||o.stat_key||o.mkt||o.stat||o.category||o.marketLabel||'').toLowerCase().replace(/[^a-z0-9+]+/g,' ').trim();
+  function h(x){return t.indexOf(x)>=0;}
+  if(APP==='NHL')return h('save')||h('goalie')?'saves':(h('power play')||t==='pp'||t==='ppp'||h('pp point')||t==='pp pts')?'pp':h('shot')||t==='sog'?'shots':h('assist')||t==='ast'?'assists':h('goal')?'goals':h('point')||t==='pts'?'points':'';
+  if(h('pass+rush')||h('pass rush'))return 'pass_rush_yds';
+  if(h('longest pass')||h('longest completion'))return 'longest_pass';
+  if(h('longest rec')||h('reception longest'))return 'longest_rec';
+  if(h('longest rush')||h('rush longest'))return 'longest_rush';
+  if(h('rush reception')||h('rb total')||h('total yds'))return 'rb_total_yds';
+  if(h('pass yd'))return 'pass_yds';if(h('pass td'))return 'pass_tds';if(h('completion'))return 'completions';if(h('pass att'))return 'pass_att';
+  if(h('interception')||h('int thrown'))return 'int_thrown';
+  if(h('rush att'))return 'rush_att';if(h('rush yd'))return 'rush_yds';if(h('rec yd')||h('reception yd'))return 'rec_yds';if(h('reception'))return 'receptions';
+  if(h('tackle')&&(h('ast')||h('assist'))&&!h('solo')&&t!=='tackle assists')return 'tackles_ast';
+  if(h('solo'))return 'solo_tackles';if(h('tackle assist')||t==='player assists')return 'tackle_assists';if(h('sack'))return 'sacks';if(h('kick'))return 'kick_pts';
+  if(h('field goal')||h('fg made'))return 'fg_made';if(h('anytime td')||h('touchdown')||h('td scorer'))return 'anytime_td';
+  return '';
+}
+function price(v){var n=Number(String(v==null?'':v).replace('+',''));return v===''||v==null||!isFinite(n)||n===0||n<(APP==='NBA'?-700:-1000)?null:n;}
+function implied(n){return n<0?(-n/(-n+100)*100):(100/(n+100)*100);}
+// One play as it can be bet at the chosen book, or null when that book does not have it.
+function row(o,ownOnly){
+  if(!B.slug||!o||typeof o!=='object')return o;
+  var side=/UNDER/i.test(String(o.side||o.pick||o.direction||''))?'UNDER':'OVER';
+  var line=o.line!=null?o.line:(o.realLine!=null?o.realLine:o.dispLine);
+  var q=null;
+  if(!ownOnly){var e=B.quotes[nameKey(o.player||o.name)+'|'+statKey(o)];q=e&&e[B.slug];}
+  if(q&&line!=null&&Math.abs(Number(q[0])-Number(line))<0.01){
+    var over=price(q[1]),under=price(q[2]),mine=side==='UNDER'?under:over;
+    if(mine==null)return null;
+    var c=Object.assign({},o);
+    c.odds=mine;c.book=B.label;
+    if('oppositeOdds' in c)c.oppositeOdds=side==='UNDER'?over:under;
+    ['over_odds','realOdds'].forEach(function(k){if(k in c)c[k]=over;});
+    ['under_odds','realUnderOdds'].forEach(function(k){if(k in c)c[k]=under;});
+    ['over_book','under_book'].forEach(function(k){if(k in c)c[k]=B.label;});
+    // NBA keeps probabilities as 0-1, the others as percentages.
+    var was=price(o.odds),now=implied(mine),k=APP==='NBA'?0.01:1;
+    if('implied' in c)c.implied=now*k;
+    if(c.implied_probability!=null)c.implied_probability=Math.round(now*k*10000)/10000;
+    if(typeof c.edge==='number'&&was!=null)c.edge=Math.round((c.edge+(implied(was)-now)*k)*10000)/10000;
+    if(typeof c.coach_edge==='number'&&was!=null)c.coach_edge=Math.round((c.coach_edge+implied(was)-now)*100)/100;
+    return c;
+  }
+  var own=o.book||(side==='UNDER'?o.under_book:o.over_book)||o.bookmaker_label||o.bookmaker||(typeof o.source==='string'?o.source:'');
+  return slug(own)===B.slug?o:null;
+}
+window.mpaBookRows=function(list,ownOnly){return B.slug&&Array.isArray(list)?list.map(function(o){return row(o,ownOnly);}).filter(Boolean):list;};
+window.mpaBookRow=row;
+window.mpaBookOn=function(){return !!B.slug;};
+// Lists that come straight from the server.
+// Live plays are in-game lines, so only that book's own live lines are kept.
+var LIVE={NFL:/\/api\/nfl\/live-plays\?/,NBA:/\/api\/nba\/live-plays(\?|$)/,NHL:/\/api\/nhl\/live-plays\?/}[APP];
+var realFetch=window.fetch;
+window.fetch=function(u,opt){
+  var url=String(u&&u.url||u);
+  if(!B.slug||!LIVE||!LIVE.test(url))return realFetch.apply(this,arguments);
+  return realFetch.apply(this,arguments).then(function(res){
+    if(!res.ok||res.status===202)return res;
+    return res.clone().json().then(function(d){
+      if(Array.isArray(d.plays))d.plays=window.mpaBookRows(d.plays,true);
+      return new Response(JSON.stringify(d),{status:res.status,headers:{'Content-Type':'application/json'}});
+    }).catch(function(err){console.error('book filter failed',err);return res;});
+  });
+};
+function boardDate(){
+  var p=document.getElementById('datePicker'),raw=window.__NHL_RAW__||window.__NBA_RAW__||{};
+  return (p&&p.value)||raw.targetDate||raw.date||window.__NHL_DATE__||window.__NFL_DATE__||'';
+}
+function load(){
+  var day=boardDate();
+  if(APP==='MLB'){
+    var seen={},keep=B.slug;B.slug='';var all=(window._mlbCoachAllProps&&window._mlbCoachAllProps())||[];B.slug=keep;all.forEach(function(p){var s=slug(p.book);if(s)seen[s]=1;});
+    return Promise.resolve({date:day,quotes:{},books:Object.keys(seen)});
+  }
+  var q=new URLSearchParams(window.location.search),a=q.get('admin')||'',t='';
+  try{t=localStorage.getItem('__mpa_token')||q.get('token')||q.get('_tok')||'';}catch(x){}
+  var scope=window.__NFL_SCOPE__||'';
+  var sc=document.querySelector('#runScope,#nflScope,[name="runScope"]:checked');if(sc&&sc.value)scope=sc.value;
+  return realFetch('/api/book-lines?day='+encodeURIComponent(day)+'&scope='+encodeURIComponent(scope)+(t?'&token='+encodeURIComponent(t):'')+(a?'&admin='+encodeURIComponent(a):''),{credentials:'include',cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(d){return {date:day,quotes:d.quotes||{},books:d.books||[]};});
+}
+function paint(){
+  var b=document.getElementById('bkPickBtn');if(b)b.innerHTML='&#128214; '+(B.slug?'Book: '+B.label:'Pick a Book');
+}
+function close(){var o=document.getElementById('bkPickOv');if(o)o.remove();}
+function choose(s){
+  B.slug=s;B.label=s?LABELS[s]:'';paint();close();
+  if(last&&document.contains(last))last.click();
+}
+function open(){
+  close();
+  var o=document.createElement('div');o.id='bkPickOv';o.innerHTML='<div class="bk-box"><h3>Pick a Book</h3><div>Loading books...</div></div>';
+  o.onclick=function(e){if(e.target===o)close();};document.body.appendChild(o);
+  var box=o.firstChild;
+  load().then(function(d){
+    B.date=d.date;B.quotes=d.quotes;B.books=d.books;
+    box.innerHTML='<h3>Pick a Book</h3>';
+    [''].concat(Object.keys(LABELS).filter(function(s){return d.books.indexOf(s)>=0;})).forEach(function(s){
+      var x=document.createElement('button');x.type='button';x.className='ncx-parlay';
+      x.textContent=(s===B.slug?'\u2713 ':'')+(s?LABELS[s]:'All Books');x.onclick=function(){choose(s);};box.appendChild(x);
+    });
+    if(!d.books.length)box.insertAdjacentHTML('beforeend','<div style="margin-top:10px">No book prices are saved for this date yet.</div>');
+  }).catch(function(err){console.error(err);box.innerHTML='<h3>Pick a Book</h3><div>Could not load the books. Close and try again.</div>';});
+}
+document.addEventListener('click',function(e){
+  var el=e.target&&e.target.closest?e.target.closest('button'):null;if(!el)return;
+  if(el.id==='bkPickBtn'||el.closest('#bkPickOv'))return;
+  if(el.closest(CARD)&&/preset|ncx-pbtn|ncx-gen|send/.test(el.className))last=el;
+  // A different date needs that date's book prices before the next list.
+  if(B.slug&&el===last&&boardDate()!==B.date){
+    e.preventDefault();e.stopImmediatePropagation();
+    load().then(function(d){B.date=d.date;B.quotes=d.quotes;B.books=d.books;el.click();});
+  }
+},true);
+function mount(){
+  if(document.getElementById('bkPickBtn'))return;
+  var card=document.querySelector(CARD);if(!card)return;
+  var btn=document.createElement('button');btn.type='button';btn.id='bkPickBtn';btn.className='ncx-parlay';btn.onclick=open;
+  var parlay=card.querySelector('[onclick*="PerfectParlayBuilder"]');
+  if(APP==='NHL'){
+    var right=card.querySelector('.frank-head-right');if(!right)return;right.insertBefore(btn,right.firstChild);
+  }else{
+    if(!parlay)return;
+    var host=parlay.parentNode;
+    if(APP==='NFL'){host.style.display='flex';host.style.flexDirection='column';host.style.gap='7px';}
+    if(APP==='MLB'){btn.className='';btn.style.cssText=parlay.style.cssText;}
+    host.insertBefore(btn,parlay);
+  }
+  paint();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
+window.addEventListener('load',mount);
+})();
+</script>
+"""
+HTML = HTML.replace("</body>", _BOOK_UI + "</body>", 1)
 
 _PLN_HEAD = r"""<script>
 (function(){
@@ -32996,6 +33195,7 @@ function askNflTdHeatCoach(){
   }
   order.forEach(function(k){
     var list=groups[k].slice().sort(function(a,b){return (b.heat_score-a.heat_score)||((b.coach_edge||0)-(a.coach_edge||0));}).slice(0,10);
+    if(window.mpaBookOn&&window.mpaBookOn())list=list.map(function(p){var r=window.mpaBookRow(Object.assign({},p,{market:'anytime td',line:0.5,side:'OVER'}));return r?Object.assign({},p,{odds:r.odds,book:r.book}):null;}).filter(Boolean);
     if(k)html+='<div class="nfl-coach-question" style="margin-top:14px">'+_esc(k)+'</div>';
     html+=list.map(function(p,i){return _nflTdhCard(p,i);}).join('');
     shown=shown.concat(list);
@@ -33731,6 +33931,7 @@ function renderNflAltOverCoach(filterTag){
     seen[pk]=1;
     if(list.length<(_nflAoFilter==='ALL'?10:15))list.push(p);
   });
+  if(window.mpaBookRows)list=window.mpaBookRows(list);
   var pills=[['ALL','Top 10 Overall'],['QB','Pass TDs'],['TD','2+ TDs'],['PASS','Pass Yds'],['RUSH','Rush Yds'],['REC','Rec / Yds'],['LONG','Longest']];
   var bar='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px">'+pills.map(function(it){
     var on=_nflAoFilter===it[0];
@@ -33930,7 +34131,7 @@ function renderNflSeasonConsistencyCoach(flt){
     el.innerHTML=(window.__NFL_SC_NOTE__||'')+html+'<div class="nfl-coach-summary">No qualifying 70%+ Season Consistency Over plays priced -200 or better found for this filter on the loaded slate.</div>';
     return;
   }
-  el.innerHTML=(window.__NFL_SC_NOTE__||'')+html+list.map(function(p,i){return _nflScCard(p,i);}).join('');
+  el.innerHTML=(window.__NFL_SC_NOTE__||'')+html+window.mpaBookRows(list).map(function(p,i){return _nflScCard(p,i);}).join('');
 }
 function _nflAltSavedNote(data){
   if(!data||!data.from_saved||!data.generated_at)return '';
