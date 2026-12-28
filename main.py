@@ -925,7 +925,7 @@ def _schedule_alt_coach_warm(date_str: str, system: str = "OLD") -> None:
 _nfl_df = None
 _nfl_df_lock = asyncio.Lock()
 _nfl_stats_load_task = None
-_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v10.pkl" # v10: adds tackle_assists column
+_NFL_PKL      = _CACHE_DIR / "nfl_df_cache_v11.pkl" # v11: keeps played games with no recorded stat
 _NFL_LONG_PKL = _CACHE_DIR / "nfl_longest_cache_v1.pkl"
 
 # nfl-verse team codes that differ from ESPN's (ESPN is what the schedule,
@@ -1095,7 +1095,7 @@ _NFL_SOURCE_COLS = set(_KEEP_COLS) | {
     "team", "player", "player_name", "passing_interceptions",
     "def_tackles", "def_tackles_solo", "def_tackle_assists",
     "def_interceptions", "def_sacks", "fg_made", "pat_made",
-    "offense_snaps",
+    "offense_snaps", "defense_snaps", "st_snaps", "opponent", "game_type",
 }
 
 def _compact_nfl_stats_frame(df):
@@ -1290,6 +1290,75 @@ def _nfl_attach_longest(df):
     except Exception as exc:
         print(f"[NFL Data] longest-play attach failed: {exc}")
         return df
+
+
+def _nfl_add_played_zero_games(df, snap_frames):
+    """nflverse has no stat row when a player plays but records nothing, so
+    those games vanished from logs and hit rates. Snap counts show he played:
+    add the game back with zeros (books grade it as 0)."""
+    try:
+        import pandas as pd
+        if df is None or not snap_frames:
+            return df
+        sn = pd.concat(snap_frames, ignore_index=True)
+        need = {"player_display_name", "recent_team", "season", "week"}
+        if not need.issubset(sn.columns):
+            return df
+        sn["recent_team"] = sn["recent_team"].replace(_NFLVERSE_TO_ESPN)
+
+        def num(frame, col):
+            return (pd.to_numeric(frame[col], errors="coerce").fillna(0)
+                    if col in frame.columns else pd.Series(0.0, index=frame.index))
+        pos = (sn["position"] if "position" in sn.columns
+               else pd.Series("", index=sn.index)).astype(str).str.upper()
+        offense = pos.isin(["QB", "RB", "FB", "WR", "TE"])
+        kicker = pos.isin(["K", "P"])
+        sn = sn[(offense & (num(sn, "offense_snaps") > 0))
+                | (kicker & ((num(sn, "st_snaps") > 0) | (num(sn, "offense_snaps") > 0)))
+                | (~offense & ~kicker & (num(sn, "defense_snaps") > 0))]
+        ids = df["player_display_name"].map(_nfl_player_identity_key)
+        have = set(zip(ids, df["season"].astype(int), df["week"].astype(int)))
+        people = {}
+        for i, key in enumerate(ids):
+            people.setdefault(key, []).append(i)
+        stat_cols = [c for c in df.columns
+                     if df[c].dtype.kind in "fiu" and c not in ("season", "week", "offense_pct", "offense_snaps")]
+        added = []
+        for r in sn.to_dict("records"):
+            key = _nfl_player_identity_key(r["player_display_name"])
+            season, week = int(r["season"]), int(r["week"])
+            if key not in people or (key, season, week) in have:
+                continue
+            mine = df.iloc[people[key]]
+            same = mine[mine["recent_team"] == r["recent_team"]]
+            if not same.empty:
+                mine = same
+            if "player_id" in mine.columns and mine["player_id"].astype(str).nunique() > 1:
+                continue           # two players share this name: do not guess
+            base = mine.sort_values(["season", "week"]).iloc[-1].to_dict()
+            opp = str(r.get("opponent") or "")
+            row = dict(base, recent_team=r["recent_team"], season=season, week=week,
+                       opponent_team=_NFLVERSE_TO_ESPN.get(opp, opp))
+            if "season_type" in df.columns:
+                row["season_type"] = "REG" if str(r.get("game_type") or "REG") == "REG" else "POST"
+            for c in stat_cols:
+                row[c] = 0.0
+            for c in ("offense_pct", "offense_snaps"):
+                if c in df.columns:
+                    row[c] = r.get(c)
+            have.add((key, season, week))
+            added.append(row)
+        if added:
+            df = pd.concat([df, pd.DataFrame(added, columns=df.columns)], ignore_index=True)
+        # Same rule for games already listed: he played, so no catch/run/completion is 0.
+        played = num(df, "offense_snaps") > 0
+        for col in _NFL_LONG_COLS:
+            if col in df.columns:
+                df.loc[df[col].isna() & played, col] = 0.0
+        print(f"[NFL Data] added {len(added):,} played games with no recorded stat")
+    except Exception as exc:
+        print(f"[NFL Data] zero-game fill failed: {exc}")
+    return df
 
 
 def _load_nfl_stats_sync():
@@ -1498,6 +1567,14 @@ def _load_nfl_stats_sync():
             if _c in _nfl_df.columns:
                 _nfl_df[_c] = _nfl_df[_c].replace(_NFLVERSE_TO_ESPN)
         _nfl_df = _nfl_attach_longest(_nfl_df)
+        played_frames = []
+        for y in NFL_SEASONS:
+            sd = results.get(f"snap_{y}")
+            if sd is not None:
+                sd = sd.rename(columns={"team": "recent_team", "player": "player_display_name",
+                                        "player_name": "player_display_name"})
+                played_frames.append(sd.loc[:, ~sd.columns.duplicated()])
+        _nfl_df = _nfl_add_played_zero_games(_nfl_df, played_frames)
         _nfl_df = _compact_nfl_stats_frame(_nfl_df)
         print(f"[NFL Data] Total: {len(_nfl_df):,} rows "
               f"(off {len(off):,}"
@@ -19521,7 +19598,7 @@ function openNflLadder(key){
     return '<span class="'+rateClass(r)+'">'+h+'/'+t+' ('+r.toFixed(1)+'%)'
       +'<span class="pm-stat-note">'+h+' of '+t+' '+scope+' finished '+side.toLowerCase()+' '+line+'</span></span>';
   }
-  var chips=(p.glog||[]).map(function(g){
+  var chips=(p.glog||[]).slice().reverse().map(function(g){
     var hit=p.pick==='UNDER'?g.v<line:g.v>line; var cls=hit?'hit':'miss';
     var od=g.o?(' &middot; '+g.o):'';
     return '<div class="pm-glchip '+cls+'"><div class="d">'+g.d+od+'</div><div class="v">'+g.v+'</div></div>';
@@ -19803,7 +19880,7 @@ function _nflHcCard(r,i){
   var odds=_nflSideOdds(r,r.pick),book=_nflSideBook(r,r.pick);
   var sideWord=r.pick==='OVER'?'Over':'Under';
   var logo='https://a.espncdn.com/i/teamlogos/nfl/500/'+_logoAbbr(r.team)+'.png';
-  var chips=(r.hcGames||[]).map(function(g){
+  var chips=(r.hcGames||[]).slice().reverse().map(function(g){
     var v=Number(g.v),line=Number(r.realLine);
     var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
     var bg=res==='hit'?'rgba(74,222,128,.16)':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
@@ -19811,7 +19888,7 @@ function _nflHcCard(r,i){
     return '<span title="'+_esc(g.d+' vs '+g.opp)+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:40px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800">'+_esc(String(g.v))+'<small style="color:#ffffff;font-weight:700;font-size:.54rem">'+_esc(g.d)+' '+_esc(g.opp)+'</small></span>';
   }).join('');
   function hcChips(list){
-    return (list||[]).map(function(g){
+    return (list||[]).slice().reverse().map(function(g){
       var v=Number(g.v),line=Number(r.realLine);
       var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
       var bg=res==='hit'?'rgba(74,222,128,.16)':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
@@ -19950,7 +20027,7 @@ function _nflStCard(r,i){
     var bg=res==='hit'?'rgba(74,222,128,'+(inStreak?'.22':'.1')+')':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
     var fc=res==='hit'?'#4ade80':(res==='miss'?'#f87171':'#ffffff');
     return '<span title="'+_esc((g.d||'')+' '+(home?'vs':'@')+' '+(g.opp||''))+'" style="display:inline-flex;flex-direction:column;align-items:center;min-width:44px;padding:3px 4px;border-radius:7px;background:'+bg+';color:'+fc+';font-size:.66rem;font-weight:800;border:1px solid '+(inStreak?'rgba(251,113,133,.55)':'transparent')+'">'+_esc(String(g.v))+'<small style="color:#ffffff;font-weight:700;font-size:.56rem">'+_esc(g.d||'')+'</small></span>';
-  }).join('');
+  }).reverse().join('');
   var li=[];
   li.push('&#128293; <b>'+r.streak+' straight</b> '+sideWord+' '+_esc(String(r.realLine))+' '+venueWord.toLowerCase()+' vs '+_esc(r.opponent)+' &middot; avg <b>'+_esc(String(r.hcAvg))+'</b> in the streak');
   li.push('&#127967;&#65039; All '+venueWord.toLowerCase()+' games vs '+_esc(r.opponent)+': <b>'+r.streakVenueHits+'/'+r.streakVenueTotal+'</b> '+sideWord+' &middot; avg '+_esc(String(r.streakVenueAvg)));
@@ -20050,7 +20127,7 @@ function _nflPfCard(r,i){
   var pos=String(r.position||'').toUpperCase();
   var ha=r.homeRoad==='H',hasHA=r.homeRoad==='H'||r.homeRoad==='R';
   function chips(list){
-    return (list||[]).map(function(g){
+    return (list||[]).slice().reverse().map(function(g){
       var v=Number(g.v),line=Number(r.realLine);
       var res=v===line?'push':((r.pick==='OVER')===(v>line)?'hit':'miss');
       var bg=res==='hit'?'rgba(74,222,128,.16)':(res==='miss'?'rgba(248,113,113,.16)':'rgba(148,163,184,.16)');
@@ -20700,7 +20777,7 @@ function _nflCoachOppHistory(p,rate,hits,total){
   var pct=shown?Math.max(0,Math.min(100,Number(rate))):0;
   var line=Number(p.line),over=0,under=0,push=0;
   games.forEach(function(g){var v=Number(g.v);if(v>line)over++;else if(v<line)under++;else push++;});
-  var rows=games.length?games.map(function(g){
+  var rows=games.length?games.slice().reverse().map(function(g){
     var v=Number(g.v),result=v>line?'OVER':(v<line?'UNDER':'PUSH');
     var cls=result==='PUSH'?'push':(result===p.side?'hit':'miss');
     var venue=g.ha?(' · '+_esc(g.ha)):'';
@@ -20734,7 +20811,7 @@ function _nflCoachRateTiles(p){
 function _nflCoachGameTiles(p){
   var games=(p.source.glog||[]).slice(0,10);
   if(!games.length)return '<div style="margin-top:9px">No game-by-game log is available.</div>';
-  return '<div class="nfl-coach-games">'+games.map(function(g){
+  return '<div class="nfl-coach-games">'+games.slice().reverse().map(function(g){
     var hit=_nflCoachHit(p.side,g.v,p.line),cls=hit==null?'':(hit?'hit':'miss');
     return '<div class="nfl-coach-game '+cls+'"><div class="d">'+_esc(g.d)+(g.o?' · '+_esc(g.o):'')+'</div><div class="v">'+Number(g.v).toFixed(1)+'</div></div>';
   }).join('')+'</div>';
@@ -37422,7 +37499,7 @@ window.openNflLadder=function(key){
   var side=sideOf(p),line=lineOf(p),color=side?dclr(side):'#ffffff',l=loc(p),real=p.realLine!=null;
   var recent=vals(p.glog),opp=vals(p.vsOppLog);
   var hit=function(v){if(!side||line==null||v==null)return null;return side==='UNDER'?v<line:v>line;};
-  var chips=function(list){return list.length?list.map(function(g){var h=hit(num(g.v)),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
+  var chips=function(list){return list.length?list.slice().reverse().map(function(g){var h=hit(num(g.v)),c=h==null?'#ffffff':(h?'#4ade80':'#f87171');
     return '<span class="nba-pc-chip" title="'+E(g.d)+(g.ha?' '+E(g.ha):'')+(g.o?' '+E(g.o):'')+'" style="color:'+c+';border-color:'+c+'55;background:'+c+'14">'+E(g.v)+'</span>';}).join(''):'<span class="nba-pc-dim">No qualifying games</span>';};
   var cnt=function(a){return a.length&&side&&line!=null?a.filter(hit).length+'/'+a.length:'—';};
   var odds=side?_nflSideOdds(p,side):null,pr=prob(p),implied=null,o=num(odds);
@@ -37443,8 +37520,8 @@ window.openNflLadder=function(key){
   var avg=mean(recent);
   body+='<div class="nba-pc-three">'+t3('L'+(recent.length||10)+' avg',avg==null?'—':avg)+t3('L'+(recent.length||10)+' vs line',cnt(recent))+t3('Vs opponent',cnt(opp))+'</div>';
   body+=slider(real?line:null,[{label:'Last '+(recent.length||10),vals:recent},{label:'Vs '+E(p.opponent||'opponent'),vals:opp}]);
-  body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games (newest first)</div><div class="nba-pc-chips">'+chips(p.glog||[])+'</div>'+
-    '<div class="nba-pc-k" style="margin-top:12px">Opponent history · vs '+E(p.opponent)+' (all meetings, newest first)</div><div class="nba-pc-chips">'+chips(p.vsOppLog||[])+'</div>'+
+  body+='<div class="nba-pc-sec"><div class="nba-pc-k">Last '+(recent.length||10)+' games (newest last)</div><div class="nba-pc-chips">'+chips(p.glog||[])+'</div>'+
+    '<div class="nba-pc-k" style="margin-top:12px">Opponent history · vs '+E(p.opponent)+' (all meetings, newest last)</div><div class="nba-pc-chips">'+chips(p.vsOppLog||[])+'</div>'+
     (side?'<div class="nba-pc-dim" style="margin-top:9px"><span style="color:#4ade80">Green</span> = would have cashed · <span style="color:#f87171">Red</span> = missed</div>':'')+'</div>';
   // More stats
   var venue=l?l+' games':'games',V=l?l.toUpperCase():'H/A',t=[];
