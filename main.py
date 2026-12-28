@@ -29693,8 +29693,19 @@ HTML = HTML.replace("</body>", _RC_UI + "</body>", 1)
 def _pc_dates():
     return set(_nfl_list_snap_dates("OLD")) | set(_nfl_list_snap_dates("NEW"))
 
+def _pc_ledger_picks(d):
+    rows = []
+    for app_name in ("nfl", "nfl_new"):
+        for saved in _nfl_sb_get("mpa_track_ledger", {
+                "app": f"eq.{app_name}", "date": f"eq.{d}",
+                "category": "eq.__picks__", "select": "detail", "limit": "4"}) or []:
+            if isinstance(saved.get("detail"), list):
+                rows.extend(saved["detail"])
+    return rows
+
 def _pc_sources(d):
-    return [lambda: _nfl_load_picks_snapshot(d, "OLD"),
+    return [lambda: _pc_ledger_picks(d),
+            lambda: _nfl_load_picks_snapshot(d, "OLD"),
             lambda: _nfl_load_board_snapshots(d, "OLD"),
             lambda: _nfl_load_picks_snapshot(d, "NEW")]
 
