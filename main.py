@@ -25201,6 +25201,48 @@ def _t3_today_boards_raw(today: str) -> dict:
     return {k: v.get(today) or [] for k, v in boards.items()}
 
 
+# Today's boards are read from Supabase in one go instead of ~190 small requests.
+_t3_iter_live = _t3_iter
+_t3_today_boards_slow = _t3_today_boards_raw
+_T3_DAY = __import__("threading").local()
+_T3_BOARDS_MEMO = {}
+
+
+def _t3_iter(params: dict, page: int = 25):
+    pre = getattr(_T3_DAY, "pre", None)
+    if pre is not None:
+        day, apps, rows = pre
+        app = str(params.get("app", ""))[3:]
+        cat = str(params.get("category", ""))
+        if (params.get("date") == f"eq.{day}" and app in apps and cat.startswith("eq.")
+                and set(params) <= {"app", "category", "date", "select"}):
+            yield from rows.get((app, cat[3:]), [])
+            return
+    yield from _t3_iter_live(params, page)
+
+
+def _t3_today_boards_raw(today: str) -> dict:
+    keep = 900 if getattr(_T3_RUN, "on", False) else 60
+    hit = _T3_BOARDS_MEMO.get(today)
+    if not hit or _t3_time.time() - hit[0] > keep:
+        apps = {_NFL_ALT_OVER_APP}
+        for _, app_name, _, _, coach_app in _T3_NFL_SYSTEMS:
+            apps |= {app_name, coach_app, coach_app + _NFL_COACH_ALL_SUFFIX}
+        rows = {}
+        for r in _t3_iter_live({"app": "in.(" + ",".join(sorted(apps)) + ")", "date": f"eq.{today}",
+                                "select": "app,category,date,detail",
+                                "order": "app.asc,category.asc,side.asc"}):
+            rows.setdefault((r["app"], r["category"]), []).append(r)
+        _T3_DAY.pre = (today, apps, rows)
+        try:
+            boards = _t3_today_boards_slow(today)
+        finally:
+            _T3_DAY.pre = None
+        _T3_BOARDS_MEMO.clear()
+        hit = _T3_BOARDS_MEMO[today] = (_t3_time.time(), boards)
+    return {k: [dict(p) for p in v] for k, v in hit[1].items()}
+
+
 _T3_UI = r"""
 <style>
 #t3Ov{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);display:none;overflow-y:auto;padding:24px 12px}
@@ -35925,6 +35967,7 @@ def _t3_run_save():
             "jobs": [_t3_job_id(label, job) for label, job in _t3_run_jobs()]}
     with _T3_MARK_LOCK:
         _T3_RUN_STATE["last"] = _t3_time.time()
+        _T3_BOARDS_MEMO.clear()
         _T3_RUN_STATE["unsaved"] = None if _t3_mark_write(day, mark) else (day, mark)
     _t3_run_start()
 
@@ -35975,6 +36018,7 @@ def _t3_run_day(day: str, mark: dict, began: float) -> None:
 
     jobs = _t3_run_jobs()
     todo = _t3_unfinished(mark, jobs)
+    _T3_BOARDS_MEMO.clear()
     _T3_RUN.on, _T3_RUN.day, _T3_RUN.past = True, day, past
     _T3_RUN.as_of = datetime.fromisoformat(mark["requested"])
     try:
