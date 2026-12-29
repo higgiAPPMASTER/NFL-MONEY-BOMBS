@@ -18978,15 +18978,15 @@ function _nflDefenseSplitHtml(p){
     if(!isPassTd||avg==null||!isFinite(Number(avg)))return '';
     var gap=Math.abs(overNeed-Number(avg)).toFixed(1);
     var relation=Number(avg)<overNeed?'below':'above';
-    return '<div class="pm-split-context">OVER needs '+overNeed+'+ &middot; UNDER wins at '+underMax+' or fewer<br>Average is '+gap+' '+relation+' the '+overNeed+'-TD OVER requirement</div>';
+    return gap+' '+relation;
   }
-  return '<div class="pm-split-container">'
-    +'<div class="pm-split-header"><span class="pm-split-title">Team positional totals · vs '+pg+' · '+m+'</span><span class="pm-split-line">Line '+line+'</span></div>'
-    +'<div class="pm-split-empty">Defense venue shown below is opposite the player offense venue. '+_esc(p.defSourceWindow||'Two-season point-in-time sample')+'. Not a personal scoring probability.</div>'
-    +'<div class="pm-split-grid">'
-    +'<div class="pm-split-card '+(hA?'pm-split-active':'')+'"><div class="pm-split-venue">'+o+' HOME</div><div class="pm-split-val">'+(p.defHomeAllowed!=null?p.defHomeAllowed:'—')+'</div><div class="pm-split-desc">'+m+' to '+pg+'s per game</div>'+tdLineContext(p.defHomeAllowed)+'<div class="pm-split-sample">'+(p.defHomeSample!=null?p.defHomeSample:0)+' completed games</div>'+(hA?'<div class="pm-split-badge">USED TODAY · OFFENSE AWAY</div>':'')+'</div>'
-    +'<div class="pm-split-card '+(aA?'pm-split-active':'')+'"><div class="pm-split-venue">'+o+' AWAY</div><div class="pm-split-val">'+(p.defAwayAllowed!=null?p.defAwayAllowed:'—')+'</div><div class="pm-split-desc">'+m+' to '+pg+'s per game</div>'+tdLineContext(p.defAwayAllowed)+'<div class="pm-split-sample">'+(p.defAwaySample!=null?p.defAwaySample:0)+' completed games</div>'+(aA?'<div class="pm-split-badge">USED TODAY · OFFENSE HOME</div>':'')+'</div>'
-    +'</div></div>';
+  function cell(on,v){return '<td class="'+(on?'on':'')+'">'+(v!=null?v:'—')+'</td>';}
+  var rows='<tr><th scope="row">'+m.charAt(0).toUpperCase()+m.slice(1)+' to '+pg+'s per game</th>'+cell(hA,p.defHomeAllowed)+cell(aA,p.defAwayAllowed)+'</tr>'
+    +'<tr><th scope="row">Completed games</th>'+cell(hA,p.defHomeSample||0)+cell(aA,p.defAwaySample||0)+'</tr>';
+  if(isPassTd)rows+='<tr><th scope="row">Average vs the '+overNeed+' TDs the Over needs</th>'+cell(hA,tdLineContext(p.defHomeAllowed)||null)+cell(aA,tdLineContext(p.defAwayAllowed)||null)+'</tr>';
+  return '<div class="nfd-h"><span>'+o+' defense vs '+pg+'s</span><em>Line '+line+'</em></div>'
+    +'<table class="nfd-t"><thead><tr><th></th><th class="'+(hA?'on':'')+'">'+o+' Home</th><th class="'+(aA?'on':'')+'">'+o+' Away</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<div class="nfd-n">'+(hA||aA?'Gold column is used today. ':'')+(isPassTd?'Under wins at '+underMax+' TDs or fewer. ':'')+_esc(p.defSourceWindow||'Two-season point-in-time sample')+'. Not a personal scoring probability.</div>';
 }
 function _nflOffenseContextHtml(p){
   var pos=String(p&&p.positionGroup||p&&p.position||'').toUpperCase();
@@ -18995,16 +18995,18 @@ function _nflOffenseContextHtml(p){
   if(vals.every(function(v){return v==null;}))
     return '<div class="pm-split-empty">Offensive defense context unavailable; no probability or pick change.</div>';
   var venue=String(p.contextVenue||'').toUpperCase(), opp=_esc(p.opponent||'Opponent');
-  function card(title,key,unit){
+  var hA=venue==='HOME',aA=venue==='AWAY';
+  function row(title,key,unit){
     var h=p[key+'HomeAvg'], a=p[key+'AwayAvg'];
-    return '<div class="pm-split-card '+(venue?'pm-split-active':'')+'"><div class="pm-split-venue">'+title+'</div><div class="pm-split-val">HOME '+(h!=null?h:'—')+' · AWAY '+(a!=null?a:'—')+'</div><div class="pm-split-desc">'+unit+'</div><div class="pm-split-sample">HOME '+(p[key+'HomeSample']||0)+' · AWAY '+(p[key+'AwaySample']||0)+' completed games</div>'+(venue?'<div class="pm-split-badge">USED TODAY · '+venue+'</div>':'')+'</div>';
+    return '<tr><th scope="row">'+title+'<small>'+unit+'</small></th><td class="'+(hA?'on':'')+'">'+(h!=null?h:'—')+'<small>'+(p[key+'HomeSample']||0)+' games</small></td><td class="'+(aA?'on':'')+'">'+(a!=null?a:'—')+'<small>'+(p[key+'AwaySample']||0)+' games</small></td></tr>';
   }
-  return '<div class="pm-split-container"><div class="pm-split-header"><span class="pm-split-title">Opponent offense context · '+opp+' '+_esc(venue)+'</span><span class="pm-split-line">Display only</span></div><div class="pm-split-empty">Used today: opposing defense '+_esc(venue)+' · '+_esc(p.contextSourceWindow||'two-season point-in-time sample')+'. Not a personal probability.</div><div class="pm-split-grid">'
-    +card(pos+' TDs allowed','contextPositionTD','rushing + receiving TDs to '+pos)
-    +card('Entire offense TDs allowed','contextOffenseTD','all rushing + receiving TDs; no passing TDs')
-    +card(pos+' yards allowed','contextPositionYards',pos==='QB'?'passing yards':pos==='RB'?'rushing + receiving scrimmage yards':'receiving yards')
-    +card('Entire offense total yards','contextOffenseYards','team passing + rushing yards; no receiving double-count')
-    +'</div></div>';
+  return '<div class="nfd-h"><span>'+opp+' defense · all categories</span><em>Display only</em></div>'
+    +'<table class="nfd-t"><thead><tr><th>Per game</th><th class="'+(hA?'on':'')+'">Home</th><th class="'+(aA?'on':'')+'">Away</th></tr></thead><tbody>'
+    +row(pos+' TDs allowed','contextPositionTD','rushing + receiving')
+    +row('All offense TDs allowed','contextOffenseTD','rushing + receiving, no passing')
+    +row(pos+' yards allowed','contextPositionYards',pos==='QB'?'passing':pos==='RB'?'rushing + receiving':'receiving')
+    +row('All offense yards allowed','contextOffenseYards','passing + rushing')
+    +'</tbody></table><div class="nfd-n">'+(hA||aA?'Gold column is used today. ':'')+_esc(p.contextSourceWindow||'two-season point-in-time sample')+'. Not a personal probability.</div>';
 }
 function _nflFunnelWhy(p,riskStatus){
   var f=p.funnel||{},fd=p.funnelDetail||null,pass=f.type==='PASS';
@@ -40104,6 +40106,17 @@ _MPA_NBACARD_UI = r"""<style>
 .nba-pc-x{align-self:flex-start;background:#1e293b;border:0;color:#ffffff;width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:1.1rem;flex-shrink:0}
 .nba-pc-bd{padding:4px 18px 18px}
 .nba-pc-k{color:#c4b5fd;font-size:.66rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.nfd-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:.78rem;font-weight:900;color:#c29530;margin-bottom:6px}
+.nfd-h em{font-style:normal;font-size:.68rem;font-weight:600;color:#ffffff;white-space:nowrap}
+table.nfd-t{width:100%!important;border-collapse:collapse!important;table-layout:fixed;border:0!important;font-size:.76rem;color:#ffffff;margin:0!important}
+table.nfd-t th,table.nfd-t td{border:0!important;border-bottom:1px solid rgba(255,255,255,.1)!important;background:none!important;padding:7px 6px!important;color:#ffffff!important;text-align:center!important;vertical-align:middle;white-space:normal!important;text-transform:none!important;letter-spacing:0!important}
+table.nfd-t tr>:first-child{width:46%;text-align:left!important;font-weight:600}
+table.nfd-t thead th{font-size:.68rem;font-weight:800}
+table.nfd-t td{font-size:.95rem;font-weight:800;font-variant-numeric:tabular-nums}
+table.nfd-t small{display:block;font-size:.62rem;font-weight:500;color:#ffffff}
+table.nfd-t .on{background:rgba(194,149,48,.16)!important}
+table.nfd-t thead th.on{color:#c29530!important}
+.nfd-n{font-size:.64rem;color:#ffffff;margin-top:6px}
 .nba-pc-dim{color:#ffffff;font-size:.7rem}
 .nba-pc-sub{color:#ffffff;font-size:.8rem;margin-top:2px}.nba-pc-sub b{color:#fbbf24;font-family:monospace;font-size:.92rem}
 .nba-pc-play{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid;border-radius:14px;padding:13px 15px}
@@ -42232,24 +42245,6 @@ def _pxc_rank(values: dict, opp: str, title: str, focus: bool):
             "value": f"{values[opp]:.1f}", "focus": focus}
 
 
-_PXC_TOP, _PXC_TOP_LOCK = {}, __import__("threading").Lock()
-
-
-def _pxc_ranked(name: str, day: str) -> set:
-    """Markets where this player is in one of our Top 10s on that date."""
-    with _PXC_TOP_LOCK:
-        hit = _PXC_TOP.get(day)
-        if not hit or time.time() - hit[0] > 300:
-            found = {}
-            for rows in _t3_today_boards_raw(day).values():
-                for p in _t3_top(rows):
-                    found.setdefault(_t3_name(p.get("name")), set()).add(_slg_norm_stat(p.get("stat_key") or p.get("market") or p.get("stat") or p.get("category") or ""))
-            if len(_PXC_TOP) > 6:
-                _PXC_TOP.clear()
-            hit = _PXC_TOP[day] = (time.time(), found)
-    return hit[1].get(_t3_name(name), set())
-
-
 def _pxc_lines(name: str, market: str) -> tuple:
     start = datetime.fromisoformat(_t3_today())
     want = _t3_name(name) + "|"
@@ -42261,24 +42256,19 @@ def _pxc_lines(name: str, market: str) -> tuple:
     for offset in (0, 1, 2, 3, 4, 5, 6, -1, -2):
         day = (start + timedelta(days=offset)).date().isoformat()
         quotes = _slg_read_book_quotes(day)
-        if not any(key.startswith(want) for key in quotes):
-            continue
-        ranked = _pxc_ranked(name, day)
         out = []
         for key, per_book in quotes.items():
             if not key.startswith(want):
                 continue
             stat = key[len(want):]
-            if stat not in ranked:
-                continue
             label = labels.get(stat, stat.replace("_", " ").title())
             rows = [{"line": q[0], "over": q[1], "under": q[2], "book": books.get(slug, slug)}
                     for slug, q in per_book.items() if len(q) >= 3]
-            if rows:
+            if rows and (label.lower() == market.lower() or _slg_norm_stat(market) == stat):   # only the market opened
                 rows.sort(key=lambda r: (float(r["line"]), r["book"]))
-                out.append({"label": label, "rows": rows, "focus": label.lower() == market.lower()})
-        out.sort(key=lambda m: (not m["focus"], m["label"]))
-        return out, day
+                out.append({"label": label, "rows": rows, "focus": True})
+        if out:
+            return out, day
     return [], _t3_today()
 
 
@@ -42429,8 +42419,8 @@ function table(title,games,cols,venueCol,short,empty,note){
   return h+'</tbody></table></div><div class="pxc-note">'+E(note)+'</div></div>';
 }
 function render(el,d,line){
-  var h='<div class="pxc-box"><span class="pxc-h">All Lines</span><span class="pxc-sub">Only the markets where he is in our Top 10s, every book</span>';
-  if(!d.lines.length)h+='<div class="pxc-note">No line to show. He is not in a Top 10 for this date, or no book line is saved yet.</div>';
+  var h='<div class="pxc-box"><span class="pxc-h">All Lines</span><span class="pxc-sub">Only the market you opened, every book</span>';
+  if(!d.lines.length)h+='<div class="pxc-note">No book line is saved for this market yet.</div>';
   else{
     h+=d.lines.map(function(m,i){
       var bo={},bu={};
