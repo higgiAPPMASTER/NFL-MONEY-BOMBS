@@ -17547,8 +17547,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>&#127919; TE &amp; RB Rec Funnel</b><small>TE/RB receiving Overs vs soft defenses</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflNewSpecialCoach(&#39;te_rb_rec_funnel&#39;)">Overs</button></div></div>
         <div class="ncx-prow" style="--c:#ef4444"><div class="ncx-prow-info"><b>&#128293; Fade the Public · Traps</b><small>Heavy public Over juice vs strong Under edge</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openEdgeAngle(&#39;fade&#39;,&#39;Fade the Public (Juiced-Over Traps)&#39;)">Open</button></div></div>
         <div class="ncx-prow" style="--c:#8b5cf6"><div class="ncx-prow-info"><b>&#128279; Correlated Stacks · 2-Leg</b><small>Same-team QB + Pass Catcher Overs</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openEdgeAngle(&#39;stacks&#39;,&#39;Correlated Stacks (2-Leg Same-Team)&#39;)">Open</button></div></div>
-        <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Warriors (Overs) and Duds (Unders): 8 of last 10</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('HOME_OVER')">Home Warriors</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('HOME_UNDER')">Home Duds</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('AWAY_OVER')">Away Warriors</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('AWAY_UNDER')">Away Missing Home Duds</button></div></div>
-      <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#129309; Consensus Plays</b><small>Exact plays ranked Top 10 across multiple boards</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openConsensus()">Open</button></div></div>
+        <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#129309; Consensus Plays</b><small>Exact plays ranked Top 10 across multiple boards</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openConsensus()">Open</button></div></div>
       </div>
       <div class="ncx-grid ncx-rows ncx-compact-pane" data-ncx-panel="pos" hidden>
         <div class="ncx-prow" style="--c:#60a5fa"><div class="ncx-prow-info"><b>Passing</b></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn jw-all" onclick="askNflCoachPreset(&#39;Show the best passing plays&#39;,&#39;passing&#39;)">All</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflCoachPreset(&#39;Show the best passing over plays&#39;,&#39;passing_over&#39;)">Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="askNflCoachPreset(&#39;Show the best passing under plays&#39;,&#39;passing_under&#39;)">Unders</button></div></div>
@@ -41091,3 +41090,18 @@ def _px_to_tools(html: str) -> str:
 
 
 HTML = _px_to_tools(HTML)
+
+
+def _menu_top30_in_records(page: str) -> str:
+    """Top 30 ROI Categories belongs with the records, not the strategies."""
+    button = re.search(r'<button[^<>]*>[^<]*Top 30 ROI Categories</button>', page)
+    head = r'<div class="nfl-menu-head records"[^>]*>[^<]*</div>'
+    if not button or not re.search(head, page):
+        print("[menu] Top 30 not moved: menu layout changed")
+        return page
+    page = page[:button.start()] + page[button.end():]
+    end = re.search(head, page).end()
+    return page[:end] + "\n      " + button[0] + page[end:]
+
+
+HTML = _menu_top30_in_records(HTML)
