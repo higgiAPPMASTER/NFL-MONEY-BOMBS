@@ -18991,6 +18991,12 @@ function _nflDefenseSplitHtml(p){
 function _nflOffenseContextHtml(p){
   var pos=String(p&&p.positionGroup||p&&p.position||'').toUpperCase();
   if(!p||!['QB','RB','WR','TE'].includes(pos))return '';
+  // only the totals that match the market of this pick
+  var mk=String(p.market||'');
+  var tds=mk==='player_anytime_td';
+  var posYds=(mk==='player_pass_yds'&&pos==='QB')||(mk==='player_reception_yds'&&(pos==='WR'||pos==='TE'))||(mk==='player_rush_reception_yds'&&pos==='RB');
+  var allYds=mk==='player_pass_rush_yds';
+  if(!tds&&!posYds&&!allYds)return '';
   var vals=[p.contextPositionTDAvg,p.contextOffenseTDAvg,p.contextPositionYardsAvg,p.contextOffenseYardsAvg];
   if(vals.every(function(v){return v==null;}))
     return '<div class="pm-split-empty">Offensive defense context unavailable; no probability or pick change.</div>';
@@ -19000,12 +19006,13 @@ function _nflOffenseContextHtml(p){
     var h=p[key+'HomeAvg'], a=p[key+'AwayAvg'];
     return '<tr><th scope="row">'+title+'<small>'+unit+'</small></th><td class="'+(hA?'on':'')+'">'+(h!=null?h:'—')+'<small>'+(p[key+'HomeSample']||0)+' games</small></td><td class="'+(aA?'on':'')+'">'+(a!=null?a:'—')+'<small>'+(p[key+'AwaySample']||0)+' games</small></td></tr>';
   }
-  return '<div class="nfd-h"><span>'+opp+' defense · all categories</span><em>Display only</em></div>'
+  return '<div class="nfd-h"><span>'+opp+' defense</span><em>Display only</em></div>'
     +'<table class="nfd-t"><thead><tr><th>Per game</th><th class="'+(hA?'on':'')+'">Home</th><th class="'+(aA?'on':'')+'">Away</th></tr></thead><tbody>'
-    +row(pos+' TDs allowed','contextPositionTD','rushing + receiving')
+    +(tds?row(pos+' TDs allowed','contextPositionTD','rushing + receiving')
     +row('All offense TDs allowed','contextOffenseTD','rushing + receiving, no passing')
-    +row(pos+' yards allowed','contextPositionYards',pos==='QB'?'passing':pos==='RB'?'rushing + receiving':'receiving')
-    +row('All offense yards allowed','contextOffenseYards','passing + rushing')
+    :'')
+    +(posYds?row(pos+' yards allowed','contextPositionYards',pos==='QB'?'passing':pos==='RB'?'rushing + receiving':'receiving'):'')
+    +(allYds?row('All offense yards allowed','contextOffenseYards','passing + rushing'):'')
     +'</tbody></table><div class="nfd-n">'+(hA||aA?'Gold column is used today. ':'')+_esc(p.contextSourceWindow||'two-season point-in-time sample')+'. Not a personal probability.</div>';
 }
 function _nflFunnelWhy(p,riskStatus){
@@ -42200,11 +42207,24 @@ _PXC_AVG = {"completions": "completions", "attempts": "pass attempts", "passing_
             "rushing_yards": "rushing yards", "targets": "targets", "receptions": "receptions",
             "receiving_yards": "receiving yards", "fg_made": "field goals made",
             "kicking_points": "kicking points", "tackles_assists": "tackles + assists", "def_sacks": "sacks"}
-# (column, rank title, market words that make it the most relevant)
-_PXC_ALLOWED = [("passing_yards", "Pass Yards Allowed", ("pass",)), ("passing_tds", "Pass TDs Allowed", ("pass td",)),
-                ("rushing_yards", "Rush Yards Allowed", ("rush",)), ("rushing_tds", "Rush TDs Allowed", ("rush td", "anytime")),
-                ("receiving_yards", "Receiving Yards Allowed", ("rec",)), ("receptions", "Receptions Allowed", ("reception",)),
-                ("receiving_tds", "Receiving TDs Allowed", ("anytime",))]
+# market -> (stat column, title): the one opponent number that matches the pick
+_PXC_MARKET_STAT = {
+    "pass_yds": ("passing_yards", "Pass Yards Allowed"), "pass_tds": ("passing_tds", "Pass TDs Allowed"),
+    "completions": ("completions", "Completions Allowed"), "pass_att": ("attempts", "Pass Attempts Allowed"),
+    "int_thrown": ("interceptions", "Interceptions Caught"), "rush_yds": ("rushing_yards", "Rush Yards Allowed"),
+    "rush_att": ("carries", "Carries Allowed"), "receptions": ("receptions", "Receptions Allowed"),
+    "rec_yds": ("receiving_yards", "Receiving Yards Allowed"),
+    "rb_total_yds": ("rush_rec_yards", "Rush + Receiving Yards Allowed"),
+    "pass_rush_yds": ("pass_rush_yards", "Pass + Rush Yards Allowed"),
+    "anytime_td": ("anytime_td", "Rush + Receiving TDs Allowed"),
+    "longest_pass": ("long_pass", "Longest Pass Allowed"), "longest_rec": ("long_rec", "Longest Catch Allowed"),
+    "longest_rush": ("long_rush", "Longest Rush Allowed"), "fg_made": ("fg_made", "Field Goals Allowed"),
+    "kick_pts": ("kicking_points", "Kicking Points Allowed"),
+    "tackles_ast": ("tackles_assists", "Tackles Made Against Them"),
+    "solo_tackles": ("solo_tackles", "Solo Tackles Made Against Them"),
+    "tackle_assists": ("tackle_assists", "Tackle Assists Made Against Them"),
+    "sacks": ("def_sacks", "Sacks Allowed"),
+}
 
 
 def _pxc_team(abbr) -> str:
@@ -42319,39 +42339,22 @@ def _pxc_build(name: str, team: str, opp: str, venue: str, market: str, schedule
         context += [["Avg " + _PXC_AVG[c], avg(c)] for c, _ in cols if c in _PXC_AVG]
 
     ranks, teams, through = [], 32, ""
-    if opp:
+    stat = _slg_norm_stat(market)
+    column, title = _PXC_MARKET_STAT.get(stat, ("", ""))
+    if market == "Def INT" or (stat == "int_thrown" and group == "DEF"):
+        column, title = "def_ints", "Interceptions Thrown"
+    if opp and column:
         season_rows = df[(df["season"] == season) & (df["season_type"].fillna("REG") == "REG")]
         defence = season_rows["opponent_team"].map(_pxc_team)
         games_by_team = season_rows.groupby(defence)["week"].nunique()
-        label = market.lower()
-        for column, title, words in _PXC_ALLOWED:
+        if column.startswith("long_"):          # the longest one in each game, averaged
+            totals = season_rows.groupby([defence, season_rows["week"]])[column].max().groupby(level=0).sum()
+        else:
             totals = season_rows.groupby(defence)[column].sum()
-            values = {t: float(totals[t]) / games_by_team[t] for t in totals.index if t and games_by_team.get(t)}
-            item = _pxc_rank(values, opp, title, any(w in label for w in words))
-            if item:
-                ranks.append(item)
-        offence = season_rows["recent_team"].map(_pxc_team)
-        team_games = season_rows.groupby(offence)["week"].nunique()
-        for column, title in (("passing_yards", "Pass Yards For"), ("rushing_yards", "Rush Yards For"),
-                              ("receptions", "Receptions For"), ("passing_tds", "Pass TDs For"),
-                              ("rushing_tds", "Rush TDs For")):
-            totals = season_rows.groupby(offence)[column].sum()
-            item = _pxc_rank({t: float(totals[t]) / team_games[t] for t in totals.index if t and team_games.get(t)},
-                             opp, title, False)
-            if item:
-                ranks.append(item)
-        scored, allowed = {}, {}
-        for (yr, _, tm), game in sched.items():
-            if yr != season or game[4] != "REG" or game[2] in (None, "", "NA") or game[0] >= today:
-                continue
-            scored.setdefault(tm, []).append(float(game[2]))
-            allowed.setdefault(tm, []).append(float(game[3]))
-        for source, title in ((allowed, "Points Allowed"), (scored, "Points For")):
-            item = _pxc_rank({t: sum(v) / len(v) for t, v in source.items()}, opp, title, False)
-            if item:
-                ranks.append(item)
-        ranks.sort(key=lambda r: not r["focus"])
-        teams = max([r["of"] for r in ranks] or [32])
+        values = {t: float(totals[t]) / games_by_team[t] for t in totals.index if t and games_by_team.get(t)}
+        item = _pxc_rank(values, opp, title, True)
+        if item:
+            ranks, teams = [item], item["of"]
         if len(season_rows):
             through = f"Per game, {season} regular season through week {int(season_rows['week'].max())}."
     legends = {"QB": "CMP completions · ATT attempts · PaYD passing yards · RuYD rushing yards",
@@ -42433,7 +42436,7 @@ function render(el,d,line){
     (d.context.length?d.context.map(function(r){return '<div class="pxc-row"><span>'+E(r[0])+'</span><span>'+E(r[1]==null?'N/A':r[1])+'</span></div>';}).join(''):'<div class="pxc-note">No games played yet this season.</div>')+'</div>';
   h+='<div class="pxc-box"><span class="pxc-h">Opponent team ranks'+(d.opp?' · '+E(d.opp):'')+'</span><span class="pxc-sub">Ranked 1–'+E(d.teams||32)+', high to low</span>';
   if(!d.ranks.length)h+='<div class="pxc-note">Opponent team stats unavailable.</div>';
-  else h+='<div class="pxc-note">★ = most relevant to this market.</div>'+d.ranks.map(function(r){return '<div class="pxc-row'+(r.focus?' on':'')+'"><span>'+(r.focus?'★ ':'')+E(d.opp+' '+r.label)+'</span><span><b'+(r.focus?' style="color:#fbbf24"':'')+'>#'+E(r.rank)+'</b> of '+E(r.of)+' · '+E(r.value)+'</span></div>';}).join('')+'<div class="pxc-note">#1 = highest. “Allowed” #1 = gives up the most. '+E(d.through)+' Context only; picks and records unchanged.</div>';
+  else h+=(d.ranks.length>1?'<div class="pxc-note">★ = most relevant to this market.</div>':'')+d.ranks.map(function(r){return '<div class="pxc-row'+(r.focus?' on':'')+'"><span>'+(r.focus?'★ ':'')+E(d.opp+' '+r.label)+'</span><span><b'+(r.focus?' style="color:#fbbf24"':'')+'>#'+E(r.rank)+'</b> of '+E(r.of)+' · '+E(r.value)+'</span></div>';}).join('')+'<div class="pxc-note">#1 = highest. “Allowed” #1 = gives up the most. '+E(d.through)+' Context only; picks and records unchanged.</div>';
   h+='</div>';
   var v=d.venue==='H'?'HOME':d.venue==='A'?'AWAY':'';
   h+=table('LAST 5 '+(v?v+' GAMES ONLY':'GAMES')+' · THIS SEASON',d.last,d.cols,false,true,'No earlier '+(v?v.toLowerCase()+' ':'')+'games this season. Previous seasons are not used to fill the Last 5.','This season only · all opponents · no previous-season backfill · '+d.legend);
