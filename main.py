@@ -24036,7 +24036,7 @@ def _t3_rank(boards: dict, n: int, full: bool = False, win: bool = False,
                 by_num[nsig] = c
             else:
                 prev["keys"] = sorted(set(prev["keys"]) | set(c["keys"]))
-        out[g] = deduped
+        out[g] = deduped = _r30_drop_coach_twins(deduped)
         if win:
             out[g].sort(key=lambda c: (-c["win_pct"], -c["roi"], -c["parlays"],
                                        _r30_sec_prio(c["section"], c["board"])))
@@ -24305,7 +24305,9 @@ def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str 
                 saved["_loaded"] = _t3_time.time()
                 _T3_CACHE[key] = saved
                 return saved
-        boards = _t3_history_boards()
+        base = _t3_history_boards()
+        extra = _x_boards(base)
+        boards = {**base, **extra}
         months = _roi_month_options(d for days in boards.values() for d in days)
         slate_counts = _roi_slate_counts(boards)
         boards = _roi_filter_boards(boards, month, dow, slate)
@@ -24339,8 +24341,9 @@ def _t3_history(force: bool = False, month: str = "", dow: str = "", slate: str 
                 ent["bank_core_error"] = "The Bank Protocol category list could not be built. Please retry."
         if not month and not dow and not slate:
             try:
-                ent["cp_days"] = _cp_days(boards)
-                ent["td_days"] = _td_days(boards)
+                own = {k: v for k, v in boards.items() if k not in extra}
+                ent["cp_days"] = _cp_days(own)
+                ent["td_days"] = _td_days(own)
             except Exception as exc:
                 print(f"[consensus] record failed: {exc!r}")
                 ent["cp_error"] = "The Consensus Record could not be built. Please retry."
@@ -24552,7 +24555,7 @@ def _t3_build(capture: bool = True, full: bool = False, month: str = "", win: bo
         capture = False  # Month / day-of-week / slate rankings are an unsaved preview only.
     hist = _t3_history(month=month, dow=_o1_eff_dow, slate=slate)
     _o1_fb_hist = None
-    tb = _t3_today_boards(today)
+    tb = _x_today_boards(today)
     _t3_m = "mix" if mix else ("top2" if start_rank == 2 else "top")
     cat = _mode_cat(_N1_SNAP_CAT if only1 else ((_T3WF_SNAP_CAT if full else _T3W_SNAP_CAT) if win else (_T3F_SNAP_CAT if full else _T3_SNAP_CAT)), _t3_m)
     saved = _t3_snap_read(today, cat) if capture else {}
@@ -25393,7 +25396,10 @@ def _t3_history_boards() -> dict:
 
 def _t3_today_boards(today: str) -> dict:
     """Saved boards for today, minus players now on the injury report (unstarted games only)."""
-    boards = _t3_today_boards_raw(today)
+    return _t3_drop_injured(_t3_today_boards_raw(today), today)
+
+
+def _t3_drop_injured(boards: dict, today: str) -> dict:
     if str(today) != _nfl_today():
         return boards
     try:
@@ -26679,7 +26685,15 @@ def _bm_add_teams(tickets: list) -> None:
             leg["team"] = f"{team} · {leg['team']}"
 
 
-def _bm_today(legs: int = 1) -> dict:
+def _bm_side(tickets: list, side: str) -> list:
+    """Top 10 Overs or Unders of one day's singles (already most likely first)."""
+    side = str(side or "").upper()
+    if side not in ("OVER", "UNDER"):
+        return tickets
+    return [t for t in tickets if str(t["legs"][0]["side"]).upper() == side][:10]
+
+
+def _bm_today(legs: int = 1, side: str = "") -> dict:
     from datetime import datetime as _d, timezone as _tz
     now, today = _d.now(_tz.utc), _t3_today()
     tickets, dated = [], []
@@ -26691,6 +26705,7 @@ def _bm_today(legs: int = 1) -> dict:
             start = _bm_dt(ev.get("start"))
             day += [_bm_ticket(p, ev, bool(start and start <= now)) for p in _bm_shown(ev)]
         day.sort(key=lambda t: -t["fair"])
+        day = _bm_side(day, side)
         dated += [(str(row.get("date")), t["legs"][0]) for t in day]
         if legs == 2:
             day = _bm_pairs(day)
@@ -26702,13 +26717,14 @@ def _bm_today(legs: int = 1) -> dict:
     _bm_add_teams(tickets)
     return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
             "desc": ("Each parlay pairs two of the day's plays, most likely first. " if legs == 2 else "") +
+                    (f"Top 10 {side.title()}s only. " if side.upper() in ("OVER", "UNDER") else "") +
                     ("Plays priced -110 to +150 where one sportsbook pays at least 5% more than the fair "
                      "price from 3 or more other books on the same line. Most likely winner first. Updated each time picks are run, and locked "
                      "at game time. Check the price is still there before betting.")}
 
 
-def _bm_record(legs: int = 1) -> dict:
-    days, w, l, pushes, pending, net_total = [], 0, 0, 0, 0, 0.0
+def _bm_record(legs: int = 1, side: str = "") -> dict:
+    days = []
     today, box = str(_t3_today()), {}
     for row in _bm_rows():
         date_str, detail = str(row.get("date")), row.get("detail") or {}
@@ -26726,33 +26742,22 @@ def _bm_record(legs: int = 1) -> dict:
                             play["result"], play["actual"], changed = result, actual, True
                 ticket = _bm_ticket(play, ev, True)
                 ticket["legs"][0].update(result=result or "PENDING", actual=actual)
-                if result == "LOSS":
-                    net = -_T3_STAKE
-                    l += 1
-                elif result == "WIN":
-                    net = round(_T3_STAKE * (ticket["dec"] - 1), 2)
-                    w += 1
-                elif result == "PUSH":
-                    net = 0.0
-                    pushes += 1
-                else:
-                    net = None
-                    pending += 1
-                net_total += net or 0.0
+                net = {"WIN": round(_T3_STAKE * (ticket["dec"] - 1), 2),
+                       "LOSS": -_T3_STAKE, "PUSH": 0.0}.get(result)
                 tickets.append(dict(ticket, result=result or "PENDING", net=net))
         if changed:
             with _BM_LOCK:
                 _bm_save(date_str, detail)
         if tickets:
             tickets.sort(key=lambda t: -t["fair"])
+            tickets = _bm_side(tickets, side)
             if legs == 2:
                 tickets = _bm_pairs(tickets)
         if tickets:
             days.append({"date": date_str, "tickets": tickets})
-    if legs == 2:
-        done = [t for day in days for t in day["tickets"]]
-        w, l, pushes, pending = (sum(t["result"] == r for t in done) for r in ("WIN", "LOSS", "PUSH", "PENDING"))
-        net_total = sum(t["net"] or 0.0 for t in done)
+    done = [t for day in days for t in day["tickets"]]
+    w, l, pushes, pending = (sum(t["result"] == r for t in done) for r in ("WIN", "LOSS", "PUSH", "PENDING"))
+    net_total = sum(t["net"] or 0.0 for t in done)
     decided = w + l
     _bm_add_teams([t for day in days for t in day["tickets"]])
     return {"kind": "mistakes", "stake": _T3_STAKE, "wins": w, "losses": l, "pushes": pushes,
@@ -26767,9 +26772,9 @@ def _ea_api_routes(app_obj):
         return await _ea_aio.to_thread(fn, *a)
 
     @app_obj.get("/api/edge-angles/{kind}")
-    async def ea_today(kind: str, system: str = "", legs: int = 1):
+    async def ea_today(kind: str, system: str = "", legs: int = 1, side: str = ""):
         if kind == "mistakes":
-            return await _run(_bm_today, legs)
+            return await _run(_bm_today, legs, side)
         if kind == "fade":
             return await _run(_ea_build_fade, True, system)
         if kind == 'stacks': return await _run(_ea_build_stacks, True, system)
@@ -26777,15 +26782,15 @@ def _ea_api_routes(app_obj):
         raise HTTPException(status_code=404, detail="Unknown angle")
 
     @app_obj.get("/api/edge-angles/{kind}/record")
-    async def ea_rec(kind: str, system: str = "", legs: int = 1):
+    async def ea_rec(kind: str, system: str = "", legs: int = 1, side: str = ""):
         if kind == "mistakes":
-            return await _run(_bm_record, legs)
+            return await _run(_bm_record, legs, side)
         return await _run(_ea_record, kind, system)
 
     @app_obj.post("/api/edge-angles/{kind}/results")
-    async def ea_res(kind: str, system: str = "", legs: int = 1):
+    async def ea_res(kind: str, system: str = "", legs: int = 1, side: str = ""):
         if kind == "mistakes":
-            return await _run(_bm_record, legs)
+            return await _run(_bm_record, legs, side)
         await _run(_t3_history)
         return await _run(_ea_record, kind, system)
 
@@ -26831,6 +26836,11 @@ _EA_UI = r"""
         <button type="button" class="ea-tab" id="eaLeg2" onclick="eaLegs(2)">2-Leg Parlays</button>
       </span>
       <button type="button" class="ea-resbtn" id="eaResBtn" onclick="eaGetResults()">Get Results</button>
+      <div id="eaSide" style="display:none;gap:8px;flex-wrap:wrap;width:100%">
+        <button type="button" class="ea-tab on" id="eaSideAll" onclick="eaSides('')">All</button>
+        <button type="button" class="ea-tab" id="eaSideOVER" onclick="eaSides('OVER')">Top 10 Overs</button>
+        <button type="button" class="ea-tab" id="eaSideUNDER" onclick="eaSides('UNDER')">Top 10 Unders</button>
+      </div>
     </div>
     <div class="ea-body" id="eaBody"></div>
   </div>
@@ -26838,12 +26848,19 @@ _EA_UI = r"""
 <script>
 (function(){
 var EA={kind:'fade',tab:'today',data:null,legs:1};
-function legQ(){return (EA.kind==='mistakes'&&EA.legs===2)?'?legs=2':'';}
+function legQ(){
+  if(EA.kind!=='mistakes')return '';
+  var q=[];if(EA.legs===2)q.push('legs=2');if(EA.side)q.push('side='+EA.side);
+  return q.length?'?'+q.join('&'):'';
+}
 function legBtns(){
   var m=document.getElementById('eaMode');if(m)m.style.display=EA.kind==='mistakes'?'inline-flex':'none';
   document.getElementById('eaLeg1').classList.toggle('on',EA.legs===1);
   document.getElementById('eaLeg2').classList.toggle('on',EA.legs===2);
+  document.getElementById('eaSide').style.display=EA.kind==='mistakes'?'flex':'none';
+  ['','OVER','UNDER'].forEach(function(v){document.getElementById('eaSide'+(v||'All')).classList.toggle('on',(EA.side||'')===v);});
 }
+window.eaSides=function(v){EA.side=v;legBtns();load();};
 window.eaLegs=function(n){EA.legs=n;legBtns();load();};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function odds(o){return o==null?'—':(Number(o)>0?'+'+Number(o):String(o));}
@@ -26939,7 +26956,7 @@ function load(){
     .catch(function(){if(body)body.innerHTML='<div class="ea-card" style="color:#f87171">Could not load data.</div>';});
 }
 window.openEdgeAngle=function(kind,title){
-  EA.kind=kind;EA.legs=1;legBtns();EA.tab='today';
+  EA.kind=kind;EA.legs=1;EA.side='';legBtns();EA.tab='today';
   var t=document.getElementById('eaTitle');if(t)t.textContent=title||kind;
   document.getElementById('eaTabToday').classList.add('on');
   document.getElementById('eaTabRec').classList.remove('on');
@@ -27075,6 +27092,7 @@ def _bp_core_from(boards: dict, only: str = "", start_rank: int = 1) -> dict:
         seen, picked, k = set(), [], 0
         for r in rr:
             ks = [("s", tuple(r["nets"])), ("b", r["g"], r["sec"], r["board"], r["side"])]
+            ks.append(("t", r["g"], r["board"].strip().lower(), r["side"], r["n"], r["win"]))
             if r["sec"] in ("Edge Coach sub-categories", "Edge Coach markets"):
                 ks.append(("m", r["board"].split(": ", 1)[-1], r["side"]))
             if any(x in seen for x in ks):
@@ -27171,7 +27189,7 @@ def _bp_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
         if ent and _t3_time.time() - ent[0] < 90:
             tb = ent[1]
         else:
-            tb = _t3_today_boards(today)
+            tb = _x_today_boards(today)
             _BP_CACHE.clear()
             _BP_CACHE[today] = (_t3_time.time(), tb)
     saved = None
@@ -27937,6 +27955,7 @@ def _r30_source_boards() -> dict:
                 det = r.get("detail")
                 _t3_nfl_coach(boards, group, preset, r.get("date"),
                               det if isinstance(det, list) else [], actuals.get(r.get("date")) or {})
+    boards.update(_x_boards(boards))
     return boards
 
 
@@ -28026,6 +28045,28 @@ def _r30_num_sig(c):
             c.get("first"), c.get("last"))
 
 
+def _r30_drop_coach_twins(entries):
+    """An Edge Coach copy of a category (same name, side, record and dates;
+    only the prices differ) is one category: the regular board is kept."""
+    def twin(c):
+        return (c.get("group"), str(c.get("board") or "").strip().lower(), c.get("side"),
+                c.get("wins"), c.get("losses"), c.get("pushes"), c.get("decided", c.get("parlays")),
+                c.get("first"), c.get("last"))
+
+    def coach(c):
+        return "coach" in str(c.get("section") or "").lower()
+    regular = {twin(c): c for c in entries if not coach(c)}
+    out = []
+    for c in entries:
+        kept = regular.get(twin(c)) if coach(c) else None
+        if kept is None:
+            out.append(c)
+            continue
+        kept["keys"] = list(kept.get("keys") or []) + [k for k in c.get("keys") or []
+                                                      if k not in (kept.get("keys") or [])]
+    return out
+
+
 def _r30_dedup_entries(entries):
     by_sig = {}
     out = []
@@ -28053,7 +28094,7 @@ def _r30_dedup_entries(entries):
                 if k not in prev_keys:
                     prev_keys.append(k)
             prev["keys"] = prev_keys
-    return out
+    return _r30_drop_coach_twins(out)
 
 
 def _r30_report(boards, n, full, min_n=None, start_rank=1, want_all=False):
@@ -29392,7 +29433,7 @@ def _r30_boards_today(date_str):
     boards = _r30_source_boards()
     # Include today's original saved ranks and unresolved players without
     # replacing a final result or rebuilding any of today's picks.
-    today = _t3_today_boards(date_str)
+    today = _x_today_boards(date_str)
     for key, rows in today.items():
         days = boards.setdefault(key, {})
         existing = days.get(date_str, [])
@@ -31348,6 +31389,7 @@ _CP_UI = r"""
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="cp-tab on" id="cpTabToday" role="tab" onclick="cpTab('today')">Today's Plays</button>
         <button type="button" class="cp-tab" id="cpTabRec" role="tab" onclick="cpTab('record')">Consensus Record</button>
+        <span style="width:100%;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="cp-tab on" id="cpSideAll" onclick="cpSide('')">All</button><button type="button" class="cp-tab" id="cpSideOVER" onclick="cpSide('OVER')">Top 10 Overs</button><button type="button" class="cp-tab" id="cpSideUNDER" onclick="cpSide('UNDER')">Top 10 Unders</button></span>
       </div>
       <div role="group" aria-label="Ticket type" style="display:flex;gap:4px;background:#0b1220;padding:3px;border-radius:999px;border:1px solid #1e293b">
         <button type="button" class="cp-tab on" id="cpModeSingles" onclick="cpMode('singles')" style="padding:4px 12px;font-size:.76rem;border-radius:999px">Singles</button>
@@ -31488,6 +31530,9 @@ function parlayRow(t,idx,stake,graded,meta){
     +'<td class="r" style="font-weight:800;white-space:nowrap">'+am(t.amOdds)+'</td>'
     +(graded?'<td class="r"><span class="cp-res cp-'+esc(t.result)+'">'+esc(t.result)+'</span></td>'+pl:'<td class="r">$'+stake.toFixed(2)+'</td>')+'</tr>';
 }
+var SIDE='';
+function bySide(list){list=list||[];return SIDE?list.filter(function(p){return String(p.side||'').toUpperCase()===SIDE;}).slice(0,10):list;}
+window.cpSide=function(v){SIDE=v;['','OVER','UNDER'].forEach(function(k){el('cpSide'+(k||'All')).classList.toggle('on',k===v);});cpRepaint();};
 function syncModeBtns(){
   var b1=el('cpModeSingles'),b2=el('cpModeParlay2');
   if(b1)b1.classList.toggle('on',MODE==='singles');
@@ -31500,7 +31545,7 @@ function renderToday(){
   WHY_LIST=[];
   window.MPA_BANK.register('cp',cpRepaint);
   var bank=window.MPA_BANK.bank();
-  var _plays=(d.plays||[]).filter(function(p){return window.MPA_BANK.legOk(p&&p.odds);});
+  var _plays=bySide(d.plays).filter(function(p){return window.MPA_BANK.legOk(p&&p.odds);});
   if(MODE==='parlay2'){
     var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(bank*1.0)/100);
     var built=buildTwoLeg(_plays),tks=built.tickets,openT=tks.filter(function(t){return !t.started;});
@@ -31529,7 +31574,7 @@ function renderRec(){
     var pscope=get('pscope','dec');
     var decStart='2026-12-01';
     var days=(d.days||[]).filter(function(x){return pscope==='track'?(x.date>=d.start):(x.date>=decStart);}).map(function(x){
-      var fplays=(x.plays||[]).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);});
+      var fplays=bySide(x.plays).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);});
       var built=buildTwoLeg(fplays);
       return Object.assign({},x,{plays:fplays,tickets:built.tickets,leftover:built.leftover});
     }).filter(function(x){return x.tickets.length>0;});
@@ -31557,7 +31602,7 @@ function renderRec(){
       }).join(''):'<p class="cp-empty">No 2-leg consensus parlays found in December dates yet.</p>');
     return;
   }
-  var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),scope=get('scope','track'),days=d.days.filter(function(x){return scope==='all'||x.date>=d.start;}).map(function(x){return Object.assign({},x,{plays:(x.plays||[]).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);})});}).filter(function(x){return x.plays.length>0;});
+  var stake=window.MPA_BANK.whatIf()||Math.max(1,Math.round(_b0*1.5)/100),scope=get('scope','track'),days=d.days.filter(function(x){return scope==='all'||x.date>=d.start;}).map(function(x){return Object.assign({},x,{plays:bySide(x.plays).filter(function(q){return window.MPA_BANK.legOk(q&&q.odds);})});}).filter(function(x){return x.plays.length>0;});
   var earlier=d.days.filter(function(x){return x.date<d.start;});
   var w=0,l=0,p=0,pe=0,st=0,pl=0,bank=_b0,low=_b0,hi=_b0;
   days.slice().reverse().forEach(function(x){var s=Math.max(1,Math.round(bank*1.5)/100),dp=0;x.plays.forEach(function(q){if(q.result==='WIN'){w++;st+=stake;pl+=stake*(dec(q.odds)-1);dp+=s*(dec(q.odds)-1);}else if(q.result==='LOSS'){l++;st+=stake;pl-=stake;dp-=s;}else if(q.result==='PUSH'){p++;}else{pe++;}});bank+=dp;low=Math.min(low,bank);hi=Math.max(hi,bank);});
@@ -32999,7 +33044,7 @@ def _dw_build(capture: bool = True, dow: str = "", slate: str = "", system: str 
         if ent and _t3_time.time() - ent[0] < 90:
             tb = ent[1]
         else:
-            tb = _t3_today_boards(today)
+            tb = _x_today_boards(today)
             _DW_CACHE.clear()
             _DW_CACHE[today] = (_t3_time.time(), tb)
     saved = None
@@ -33512,7 +33557,7 @@ def _tpp_build(capture: bool = True, dow: str = "", slate: str = "", system: str
         if ent and _t3_time.time() - ent[0] < 90:
             tb = ent[1]
         else:
-            tb = _t3_today_boards(today)
+            tb = _x_today_boards(today)
             _DW_CACHE.clear()
             _DW_CACHE[today] = (_t3_time.time(), tb)
     saved = None
@@ -35595,7 +35640,7 @@ def _nbtp_build(capture: bool = True, system: str = '', mode: str = 'mix') -> di
         if ent and _t3_time.time() - ent[0] < 90:
             tb = ent[1]
         else:
-            tb = _t3_today_boards(today)
+            tb = _x_today_boards(today)
             _NBTP_CACHE.clear()
             _NBTP_CACHE[today] = (_t3_time.time(), tb)
     dow_i = _nbtp_date.fromisoformat(today).weekday()
@@ -36340,7 +36385,7 @@ def _dmp_build(mode: str = "1", capture: bool = True) -> dict:
         if ent and _t3_time.time() - ent[0] < 90:
             tb = ent[1]
         else:
-            tb = _t3_today_boards(today)
+            tb = _x_today_boards(today)
             _DW_CACHE.clear()
             _DW_CACHE[today] = (_t3_time.time(), tb)
 
@@ -37753,6 +37798,86 @@ def _t3_run_watch() -> None:
 
 
 # A past day being finished must not rank from that day's or later results.
+# ─── Standalone boards that also rank in the ROI screens ────────────────────
+# Book Mistakes and Consensus Plays join Top 30 / Top 3 / bank tools as separate
+# Overs and Unders categories under both models. They are kept out of
+# _t3_history_boards so Consensus and Top Dogs never count them.
+_X_SEC = "Records & Tools"
+_X_TTL = 300
+_X_DOCS = {"ts": 0.0, "docs": None}
+_X_LOCK = __import__("threading").Lock()
+
+
+def _x_docs() -> dict:
+    with _X_LOCK:
+        if _X_DOCS["docs"] is None or _t3_time.time() - _X_DOCS["ts"] > _X_TTL:
+            docs = {cat: list(_t3_iter({"app": f"eq.{_T3_APP}", "category": f"eq.{cat}",
+                                        "side": "eq.ALL", "select": "date,detail"}, page=5))
+                    for cat in (_BM_CAT, _CP_SNAP_CAT)}
+            _X_DOCS.update(ts=_t3_time.time(), docs=docs)
+        return _X_DOCS["docs"]
+
+
+def _x_boards(base: dict, only: str = "") -> dict:
+    """base = the app's own boards (used to grade). only = one date, ungraded."""
+    docs, boards, fetched = _x_docs(), {}, {}
+    today = str(_t3_today())
+    past = "" if only or not getattr(_T3_RUN, "past", False) else str(_T3_RUN.day)
+
+    def wanted(day):
+        return day == only if only else (day <= today and not (past and day >= past))
+
+    def add(name, day, rows):                      # rows are already best first
+        for side in ("OVER", "UNDER"):
+            picked = [p for p in rows if str(p.get("side") or "").upper() == side][:10]
+            for i, p in enumerate(picked):
+                if not p.get("result") and day < today:
+                    got = _t3_box_fallback_leg(day, p, fetched)
+                    if got:
+                        p = dict(p, result=got[0], actual=got[1])
+                for group in _T3_GROUPS:
+                    _t3_add(boards, (group, _X_SEC, name, ""), day, p, i + 1, i, side)
+
+    for r in docs[_BM_CAT]:
+        day = str(r.get("date"))
+        if not wanted(day):
+            continue
+        found = []
+        for ev in ((r.get("detail") or {}).get("events") or {}).values():
+            for p in _bm_shown(ev):
+                found.append(((1 + p["edge"] / 100) / _bm_dec(p["odds"]), dict(p, commence_time=ev.get("start"))))
+        add("Book Mistakes", day, [p for _, p in sorted(found, key=lambda x: -x[0])])
+
+    snaps = docs[_CP_SNAP_CAT]
+    if only:
+        days = [{"date": str(r.get("date")), "plays": [p for p in (r.get("detail") or {}).get("plays") or [] if isinstance(p, dict)]}
+                for r in snaps if str(r.get("date")) == only]
+    else:
+        res = _T3Res()
+        for k, by_day in base.items():
+            for d, rows in by_day.items():
+                for p in rows:
+                    if p.get("result"):
+                        res.setdefault(k, {}).setdefault(d, {})[_t3_gkey(p)] = (p["result"], p.get("actual"))
+        days = _cp_grade_saved(snaps, {"results": res, "cp_days": _cp_days(base)})
+    for x in days:
+        day = str(x["date"])
+        if wanted(day):
+            add("Consensus Plays", day, [dict(p, tipoff=p.get("start")) for p in x["plays"]])
+    return boards
+
+
+def _x_today_boards(today: str) -> dict:
+    boards = dict(_t3_today_boards(today))
+    try:
+        extra = _x_boards({}, only=str(today))
+        rows = {k: v.get(str(today)) or [] for k, v in extra.items()}
+        boards.update(_t3_drop_injured(rows, today))
+    except Exception as exc:
+        print(f"[roi extra boards] unavailable for {today}: {exc!r}")
+    return boards
+
+
 _t3_history_boards_all = _t3_history_boards
 
 
@@ -37963,7 +38088,7 @@ def _slg_build(scope: str = "dow", sort_by: str = "roi", capture: bool = True, r
         if hit and now - hit[0] < _SLG_TTL:
             return hit[1]
 
-    tb = _t3_today_boards(today) or {}
+    tb = _x_today_boards(today) or {}
     day_quotes = _slg_read_book_quotes(today) or {}
     top_by_size = _slg_top3_cats(scope, today, sort_by)
 
@@ -40656,3 +40781,22 @@ def _px_menu(html: str, after: str) -> str:
 HTML = HTML.replace("</head>", _PX_HEAD + "</head>", 1)
 HTML = HTML.replace("</body>", _PX_UI + "</body>", 1)
 HTML = _px_menu(HTML, "openTopDog")
+
+
+def _px_to_tools(html: str) -> str:
+    """Closing Line Value and Phone Alerts sit at the bottom of the Tools list."""
+    import re as _re
+    end = _re.search(r"\n\s*</div>\s*</div>\s*</div>\s*<script>\s*function _nflNavToggle", html)
+    moved, clean = [], html
+    for function in ("openClv", "openAlerts"):
+        pattern = r"\n?<button[^<>]*" + function + r"\)?[^<>]*>[^<]*</button>"
+        found = _re.search(pattern, clean)
+        if not found or not end:
+            return html
+        moved.append(found[0].strip())
+        clean = _re.sub(pattern, "", clean)
+    end = _re.search(r"\n\s*</div>\s*</div>\s*</div>\s*<script>\s*function _nflNavToggle", clean)
+    return clean[:end.start()] + "".join("\n        " + button for button in moved) + clean[end.start():]
+
+
+HTML = _px_to_tools(HTML)
