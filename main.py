@@ -42168,3 +42168,287 @@ def _rr_add_page(page: str) -> str:
 
 
 HTML = _rr_add_page(HTML)
+
+
+# ===== Player card: NHL-style extra sections =====
+_PXC_COLS = {
+    "QB": [("completions", "CMP"), ("attempts", "ATT"), ("passing_yards", "PaYD"), ("passing_tds", "PaTD"),
+           ("interceptions", "INT"), ("carries", "CAR"), ("rushing_yards", "RuYD"), ("rushing_tds", "RuTD")],
+    "RB": [("carries", "CAR"), ("rushing_yards", "RuYD"), ("rushing_tds", "RuTD"), ("targets", "TGT"),
+           ("receptions", "REC"), ("receiving_yards", "ReYD"), ("receiving_tds", "ReTD")],
+    "WR": [("targets", "TGT"), ("receptions", "REC"), ("receiving_yards", "ReYD"), ("receiving_tds", "ReTD"),
+           ("long_rec", "LNG"), ("carries", "CAR"), ("rushing_yards", "RuYD")],
+    "K": [("fg_made", "FGM"), ("kicking_points", "KPTS")],
+    "DEF": [("tackles_assists", "TKL+A"), ("solo_tackles", "SOLO"), ("tackle_assists", "AST"),
+            ("def_sacks", "SACK"), ("def_ints", "INT")],
+}
+_PXC_AVG = {"completions": "completions", "attempts": "pass attempts", "passing_yards": "passing yards",
+            "passing_tds": "passing TDs", "interceptions": "interceptions", "carries": "carries",
+            "rushing_yards": "rushing yards", "targets": "targets", "receptions": "receptions",
+            "receiving_yards": "receiving yards", "fg_made": "field goals made",
+            "kicking_points": "kicking points", "tackles_assists": "tackles + assists", "def_sacks": "sacks"}
+# (column, rank title, market words that make it the most relevant)
+_PXC_ALLOWED = [("passing_yards", "Pass Yards Allowed", ("pass",)), ("passing_tds", "Pass TDs Allowed", ("pass td",)),
+                ("rushing_yards", "Rush Yards Allowed", ("rush",)), ("rushing_tds", "Rush TDs Allowed", ("rush td", "anytime")),
+                ("receiving_yards", "Receiving Yards Allowed", ("rec",)), ("receptions", "Receptions Allowed", ("reception",)),
+                ("receiving_tds", "Receiving TDs Allowed", ("anytime",))]
+
+
+def _pxc_team(abbr) -> str:
+    text = str(abbr or "").upper()
+    return _NFL_HISTORY_TEAM_ALIASES.get(text, text)
+
+
+def _pxc_schedule(games: list) -> dict:
+    """(season, week, team) -> (date, Home/Away, points for, points against, game type)."""
+    out = {}
+    for g in games or []:
+        try:
+            season, week = int(g["season"]), int(g["week"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        home, away = _pxc_team(g.get("home_team")), _pxc_team(g.get("away_team"))
+        hs, aws, kind = g.get("home_score"), g.get("away_score"), g.get("game_type")
+        out[(season, week, home)] = (g.get("gameday", ""), "Home", hs, aws, kind)
+        out[(season, week, away)] = (g.get("gameday", ""), "Away", aws, hs, kind)
+    return out
+
+
+def _pxc_value(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if number != number:
+        return None
+    return int(number) if number == int(number) else round(number, 1)
+
+
+def _pxc_rank(values: dict, opp: str, title: str, focus: bool):
+    if opp not in values:
+        return None
+    order = sorted(values.values(), reverse=True)
+    return {"label": title, "rank": order.index(values[opp]) + 1, "of": len(order),
+            "value": f"{values[opp]:.1f}", "focus": focus}
+
+
+def _pxc_lines(name: str, market: str) -> tuple:
+    start = datetime.fromisoformat(_t3_today())
+    want = _t3_name(name) + "|"
+    labels = {_slg_norm_stat(k): v for k, v in PROP_LABELS.items()}
+    books = {"bet99": "bet99", "bet99_ca_on": "bet99", "thescore": "theScore", "bet365": "bet365",
+             "draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "caesars": "Caesars",
+             "betrivers": "BetRivers", "ballybet": "Bally Bet"}
+    for offset in (0, 1, 2, 3, 4, 5, 6, -1, -2):
+        day = (start + timedelta(days=offset)).date().isoformat()
+        quotes = _slg_read_book_quotes(day)
+        out = []
+        for key, per_book in quotes.items():
+            if not key.startswith(want):
+                continue
+            stat = key[len(want):]
+            label = labels.get(stat, stat.replace("_", " ").title())
+            rows = [{"line": q[0], "over": q[1], "under": q[2], "book": books.get(slug, slug)}
+                    for slug, q in per_book.items() if len(q) >= 3]
+            if rows:
+                rows.sort(key=lambda r: (float(r["line"]), r["book"]))
+                out.append({"label": label, "rows": rows, "focus": label.lower() == market.lower()})
+        if out:
+            out.sort(key=lambda m: (not m["focus"], m["label"]))
+            return out, day
+    return [], _t3_today()
+
+
+def _pxc_build(name: str, team: str, opp: str, venue: str, market: str, schedule: list) -> dict:
+    df = _load_nfl_stats_sync()
+    sched = _pxc_schedule(schedule)
+    today = _t3_today()
+    season = int(df["season"].max())
+    rows = _nfl_player_history(df, name)
+    team, opp = _pxc_team(team), _pxc_team(opp)
+    played, position = [], ""
+    if len(rows):
+        rows = rows.sort_values(["season", "week"], ascending=False)
+        if team and team != "NFL":
+            same = rows[rows["recent_team"].map(_pxc_team) == team]
+            if len(same) and rows["player_id"].nunique() > 1:     # two players share the name
+                rows = rows[rows["player_id"] == same["player_id"].iloc[0]]
+        position = str(rows["position"].iloc[0] or "")
+        for row in rows.to_dict("records"):
+            game = sched.get((int(row["season"]), int(row["week"]), _pxc_team(row["recent_team"])))
+            if not game or not game[0] or game[0] >= today:
+                continue
+            row.update(_date=game[0], _ha=game[1], _opp=_pxc_team(row.get("opponent_team")),
+                       _po=str(row.get("season_type") or "REG").upper() != "REG")
+            played.append(row)
+    group = ("QB" if position == "QB" else "RB" if position in ("RB", "FB", "HB") else
+             "WR" if position in ("WR", "TE") else "K" if position == "K" else "DEF")
+    cols = _PXC_COLS[group]
+
+    def line(row):
+        return {"date": row["_date"], "opp": row["_opp"], "ha": row["_ha"], "po": row["_po"],
+                "v": [_pxc_value(row.get(c)) for c, _ in cols]}
+
+    current = [r for r in played if int(r["season"]) == season]
+    spot = {"H": "Home", "A": "Away"}.get(venue.upper(), "")
+    meetings = [r for r in played if opp and r["_opp"] == opp]
+    context = []
+    if current:
+        def avg(column):
+            return f"{sum(_pxc_value(r.get(column)) or 0 for r in current) / len(current):.1f}"
+        context = [["Games played", len(current)]]
+        if group != "DEF" and group != "K":
+            snaps = [_pxc_value(r.get("offense_snaps")) for r in current]
+            share = [_pxc_value(r.get("offense_pct")) for r in current]
+            snaps, share = [x for x in snaps if x], [x for x in share if x]
+            context += [["Avg snaps", f"{sum(snaps) / len(snaps):.1f}" if snaps else None],
+                        ["Avg snap share", f"{sum(share) / len(share):.1f}%" if share else None]]
+        context += [["Avg " + _PXC_AVG[c], avg(c)] for c, _ in cols if c in _PXC_AVG]
+
+    ranks, teams, through = [], 32, ""
+    if opp:
+        season_rows = df[(df["season"] == season) & (df["season_type"].fillna("REG") == "REG")]
+        defence = season_rows["opponent_team"].map(_pxc_team)
+        games_by_team = season_rows.groupby(defence)["week"].nunique()
+        label = market.lower()
+        for column, title, words in _PXC_ALLOWED:
+            totals = season_rows.groupby(defence)[column].sum()
+            values = {t: float(totals[t]) / games_by_team[t] for t in totals.index if t and games_by_team.get(t)}
+            item = _pxc_rank(values, opp, title, any(w in label for w in words))
+            if item:
+                ranks.append(item)
+        offence = season_rows["recent_team"].map(_pxc_team)
+        team_games = season_rows.groupby(offence)["week"].nunique()
+        for column, title in (("passing_yards", "Pass Yards For"), ("rushing_yards", "Rush Yards For"),
+                              ("receptions", "Receptions For"), ("passing_tds", "Pass TDs For"),
+                              ("rushing_tds", "Rush TDs For")):
+            totals = season_rows.groupby(offence)[column].sum()
+            item = _pxc_rank({t: float(totals[t]) / team_games[t] for t in totals.index if t and team_games.get(t)},
+                             opp, title, False)
+            if item:
+                ranks.append(item)
+        scored, allowed = {}, {}
+        for (yr, _, tm), game in sched.items():
+            if yr != season or game[4] != "REG" or game[2] in (None, "", "NA") or game[0] >= today:
+                continue
+            scored.setdefault(tm, []).append(float(game[2]))
+            allowed.setdefault(tm, []).append(float(game[3]))
+        for source, title in ((allowed, "Points Allowed"), (scored, "Points For")):
+            item = _pxc_rank({t: sum(v) / len(v) for t, v in source.items()}, opp, title, False)
+            if item:
+                ranks.append(item)
+        ranks.sort(key=lambda r: not r["focus"])
+        teams = max([r["of"] for r in ranks] or [32])
+        if len(season_rows):
+            through = f"Per game, {season} regular season through week {int(season_rows['week'].max())}."
+    legends = {"QB": "CMP completions · ATT attempts · PaYD passing yards · RuYD rushing yards",
+               "RB": "CAR carries · RuYD rushing yards · TGT targets · ReYD receiving yards",
+               "WR": "TGT targets · ReYD receiving yards · LNG longest catch · CAR carries",
+               "K": "FGM field goals made · KPTS kicking points",
+               "DEF": "TKL+A tackles and assists · SOLO solo tackles"}
+    first = int(df["season"].min())
+    return {"context": context, "seasonLabel": f"{season} · regular season + playoffs",
+            "opp": opp, "teams": teams, "ranks": ranks, "through": through,
+            "venue": venue.upper() if spot else "", "cols": [c for _, c in cols], "legend": legends[group],
+            "history": f"{first}–{season} seasons",
+            "last": [line(r) for r in [r for r in current if not spot or r["_ha"] == spot][:5]][::-1],
+            "vsVenue": [line(r) for r in meetings if r["_ha"] == spot][:5],
+            "vsAll": [line(r) for r in meetings][:5]}
+
+
+@app.get("/api/player-extra")
+async def player_extra(name: str, team: str = "", opp: str = "", venue: str = "",
+                       market: str = "", pid: str = ""):
+    """NHL-style player card sections. Display only."""
+    from fastapi.responses import JSONResponse as _JR
+    name, market = name[:80], market[:60]
+    schedule = await _load_nfl_games_history()
+    out = await asyncio.to_thread(_pxc_build, name, team[:4], opp[:4], venue[:1], market, schedule)
+    try:
+        out["lines"], out["linesDate"] = await asyncio.to_thread(_pxc_lines, name, market)
+    except Exception as exc:
+        print(f"[card extra] lines unavailable: {exc!r}")
+        out["lines"], out["linesDate"] = [], _t3_today()
+    return _JR(out, headers={"Cache-Control": "no-store"})
+
+
+_PX_CARD_UI = r"""
+<style>
+.pxc{margin-top:12px;color:#ffffff}
+.pxc .pxc-box{margin:0 0 10px;padding:10px 12px;border:1px solid #374151;border-radius:10px;background:rgba(255,255,255,.03)}
+.pxc .pxc-h{font-size:.78rem;font-weight:900;color:#e3b341}
+.pxc .pxc-sub{font-size:.66rem;color:#ffffff;margin-left:4px;font-weight:500}
+.pxc .pxc-note{font-size:.66rem;color:#ffffff;margin-top:6px}
+.pxc .pxc-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:.74rem;border-bottom:1px solid rgba(255,255,255,.07)}
+.pxc .pxc-row.on{background:rgba(227,179,65,.12);border-radius:4px;padding:4px}
+.pxc details{margin-top:8px;border-top:1px solid #374151;padding-top:6px}
+.pxc summary{cursor:pointer;font-size:.74rem;font-weight:800}
+.pxc .pxc-tbl{overflow-x:auto}
+.pxc table{width:100%;border-collapse:collapse;font-size:.68rem;margin-top:6px;text-align:center}
+.pxc th,.pxc td{padding:6px 4px;color:#ffffff;white-space:nowrap}
+.pxc th:first-child,.pxc td:first-child{text-align:left}
+.pxc .pxc-l5{border:2px solid #e3b341}
+.pxc .pxc-top{display:flex;justify-content:space-between;gap:8px;font-size:.69rem;font-weight:900;color:#e3b341;letter-spacing:.04em}
+.pxc .pxc-top span:last-child{color:#ffffff;font-weight:500;white-space:nowrap}
+.pxc .best{font-weight:900;color:#6ee7b7!important}
+</style>
+<script>
+(function(){
+var CACHE={};
+function E(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function day(s){var d=new Date(s+'T12:00:00');return isNaN(d)?E(s):d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+function price(v){if(v==null||v==='')return '-';var n=Number(v);return E(n>0?'+'+n:String(v));}
+function table(title,games,cols,venueCol,short,empty,note){
+  var h='<div class="pxc-box pxc-l5"><div class="pxc-top"><span>'+E(title)+'</span><span>'+games.length+' available</span></div>';
+  if(!games.length)return h+'<div class="pxc-note">'+E(empty)+'</div></div>';
+  h+='<div class="pxc-tbl"><table><thead><tr><th>Date</th><th>'+(venueCol?'H/A':'Opp')+'</th>'+cols.map(function(c){return '<th>'+E(c)+'</th>';}).join('')+'</tr></thead><tbody>';
+  h+=games.map(function(g){return '<tr><td>'+(short?day(g.date).replace(/, [0-9]{4}$/,''):day(g.date))+(g.po?' <b style="color:#fbbf24">PO</b>':'')+'</td><td>'+E(venueCol?g.ha:g.opp)+'</td>'+g.v.map(function(x){return '<td>'+E(x==null?'—':x)+'</td>';}).join('')+'</tr>';}).join('');
+  return h+'</tbody></table></div><div class="pxc-note">'+E(note)+'</div></div>';
+}
+function render(el,d,line){
+  var h='<div class="pxc-box"><span class="pxc-h">All Lines</span><span class="pxc-sub">Standard sportsbook lines only, every book</span>';
+  if(!d.lines.length)h+='<div class="pxc-note">No saved sportsbook lines for this player yet. Do a new run to load them.</div>';
+  else{
+    h+=d.lines.map(function(m,i){
+      var bo={},bu={};
+      m.rows.forEach(function(r){if(r.over!==''&&(bo[r.line]==null||Number(r.over)>bo[r.line]))bo[r.line]=Number(r.over);if(r.under!==''&&(bu[r.line]==null||Number(r.under)>bu[r.line]))bu[r.line]=Number(r.under);});
+      return '<details'+(m.focus||(i===0&&!d.lines.some(function(x){return x.focus;}))?' open':'')+'><summary>'+E(m.label)+'</summary><table><thead><tr><th>Line</th><th>Book</th><th>Over</th><th>Under</th></tr></thead><tbody>'+
+        m.rows.map(function(r){return '<tr><td><b>'+E(r.line)+'</b>'+(m.focus&&line!=null&&Number(r.line)===line?' <span style="color:#6ee7b7;font-size:.6rem">APP LINE</span>':'')+'</td><td>'+E(r.book)+'</td><td'+(r.over!==''&&Number(r.over)===bo[r.line]?' class="best"':'')+'>'+price(r.over)+'</td><td'+(r.under!==''&&Number(r.under)===bu[r.line]?' class="best"':'')+'>'+price(r.under)+'</td></tr>';}).join('')+'</tbody></table></details>';
+    }).join('')+'<div class="pxc-note">Green = best price for that side at that line. Saved lines from '+E(d.linesDate)+'. Display only.</div>';
+  }
+  h+='</div><div class="pxc-box"><span class="pxc-h">Current season context</span><span class="pxc-sub">'+E(d.seasonLabel)+'</span>'+
+    (d.context.length?d.context.map(function(r){return '<div class="pxc-row"><span>'+E(r[0])+'</span><span>'+E(r[1]==null?'N/A':r[1])+'</span></div>';}).join(''):'<div class="pxc-note">No games played yet this season.</div>')+'</div>';
+  h+='<div class="pxc-box"><span class="pxc-h">Opponent team ranks'+(d.opp?' · '+E(d.opp):'')+'</span><span class="pxc-sub">Ranked 1–'+E(d.teams||32)+', high to low</span>';
+  if(!d.ranks.length)h+='<div class="pxc-note">Opponent team stats unavailable.</div>';
+  else h+='<div class="pxc-note">★ = most relevant to this market.</div>'+d.ranks.map(function(r){return '<div class="pxc-row'+(r.focus?' on':'')+'"><span>'+(r.focus?'★ ':'')+E(d.opp+' '+r.label)+'</span><span><b'+(r.focus?' style="color:#fbbf24"':'')+'>#'+E(r.rank)+'</b> of '+E(r.of)+' · '+E(r.value)+'</span></div>';}).join('')+'<div class="pxc-note">#1 = highest. “Allowed” #1 = gives up the most. '+E(d.through)+' Context only; picks and records unchanged.</div>';
+  h+='</div>';
+  var v=d.venue==='H'?'HOME':d.venue==='A'?'AWAY':'';
+  h+=table('LAST 5 '+(v?v+' GAMES ONLY':'GAMES')+' · THIS SEASON',d.last,d.cols,false,true,'No earlier '+(v?v.toLowerCase()+' ':'')+'games this season. Previous seasons are not used to fill the Last 5.','This season only · all opponents · no previous-season backfill · '+d.legend);
+  if(d.opp){
+    if(v)h+=table('LAST 5 GAMES VS '+d.opp+' · '+v+' ONLY · SAME AS TONIGHT',d.vsVenue,d.cols,true,false,'No earlier '+v.toLowerCase()+' games vs '+d.opp+' in the history.','Most recent meetings vs '+d.opp+' · '+v.toLowerCase()+' games only · '+d.history+' · display only');
+    h+=table('LAST 5 GAMES VS '+d.opp+' · ALL VENUES',d.vsAll,d.cols,true,false,'No earlier games vs '+d.opp+' in the history.','Most recent meetings vs '+d.opp+' · home and away · '+d.history+' · display only');
+  }
+  el.innerHTML=h;
+}
+function mount(body){
+  if(body.querySelector(':scope > .pxc'))return;
+  var card=body.closest('.nba-pc');if(!card)return;
+  var nm=card.querySelector('.nba-pc-name'),mt=card.querySelector('.nba-pc-meta');if(!nm)return;
+  var meta=(mt&&mt.textContent)||'',m=meta.match(/^\s*([A-Z]{2,4})(?:\s+vs\s+([A-Z]{2,4}))?/)||[],hv=meta.match(/· (HOME|AWAY)\b/);
+  var badge=card.querySelector('.nba-pc-badge'),face=card.querySelector('.nba-pc-hs img.face'),id=face&&face.src.match(/players\/full\/(\d+)/);
+  var play=card.querySelector('.nba-pc-play'),lm=play&&play.textContent.match(/(?:OVER|UNDER)\s+([0-9]+(?:\.[0-9]+)?)/i);
+  var q=new URLSearchParams({name:nm.textContent.trim(),team:m[1]||'',opp:m[2]||'',venue:hv?hv[1].charAt(0):'',market:badge?badge.textContent.trim():'',pid:id?id[1]:''}).toString();
+  var el=document.createElement('div');el.className='pxc';el.innerHTML='<div class="pxc-note">Loading season stats, ranks and last 5 games…</div>';body.appendChild(el);
+  var line=lm?Number(lm[1]):null;
+  if(CACHE[q]){render(el,CACHE[q],line);return;}
+  fetch('/api/player-extra?'+q,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(d){CACHE[q]=d;setTimeout(function(){delete CACHE[q];},600000);render(el,d,line);})
+    .catch(function(){el.innerHTML='<div class="pxc-note">Season stats and last 5 games are unavailable right now. Close and reopen the card to retry.</div>';});
+}
+var queued=false;
+function sweep(){queued=false;document.querySelectorAll('.nba-pc > .nba-pc-bd').forEach(mount);}
+new MutationObserver(function(){if(!queued){queued=true;setTimeout(sweep,30);}}).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+"""
+HTML = (lambda h, i: h[:i] + _PX_CARD_UI + h[i:])(HTML, HTML.rindex("</body>"))
