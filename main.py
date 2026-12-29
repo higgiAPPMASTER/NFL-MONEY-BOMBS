@@ -17547,7 +17547,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>&#127919; TE &amp; RB Rec Funnel</b><small>TE/RB receiving Overs vs soft defenses</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflNewSpecialCoach(&#39;te_rb_rec_funnel&#39;)">Overs</button></div></div>
         <div class="ncx-prow" style="--c:#ef4444"><div class="ncx-prow-info"><b>&#128293; Fade the Public · Traps</b><small>Heavy public Over juice vs strong Under edge</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openEdgeAngle(&#39;fade&#39;,&#39;Fade the Public (Juiced-Over Traps)&#39;)">Open</button></div></div>
         <div class="ncx-prow" style="--c:#8b5cf6"><div class="ncx-prow-info"><b>&#128279; Correlated Stacks · 2-Leg</b><small>Same-team QB + Pass Catcher Overs</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openEdgeAngle(&#39;stacks&#39;,&#39;Correlated Stacks (2-Leg Same-Team)&#39;)">Open</button></div></div>
-        <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Home and Road Warriors: 8 of last 10, good price</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('HOME_OVER')">Home Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('HOME_UNDER')">Home Unders</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('AWAY_OVER')">Away Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('AWAY_UNDER')">Away Unders</button></div></div>
+        <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Warriors (Overs) and Duds (Unders): 8 of last 10</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('HOME_OVER')">Home Warriors</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('HOME_UNDER')">Home Duds</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('AWAY_OVER')">Away Warriors</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('AWAY_UNDER')">Missing Home Duds</button></div></div>
       <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#129309; Consensus Plays</b><small>Exact plays ranked Top 10 across multiple boards</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openConsensus()">Open</button></div></div>
       </div>
       <div class="ncx-grid ncx-rows ncx-compact-pane" data-ncx-panel="pos" hidden>
@@ -26896,7 +26896,7 @@ def _wr_build(batch: dict) -> None:
 
 
 def _wr_ticket(p: dict, started: bool) -> dict:
-    where = "home" if p["venue"] == "Home" else "road"
+    where = "home" if p["venue"] == "Home" else "away"
     return {"board": "Home Warrior" if p["venue"] == "Home" else "Road Warrior",
             "dec": _bm_dec(p["odds"]), "parlay_odds": p["odds"], "locked": started, "score": p["score"],
             "tag": f"Hit this in {p['hits']} of his last 10 {where} games",
@@ -26927,8 +26927,8 @@ def _wr_today() -> dict:
                 t["tag"] += f" · {day}"
             tickets.append(t)
     return {"date": today, "stake": _T3_STAKE, "tickets": tickets,
-            "desc": ("Home and Road Warriors: hit the line in at least 8 of their last 10 home games (when "
-                     "playing at home) or road games (when away), priced -150 to +400. Best price for the hit "
+            "desc": ("Warriors (Overs) and Duds (Unders): hit the line in at least 8 of their last 10 home games (when "
+                     "playing at home) or away games (when away), priced -150 to +400. Best price for the hit "
                      "rate first. Updated when picks are run and locked at game time."
                      + (" Still checking players now; reopen in a minute." if _WR_STATE["running"] else ""))}
 
@@ -26980,7 +26980,10 @@ def _wr_view(out: dict, side: str = "") -> dict:
         for t in tickets:
             if t["legs"][0]["side"] in sides:
                 groups.setdefault((t["legs"][0]["side"] != "OVER", t["board"]), []).append(t)
-        return [t for k in sorted(groups) for t in sorted(groups[k], key=lambda t: -t["score"])[:10]]
+        names = {("Home Warrior", "OVER"): "Home Warrior", ("Road Warrior", "OVER"): "Away Warrior",
+                 ("Home Warrior", "UNDER"): "Home Dud", ("Road Warrior", "UNDER"): "Missing Home Dud"}
+        return [dict(t, board=names.get((t["board"], t["legs"][0]["side"]), t["board"]))
+                for k in sorted(groups) for t in sorted(groups[k], key=lambda t: -t["score"])[:10]]
     out = dict(out)
     if "tickets" in out:
         by_day = {}
@@ -27099,10 +27102,10 @@ _EA_UI = r"""
         <button type="button" class="ea-tab on" id="eaSideAll" onclick="eaSides('')">All</button>
         <button type="button" class="ea-tab" id="eaSideOVER" onclick="eaSides('OVER')">Top 10 Overs</button>
         <button type="button" class="ea-tab" id="eaSideUNDER" onclick="eaSides('UNDER')">Top 10 Unders</button>
-        <button type="button" class="ea-tab" id="eaSideHOME_OVER" style="display:none" onclick="eaSides('HOME_OVER')">Home Overs</button>
-        <button type="button" class="ea-tab" id="eaSideHOME_UNDER" style="display:none" onclick="eaSides('HOME_UNDER')">Home Unders</button>
-        <button type="button" class="ea-tab" id="eaSideAWAY_OVER" style="display:none" onclick="eaSides('AWAY_OVER')">Away Overs</button>
-        <button type="button" class="ea-tab" id="eaSideAWAY_UNDER" style="display:none" onclick="eaSides('AWAY_UNDER')">Away Unders</button>
+        <button type="button" class="ea-tab" id="eaSideHOME_OVER" style="display:none" onclick="eaSides('HOME_OVER')">Home Warriors</button>
+        <button type="button" class="ea-tab" id="eaSideHOME_UNDER" style="display:none" onclick="eaSides('HOME_UNDER')">Home Duds</button>
+        <button type="button" class="ea-tab" id="eaSideAWAY_OVER" style="display:none" onclick="eaSides('AWAY_OVER')">Away Warriors</button>
+        <button type="button" class="ea-tab" id="eaSideAWAY_UNDER" style="display:none" onclick="eaSides('AWAY_UNDER')">Missing Home Duds</button>
       </div>
     </div>
     <div class="ea-body" id="eaBody"></div>
@@ -27152,8 +27155,8 @@ return window._nhlCoachCard({stats:l.stats||[],name:(typeof window.mpaPlBtn==='f
 }
 var WG='',WN=0;
 function wHead(t,day){
-  if(!/Warrior$/.test(t.board||''))return '';
-  var g=t.board+'s &middot; '+(String(((t.legs||[])[0]||{}).side).toUpperCase()==='OVER'?'Overs':'Unders');
+  if(!/(Warrior|Dud)$/.test(t.board||''))return '';
+  var g=t.board+'s &middot; '+(/Dud$/.test(t.board)?'Unders':'Overs');
   if(day+'|'+g===WG){WN++;return '';}
   WG=day+'|'+g;WN=1;
   return '<div style="font-weight:900;font-size:1rem;color:#fff;margin:14px 0 6px">'+g+'</div>';
@@ -27171,7 +27174,7 @@ function paint(){
     tks.forEach(function(t,i){
       var pay=st*((Number(t.dec)||1)-1);
       h+=wHead(t,'');
-      h+='<div class="ea-card"><div class="ea-hdr"><b>#'+(/Warrior$/.test(t.board||'')?WN:i+1)+' '+esc(t.board||t.section||'Play')+(t.locked?' <span style="color:#fbbf24;font-size:.72rem">LOCKED</span>':'')+'</b>'
+      h+='<div class="ea-card"><div class="ea-hdr"><b>#'+(/(Warrior|Dud)$/.test(t.board||'')?WN:i+1)+' '+esc(t.board||t.section||'Play')+(t.locked?' <span style="color:#fbbf24;font-size:.72rem">LOCKED</span>':'')+'</b>'
         +'<span style="font-size:.8rem;color:#ffffff">Odds <b>'+esc(odds(t.parlay_odds))+'</b> &middot; Bet '+money(st)+' &middot; Pays '+money(pay)+'</span></div>'
         +(t.tag?'<div class="ea-tag" style="margin-bottom:6px">'+esc(t.tag)+'</div>':'')
         +legCards(t.legs)+'</div>';
@@ -38131,9 +38134,10 @@ def _x_boards(base: dict, only: str = "") -> dict:
         day = str(r.get("date"))
         if wanted(day):
             plays = sorted((r.get("detail") or {}).get("plays") or [], key=lambda p: -p["score"])
-            for venue, label in (("Home", "Home Warriors"), ("Away", "Road Warriors")):
+            for venue, side, label in (("Home", "OVER", "Home Warriors"), ("Away", "OVER", "Away Warriors"),
+                                       ("Home", "UNDER", "Home Duds"), ("Away", "UNDER", "Missing Home Duds")):
                 add(label, day, [dict(p, team=p.get("abbr") or "", tipoff=p.get("start"))
-                                 for p in plays if p.get("venue") == venue])
+                                 for p in plays if p.get("venue") == venue and p.get("side") == side])
 
     snaps = docs[_CP_SNAP_CAT]
     if only:
