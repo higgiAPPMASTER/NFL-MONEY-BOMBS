@@ -42232,30 +42232,53 @@ def _pxc_rank(values: dict, opp: str, title: str, focus: bool):
             "value": f"{values[opp]:.1f}", "focus": focus}
 
 
+_PXC_TOP, _PXC_TOP_LOCK = {}, __import__("threading").Lock()
+
+
+def _pxc_ranked(name: str, day: str) -> set:
+    """Markets where this player is in one of our Top 10s on that date."""
+    with _PXC_TOP_LOCK:
+        hit = _PXC_TOP.get(day)
+        if not hit or time.time() - hit[0] > 300:
+            found = {}
+            for rows in _t3_today_boards_raw(day).values():
+                for p in _t3_top(rows):
+                    found.setdefault(_t3_name(p.get("name")), set()).add(_slg_norm_stat(p.get("stat_key") or p.get("market") or p.get("stat") or p.get("category") or ""))
+            if len(_PXC_TOP) > 6:
+                _PXC_TOP.clear()
+            hit = _PXC_TOP[day] = (time.time(), found)
+    return hit[1].get(_t3_name(name), set())
+
+
 def _pxc_lines(name: str, market: str) -> tuple:
     start = datetime.fromisoformat(_t3_today())
     want = _t3_name(name) + "|"
     labels = {_slg_norm_stat(k): v for k, v in PROP_LABELS.items()}
+    labels["int_thrown"] = PROP_LABELS["player_pass_interceptions"]   # QB picks thrown
     books = {"bet99": "bet99", "bet99_ca_on": "bet99", "thescore": "theScore", "bet365": "bet365",
              "draftkings": "DraftKings", "fanduel": "FanDuel", "betmgm": "BetMGM", "caesars": "Caesars",
              "betrivers": "BetRivers", "ballybet": "Bally Bet"}
     for offset in (0, 1, 2, 3, 4, 5, 6, -1, -2):
         day = (start + timedelta(days=offset)).date().isoformat()
         quotes = _slg_read_book_quotes(day)
+        if not any(key.startswith(want) for key in quotes):
+            continue
+        ranked = _pxc_ranked(name, day)
         out = []
         for key, per_book in quotes.items():
             if not key.startswith(want):
                 continue
             stat = key[len(want):]
+            if stat not in ranked:
+                continue
             label = labels.get(stat, stat.replace("_", " ").title())
             rows = [{"line": q[0], "over": q[1], "under": q[2], "book": books.get(slug, slug)}
                     for slug, q in per_book.items() if len(q) >= 3]
             if rows:
                 rows.sort(key=lambda r: (float(r["line"]), r["book"]))
                 out.append({"label": label, "rows": rows, "focus": label.lower() == market.lower()})
-        if out:
-            out.sort(key=lambda m: (not m["focus"], m["label"]))
-            return out, day
+        out.sort(key=lambda m: (not m["focus"], m["label"]))
+        return out, day
     return [], _t3_today()
 
 
@@ -42406,8 +42429,8 @@ function table(title,games,cols,venueCol,short,empty,note){
   return h+'</tbody></table></div><div class="pxc-note">'+E(note)+'</div></div>';
 }
 function render(el,d,line){
-  var h='<div class="pxc-box"><span class="pxc-h">All Lines</span><span class="pxc-sub">Standard sportsbook lines only, every book</span>';
-  if(!d.lines.length)h+='<div class="pxc-note">No saved sportsbook lines for this player yet. Do a new run to load them.</div>';
+  var h='<div class="pxc-box"><span class="pxc-h">All Lines</span><span class="pxc-sub">Only the markets where he is in our Top 10s, every book</span>';
+  if(!d.lines.length)h+='<div class="pxc-note">No line to show. He is not in a Top 10 for this date, or no book line is saved yet.</div>';
   else{
     h+=d.lines.map(function(m,i){
       var bo={},bu={};
