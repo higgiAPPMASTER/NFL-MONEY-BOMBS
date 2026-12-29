@@ -41902,9 +41902,8 @@ _RD_UI = """
 </style>
 <script>
 (function(){
-var ROOT='.nba-pc,.nbc-card',pending=new Set(),queued=false;
+var ROOT='.nba-pc,.nbc-card',pending=new Set();
 function flush(){
-  queued=false;
   var els=new Set();
   pending.forEach(function(n){
     if(!n.isConnected)return;
@@ -41924,10 +41923,11 @@ function flush(){
     if(c[2])c[0].style.setProperty('letter-spacing','.02em','important');
   });
 }
-function add(n){if(n.nodeType===1){pending.add(n);if(!queued){queued=true;setTimeout(flush,30);}}}
-new MutationObserver(function(list){list.forEach(function(m){add(m.target);m.addedNodes.forEach(add);});})
+function add(n){if(n.nodeType===1)pending.add(n);}
+/* resize in the same turn the card is added, so it is never drawn small first */
+new MutationObserver(function(list){list.forEach(function(m){add(m.target);m.addedNodes.forEach(add);});flush();})
   .observe(document.documentElement,{childList:true,subtree:true});
-document.addEventListener('DOMContentLoaded',function(){add(document.body);});
+document.addEventListener('DOMContentLoaded',function(){add(document.body);flush();});
 })();
 </script>
 """
@@ -42502,9 +42502,8 @@ function mount(body){
     .then(function(d){CACHE[q]=d;setTimeout(function(){delete CACHE[q];},600000);render(el,d,line);})
     .catch(function(){el.innerHTML='<div class="pxc-note">Season stats and last 5 games are unavailable right now. Close and reopen the card to retry.</div>';});
 }
-var queued=false;
-function sweep(){queued=false;document.querySelectorAll('.nba-pc > .nba-pc-bd').forEach(mount);}
-new MutationObserver(function(){if(!queued){queued=true;setTimeout(sweep,30);}}).observe(document.documentElement,{childList:true,subtree:true});
+function sweep(){document.querySelectorAll('.nba-pc > .nba-pc-bd').forEach(mount);}
+new MutationObserver(sweep).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 """
