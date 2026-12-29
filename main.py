@@ -17547,7 +17547,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
         <div class="ncx-prow" style="--c:#22c55e"><div class="ncx-prow-info"><b>&#127919; TE &amp; RB Rec Funnel</b><small>TE/RB receiving Overs vs soft defenses</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="askNflNewSpecialCoach(&#39;te_rb_rec_funnel&#39;)">Overs</button></div></div>
         <div class="ncx-prow" style="--c:#ef4444"><div class="ncx-prow-info"><b>&#128293; Fade the Public · Traps</b><small>Heavy public Over juice vs strong Under edge</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openEdgeAngle(&#39;fade&#39;,&#39;Fade the Public (Juiced-Over Traps)&#39;)">Open</button></div></div>
         <div class="ncx-prow" style="--c:#8b5cf6"><div class="ncx-prow-info"><b>&#128279; Correlated Stacks · 2-Leg</b><small>Same-team QB + Pass Catcher Overs</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openEdgeAngle(&#39;stacks&#39;,&#39;Correlated Stacks (2-Leg Same-Team)&#39;)">Open</button></div></div>
-        <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Home and Road Warriors: 8 of last 10, good price</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openWarriors()">All</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('OVER')">Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('UNDER')">Unders</button></div></div>
+        <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#9876;&#65039; Team Warriors</b><small>Home and Road Warriors: 8 of last 10, good price</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('HOME_OVER')">Home Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('HOME_UNDER')">Home Unders</button><button type="button" class="nfl-coach-preset ncx-pbtn ov" onclick="openWarriors('AWAY_OVER')">Away Overs</button><button type="button" class="nfl-coach-preset ncx-pbtn un" onclick="openWarriors('AWAY_UNDER')">Away Unders</button></div></div>
       <div class="ncx-prow" style="--c:#f59e0b"><div class="ncx-prow-info"><b>&#129309; Consensus Plays</b><small>Exact plays ranked Top 10 across multiple boards</small></div><div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openConsensus()">Open</button></div></div>
       </div>
       <div class="ncx-grid ncx-rows ncx-compact-pane" data-ncx-panel="pos" hidden>
@@ -26965,9 +26965,14 @@ def _wr_record() -> dict:
 def _wr_view(out: dict, side: str = "") -> dict:
     """Top 10 Overs and Top 10 Unders for each day, or one side only."""
     side = str(side or "").upper()
+    venue, _, rest = side.partition("_")          # HOME_OVER, AWAY_UNDER, ...
+    board = {"HOME": "Home Warrior", "AWAY": "Road Warrior"}.get(venue) if rest else None
+    side = rest if board else side
     sides = (side,) if side in ("OVER", "UNDER") else ("OVER", "UNDER")
 
     def pick(tickets):
+        if board:
+            tickets = [t for t in tickets if t["board"] == board]
         if not any(t["board"].endswith("Warrior") for t in tickets):     # other boards using this view
             keep = [t for s in sides for t in [t for t in tickets if t["legs"][0]["side"] == s][:10]]
             return sorted(keep, key=lambda t: -t["score"])
@@ -27094,6 +27099,10 @@ _EA_UI = r"""
         <button type="button" class="ea-tab on" id="eaSideAll" onclick="eaSides('')">All</button>
         <button type="button" class="ea-tab" id="eaSideOVER" onclick="eaSides('OVER')">Top 10 Overs</button>
         <button type="button" class="ea-tab" id="eaSideUNDER" onclick="eaSides('UNDER')">Top 10 Unders</button>
+        <button type="button" class="ea-tab" id="eaSideHOME_OVER" style="display:none" onclick="eaSides('HOME_OVER')">Home Overs</button>
+        <button type="button" class="ea-tab" id="eaSideHOME_UNDER" style="display:none" onclick="eaSides('HOME_UNDER')">Home Unders</button>
+        <button type="button" class="ea-tab" id="eaSideAWAY_OVER" style="display:none" onclick="eaSides('AWAY_OVER')">Away Overs</button>
+        <button type="button" class="ea-tab" id="eaSideAWAY_UNDER" style="display:none" onclick="eaSides('AWAY_UNDER')">Away Unders</button>
       </div>
     </div>
     <div class="ea-body" id="eaBody"></div>
@@ -27108,6 +27117,10 @@ function legQ(){
   return q.length?'?'+q.join('&'):'';
 }
 function legBtns(){
+  var W=EA.kind==='warriors',L=['HOME_OVER','HOME_UNDER','AWAY_OVER','AWAY_UNDER'];
+  if(W&&L.indexOf(EA.side)<0)EA.side='HOME_OVER';
+  ['All','OVER','UNDER'].forEach(function(v){document.getElementById('eaSide'+v).style.display=W?'none':'';});
+  L.forEach(function(v){var b=document.getElementById('eaSide'+v);b.style.display=W?'':'none';b.classList.toggle('on',EA.side===v);});
   var m=document.getElementById('eaMode');if(m)m.style.display=EA.kind==='mistakes'?'inline-flex':'none';
   document.getElementById('eaLeg1').classList.toggle('on',EA.legs===1);
   document.getElementById('eaLeg2').classList.toggle('on',EA.legs===2);
