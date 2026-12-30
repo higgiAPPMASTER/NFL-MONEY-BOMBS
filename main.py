@@ -43322,7 +43322,7 @@ async def _rr_category_rows(client, auth: dict, missing: list) -> list:
         return name if not side or side.rstrip("s").lower() in name.lower() else f"{name} - {side}"
 
     slates = {"nba": [("big", "Big Nights"), ("small", "Small Nights")],
-              "nfl": [("thu", "Thursday"), ("sun", "Sunday"), ("mon", "Monday")]}.get(sport, [])
+              }.get(sport, [])  # NFL Thu/Sun/Mon left out: user choice
     tool = "Thu vs Sun vs Mon ROI" if sport == "nfl" else "Big vs Small Nights ROI"
     modes = (("top", "Top Picks"), ("top2", "Start at #2"), ("mix", "Mix (#1 / #2)"), ("full", "Full Category"))
     for method, tab in modes if slates else ():
@@ -43347,7 +43347,7 @@ async def _rr_category_rows(client, auth: dict, missing: list) -> list:
 def _rr_listed(key: str) -> bool:
     """Full Category ROI and Top 30 ROI Categories are Records, not Strategy and Bank."""
     parts = str(key).split("~")
-    return parts[0] != "cat" or (len(parts) > 3 and parts[1] == "r30" and bool(parts[3]))
+    return parts[0] != "cat" or (len(parts) > 3 and parts[1] == "r30" and parts[3] in ("big", "small"))
 
 
 async def _rr_category_plays(client, auth: dict, key: str, today: str) -> list:
