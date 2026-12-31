@@ -13974,129 +13974,6 @@ def _nfl_summarize_bets(bets: list) -> dict:
         "by_category": by_cat}
 
 
-@app.get("/api/bets")
-async def nfl_get_bets(request: Request, token: str = "", admin: str = "", settle: bool = True):
-    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-    if not _nfl_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    key = _nfl_bet_user_key(tok, admin)
-    try:
-        with _NFL_BET_LOCK:
-            snapshot = _nfl_load_bets(key)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-    # Settle OFF-lock (see NBA): ESPN calls (now cached) must not hold _NFL_BET_LOCK.
-    # Merge settled fields by id so a concurrently-added bet is never clobbered.
-    if settle and _nfl_settle_batch(snapshot):
-        # Apply ONLY bets settled to a terminal result this pass, and only onto a
-        # still-pending on-disk bet — never write pending/None back and never flip an
-        # already-terminal value (so a concurrent settle pass can't be clobbered).
-        settled = {b.get("id"): b for b in snapshot
-                   if b.get("id") and b.get("result") in ("WIN", "LOSS", "PUSH")}
-        if settled:
-            try:
-                with _NFL_BET_LOCK:
-                    current = _nfl_load_bets(key)
-                    for b in current:
-                        s = settled.get(b.get("id"))
-                        if s and b.get("result") not in ("WIN", "LOSS", "PUSH"):
-                            for f in ("result", "actual", "profit", "settled_at"):
-                                b[f] = s.get(f)
-                    _nfl_save_bets(key, current)
-            except RuntimeError as exc:
-                raise HTTPException(status_code=503, detail=str(exc))
-    snapshot.sort(key=lambda b: (b.get("date", ""), b.get("placed_at", "")), reverse=True)
-    return {"bets": snapshot, "summary": _nfl_summarize_bets(snapshot)}
-
-
-@app.post("/api/bets")
-async def nfl_add_bet(request: Request, token: str = "", admin: str = ""):
-    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-    if not _nfl_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    body = await request.json()
-    gp = str(body.get("stat_key") or body.get("market") or "")
-    gp = gp if gp in ("gp_winner", "gp_total") else ""
-    try:
-        stake = round(float(body.get("stake")), 2)
-        odds = int(round(float(body.get("odds"))))
-        line = None if gp == "gp_winner" else float(body.get("line"))
-    except Exception:
-        raise HTTPException(status_code=400, detail="stake, odds and line must be numbers")
-    if stake <= 0:
-        raise HTTPException(status_code=400, detail="Bet size must be greater than 0")
-    name = (body.get("name") or "").strip()
-    market = (body.get("market") or "").strip()
-    side = (body.get("side") or "OVER").strip().upper()
-    if gp:
-        market = gp
-        sides = ("HOME", "AWAY") if gp == "gp_winner" else ("OVER", "UNDER")
-        if not name or side not in sides or not body.get("home_abbr") or not body.get("away_abbr"):
-            raise HTTPException(status_code=400, detail="Invalid bet")
-    elif not name or market not in _NFL_BET_STAT_KEYS or side not in ("OVER", "UNDER"):
-        raise HTTPException(status_code=400, detail="Invalid bet")
-    bdate = (body.get("date") or _nfl_today()).strip()
-    bet = {"id": _bt_uuid.uuid4().hex[:12], "date": bdate,
-           "name": name, "pid": str(body.get("pid") or ""),
-           "team": (body.get("team") or "").strip(),
-           "opp": (body.get("opp") or "").strip(),
-           "category": (body.get("category") or _NFL_STAT_LABEL.get(market, "?")).strip(),
-           "side": side, "market": market,
-           "stat_label": (body.get("stat_label") or _NFL_STAT_LABEL.get(market, "")).strip(),
-           "line": line, "odds": odds, "stake": stake,
-           "placed_at": (body.get("placed_at") or _nfl_today()),
-           "result": "pending", "actual": None, "profit": None, "settled_at": None}
-    if gp:
-        bet.update({k: str(body.get(k) or "") for k in ("home_abbr", "away_abbr", "book")})
-    try:
-        _nfl_settle_bet(bet)
-    except Exception:
-        pass
-    key = _nfl_bet_user_key(tok, admin)
-    try:
-        with _NFL_BET_LOCK:
-            bets = _nfl_load_bets(key)
-            bets.append(bet)
-            _nfl_save_bets(key, bets)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-    return {"ok": True, "bet": bet}
-
-
-@app.delete("/api/bets/{bet_id}")
-async def nfl_delete_bet(bet_id: str, request: Request, token: str = "", admin: str = ""):
-    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-    if not _nfl_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    key = _nfl_bet_user_key(tok, admin)
-    try:
-        with _NFL_BET_LOCK:
-            bets = _nfl_load_bets(key)
-            new_bets = [b for b in bets if b.get("id") != bet_id]
-            if len(new_bets) != len(bets):
-                _nfl_save_bets(key, new_bets)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-    return {"ok": True}
-
-
-@app.get("/api/bets/summary")
-async def nfl_bets_summary(request: Request, token: str = "", admin: str = "", settle: bool = True):
-    tok = token or request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-    if not _nfl_bet_admin_ok(tok, admin):
-        raise HTTPException(status_code=403, detail="Admin only")
-    key = _nfl_bet_user_key(tok, admin)
-    try:
-        with _NFL_BET_LOCK:
-            bets = _nfl_load_bets(key)
-            if settle and _nfl_settle_batch(bets):
-                _nfl_save_bets(key, bets)
-            snapshot = list(bets)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-    return {"sport": "NFL", "summary": _nfl_summarize_bets(snapshot)}
-
-
 @app.get("/api/gp-record")
 async def nfl_gp_record(grade: bool = False, date_str: str = "", system: str = "OLD"):
     """Standalone NFL Game Predictor winner and total record."""
@@ -17059,7 +16936,6 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item admin-only" style="--c:#d97706" onclick="_nflNavGo(openNflParlay)">&#127920; Auto Parlay Builder</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#eab308" onclick="_nflNavGo(openNflRoleRisk)">&#9888; Pregame Role Risk Monitor</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#db2777" onclick="_nflNavGo(openNflTeamRanks)">&#128202; Team Rankings</button>
-        <button type="button" role="menuitem" class="nfl-menu-item admin-only" style="--c:#0e7490" onclick="_nflNavGo(openNflMyBets)">&#128176; My Bets</button>
       </div>
     </div>
   </div>
@@ -17422,15 +17298,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')_nflNavGo(nu
    .nfl-trk-compact td:before{content:attr(data-label);color:#ffffff;font-size:.66rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
  }
 </style>
-<div id="nfl-mybets-card" style="display:none;max-width:960px;margin:18px auto 0;padding:0 16px">
-  <div class="card" style="padding:20px 22px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <h2 style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;color:#fff">&#128176; My Bets</h2>
-      <button onclick="document.getElementById(&#39;nfl-mybets-card&#39;).style.display=&#39;none&#39;" style="background:#1f2937;border:none;color:#ffffff;border-radius:8px;padding:8px 11px;font-size:.9rem;cursor:pointer">&#215;</button>
-    </div>
-    <div id="nfl-mybets-body"><p style="color:#ffffff;font-size:.85rem">Loading&#8230;</p></div>
-  </div>
-</div>
 <main>
   <div class="hero">
     <h1>NFL <span>Money Bombs</span></h1>
@@ -20731,50 +20598,8 @@ function _openNflGamePred(i){
 }
 function _nflGpBetForm(key){
   var src=(window.__NFL_GP_BET__||{})[key]; if(!src) return;
-  window.__NFL_BET_CUR__=src;
-  var ov=document.getElementById('nfl-bet-modal');
-  if(!ov){
-    ov=document.createElement('div');ov.id='nfl-bet-modal';
-    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:10001;display:flex;align-items:center;justify-content:center;padding:16px';
-    ov.onclick=function(e){if(e.target===ov)ov.style.display='none';};
-    document.body.appendChild(ov);
-  }
-  var pickTxt=src.side+(src.line!=null?' '+src.line:'')+' '+(src.stat_label||'');
-  ov.innerHTML=`<div style="background:#161616;border:1px solid #0e7490;border-radius:16px;max-width:360px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.7)">
-    <div style="font-weight:900;color:#ffffff;font-size:1rem;margin-bottom:4px">Track Game Predictor Bet</div>
-    <div style="color:#7c3aed;font-weight:800;font-size:.85rem;margin-bottom:14px">${_esc(src.name)}</div>
-    <div style="background:#0a1120;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:.8rem;color:#ffffff">
-      Pick: <b style="color:#ffffff">${_esc(pickTxt)}</b>
-    </div>
-    <label style="font-size:.72rem;color:#ffffff;font-weight:600">Odds (American)
-      <input id="nfl-gp-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem">
-    </label>
-    <label style="font-size:.72rem;color:#ffffff;font-weight:600;margin-top:10px;display:block">Bet size ($)
-      <input id="nfl-gp-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem">
-    </label>
-    <div id="nfl-gp-bet-msg" style="font-size:.76rem;color:#f87171;min-height:1em;margin-top:6px"></div>
-    <div style="display:flex;gap:10px;margin-top:14px">
-      <button onclick="document.getElementById('nfl-bet-modal').style.display='none'" style="flex:1;background:#1e293b;color:#ffffff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer">Cancel</button>
-      <button onclick="_nflGpSaveBet()" style="flex:2;background:#0e7490;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer;font-size:.92rem">Log Bet</button>
-    </div>
-  </div>`;
-  ov.style.display='flex';
-}
-function _nflGpSaveBet(){
-  var src=window.__NFL_BET_CUR__; if(!src) return;
-  var odds=parseFloat(document.getElementById('nfl-gp-bet-odds').value);
-  var stake=parseFloat(document.getElementById('nfl-gp-bet-stake').value);
-  var msg=document.getElementById('nfl-gp-bet-msg');
-  if(isNaN(odds)||isNaN(stake)||stake<=0){if(msg)msg.textContent='Enter valid odds and stake.';return;}
-  var payload=Object.assign({},src,{market:src.stat_key,odds:Math.round(odds),stake:stake,placed_at:new Date().toISOString()});
-  fetch('/api/bets'+_nflBetAuthQS(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
-    .then(function(){
-      document.getElementById('nfl-bet-modal').style.display='none';
-      _nflBetToast('Bet logged');
-      var mb=document.getElementById('nfl-mybets-card');
-      if(mb&&mb.style.display!=='none') openNflMyBets(false);
-    }).catch(function(){if(msg)msg.textContent='Bet not saved. Please try again.';});
+  var tot=src.stat_key==='gp_total';
+  mptTrack({date:src.date,name:src.name,team:tot?src.away_abbr:src.team,opp:tot?src.home_abbr:src.opp,market:src.stat_label,side:src.side,line:src.line,odds:src.odds,book:src.book},'Game Predictor');
 }
 function _renderNflGamePredictor(d){
   var card=document.getElementById('nfl-gp-card');
@@ -22295,17 +22120,6 @@ function nflToggle(n){
 function _nflEsc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function _esc(s){return _nflEsc(s==null?'':String(s));}
 function _nflMoney(v){var n=Number(v)||0;return(n>=0?'$':'\u2212$')+Math.abs(n).toFixed(2);}
-function _nflBetAuthQS(){
-  var tok=localStorage.getItem('__mpa_token')||'';
-  var adm=new URLSearchParams(location.search).get('admin')||'';
-  return '?token='+encodeURIComponent(tok)+(adm?('&admin='+encodeURIComponent(adm)):'');
-}
-function _nflBetToast(msg){
-  var t=document.createElement('div');t.textContent=msg;
-  t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#0e7490;color:#fff;padding:10px 20px;border-radius:10px;font-weight:700;font-size:.85rem;z-index:99999;white-space:nowrap;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.5)';
-  document.body.appendChild(t);
-  setTimeout(function(){t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(function(){t.remove();},400);},2200);
-}
 var _nflBetN=0;
 window.__NFL_BET_SRC__=window.__NFL_BET_SRC__||{};
 function _nflBetBtn(p,forceSide){
@@ -22319,144 +22133,11 @@ function _nflBetBtn(p,forceSide){
     category:(p.mkt||p.label||''),side:side,market:p.market,stat_label:(p.mkt||p.label||''),
     line:p.realLine,odds:(odds!=null?odds:null),date:(p.slate_date||window.__NFL_DATE__||'')
   };
-  return '<button data-betkey="'+k+'" class="admin-only" onclick="event.stopPropagation();_nflBetForm(this.dataset.betkey)" style="background:#0e7490;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:.7rem;font-weight:800;cursor:pointer">Track Bet</button>';
+  return '<button data-betkey="'+k+'" onclick="event.stopPropagation();_nflBetForm(this.dataset.betkey)" style="background:#0e7490;color:#fff;border:none;border-radius:8px;padding:6px 10px;font-size:.7rem;font-weight:800;cursor:pointer">Track Bet</button>';
 }
 function _nflBetForm(key){
   var src=(window.__NFL_BET_SRC__||{})[key]; if(!src) return;
-  window.__NFL_BET_CUR__=src;
-  var ov=document.getElementById('nfl-bet-modal');
-  if(!ov){
-    ov=document.createElement('div'); ov.id='nfl-bet-modal';
-    ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
-    ov.onclick=function(e){if(e.target===ov)ov.style.display='none';};
-    document.body.appendChild(ov);
-  }
-  var pickTxt=src.side+' '+src.line+' '+(src.stat_label||'');
-  ov.innerHTML=`<div style="background:#161616;border:1px solid #0e7490;border-radius:16px;max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:16px 18px;border-bottom:1px solid #2a2a2a">
-      <div>
-        <div style="font-weight:800;color:#fff;font-size:1.02rem">${_nflEsc(src.name)}</div>
-        <div style="color:#67e8f9;font-size:.82rem;font-weight:800;margin-top:2px">${_nflEsc(pickTxt)}</div>
-        <div style="color:#ffffff;font-size:.72rem;margin-top:2px">${_nflEsc(src.category||'')}${src.opp?' &middot; vs '+_nflEsc(src.opp):''}${src.date?' &middot; '+src.date:''}</div>
-      </div>
-      <button onclick="document.getElementById('nfl-bet-modal').style.display='none'" style="background:#1f2937;border:none;color:#ffffff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:1rem">&#215;</button>
-    </div>
-    <div style="padding:16px 18px;display:grid;gap:12px">
-      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Odds (American)<input id="nfl-bet-odds" type="number" value="${src.odds!=null?src.odds:''}" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fbbf24;font-family:monospace;font-weight:700;font-size:.95rem"></label>
-      <label style="font-size:.72rem;color:#ffffff;font-weight:600">Bet size ($)<input id="nfl-bet-stake" type="number" min="0" step="0.01" placeholder="e.g. 50" style="display:block;width:100%;margin-top:5px;background:#0b0b0b;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fff;font-weight:700;font-size:.95rem"></label>
-      <div id="nfl-bet-payout" style="font-size:.78rem;color:#ffffff;min-height:1em"></div>
-      <div id="nfl-bet-msg" style="font-size:.76rem;color:#f87171;min-height:1em"></div>
-      <button id="nfl-bet-save" onclick="_nflSaveBet()" style="background:#0e7490;color:#fff;border:none;border-radius:9px;padding:11px;font-weight:800;cursor:pointer;font-size:.92rem">Log Bet</button>
-    </div>
-  </div>`;
-  ov.style.display='flex';
-  var so=document.getElementById('nfl-bet-odds'),ss=document.getElementById('nfl-bet-stake');
-  function _calc(){
-    var o=parseFloat(so.value),s=parseFloat(ss.value);
-    var pay=document.getElementById('nfl-bet-payout');
-    if(!isFinite(o)||!isFinite(s)||s<=0){pay.textContent='';return;}
-    var win=o>0?s*(o/100):s*(100/Math.abs(o));
-    pay.innerHTML='To win <strong style="color:#4ade80">$'+win.toFixed(2)+'</strong> &middot; total payout <strong style="color:#ffffff">$'+(s+win).toFixed(2)+'</strong>';
-  }
-  so.oninput=_calc;ss.oninput=_calc;_calc();
-  setTimeout(function(){ss.focus();},50);
-}
-async function _nflSaveBet(){
-  var src=window.__NFL_BET_CUR__;if(!src) return;
-  var o=parseFloat(document.getElementById('nfl-bet-odds').value);
-  var s=parseFloat(document.getElementById('nfl-bet-stake').value);
-  var msg=document.getElementById('nfl-bet-msg');
-  if(!isFinite(o)){msg.textContent='Enter the odds.';return;}
-  if(!isFinite(s)||s<=0){msg.textContent='Enter a bet size greater than 0.';return;}
-  var btn=document.getElementById('nfl-bet-save');btn.disabled=true;btn.textContent='Saving\u2026';
-  try{
-    var body=Object.assign({},src,{odds:Math.round(o),stake:s,placed_at:new Date().toISOString()});
-    var res=await fetch('/api/bets'+_nflBetAuthQS(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(!res.ok){throw new Error(await res.text());}
-    document.getElementById('nfl-bet-modal').style.display='none';
-    _nflBetToast('\u2705 Bet logged');
-    var mb=document.getElementById('nfl-mybets-card');
-    if(mb&&mb.style.display!=='none') openNflMyBets(false);
-  }catch(e){msg.textContent=(e.message||'Save failed');btn.disabled=false;btn.textContent='Log Bet';}
-}
-async function openNflMyBets(scroll){
-  var card=document.getElementById('nfl-mybets-card');if(!card) return;
-  card.style.display='block';
-  if(scroll!==false) card.scrollIntoView({behavior:'smooth',block:'start'});
-  document.getElementById('nfl-mybets-body').innerHTML='<p style="color:#ffffff;font-size:.85rem">Loading\u2026</p>';
-  try{
-    var res=await fetch('/api/bets'+_nflBetAuthQS());
-    if(!res.ok){
-      var t=await res.text();
-      if(res.status===403) t='Session expired \u2014 reopen from hub';
-      throw new Error(t);
-    }
-    window.__NFL_MYBETS__=await res.json();
-    renderNflMyBets(window.__NFL_MYBETS__);
-  }catch(e){
-    document.getElementById('nfl-mybets-body').innerHTML='<p style="color:#f87171;padding:16px">'+(e.message||'Error loading bets')+'</p>';
-  }
-}
-function _nflBetOddsDisp(o){return o!=null?((o>0?'+':'')+o):'\u2014';}
-function _nflResColor(r){return r==='WIN'?'#4ade80':(r==='LOSS'?'#f87171':(r==='PUSH'?'#facc15':'#ffffff'));}
-function _nflStatBox(lbl,val,clr){
-  return '<div style="background:#0e0e0e;border-radius:10px;padding:10px 14px;min-width:92px">'
-    +'<div style="font-size:.64rem;color:#ffffff;text-transform:uppercase;letter-spacing:.08em">'+lbl+'</div>'
-    +'<div style="font-size:1.12rem;font-weight:800;color:'+(clr||'#ffffff')+'">'+val+'</div></div>';
-}
-function renderNflMyBets(d){
-  var s=d.summary||{};var bets=d.bets||[];
-  var roiTxt=s.roi!=null?((s.roi>0?'+':'')+s.roi+'%'):'\u2014';
-  var roiClr=s.roi==null?'#ffffff':(s.roi>0?'#4ade80':(s.roi<0?'#f87171':'#facc15'));
-  var netClr=(s.profit||0)>0?'#4ade80':((s.profit||0)<0?'#f87171':'#ffffff');
-  var recTxt=(s.wins||0)+'-'+(s.losses||0)+(s.push?('-'+s.push+'P'):'');
-  var head='<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px">'
-    +_nflStatBox('Record',recTxt,'#ffffff')
-    +_nflStatBox('Pending',(s.pending||0),'#ffffff')
-    +_nflStatBox('Staked',_nflMoney(s.staked||0),'#ffffff')
-    +_nflStatBox('Net',_nflMoney(s.profit||0),netClr)
-    +_nflStatBox('Returned',_nflMoney(s.returned||0),'#ffffff')
-    +_nflStatBox('ROI',roiTxt,roiClr)
-    +'<div style="margin-left:auto"><button onclick="downloadNflMyBetsCSV()" style="background:#0e7490;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:.78rem;font-weight:700;cursor:pointer">&#11015; CSV</button></div>'
-    +'</div>';
-  var bc=_nflWinOrder(s.by_category||[],function(c){return {w:c.wins,l:c.losses};}).map(function(c){
-    var croi=c.roi!=null?((c.roi>0?'+':'')+c.roi+'%'):'\u2014';
-    var cclr=c.roi==null?'#ffffff':(c.roi>0?'#4ade80':(c.roi<0?'#f87171':'#facc15'));
-    return '<tr><td style="font-weight:600">'+_nflEsc(c.category)+'</td>'
-      +'<td style="font-family:monospace">'+c.wins+'-'+c.losses+(c.push?('-'+c.push+'P'):'')+'</td>'
-      +'<td style="font-family:monospace;color:#ffffff">'+(c.pending||0)+'</td>'
-      +'<td style="font-family:monospace">'+_nflMoney(c.staked)+'</td>'
-      +'<td style="font-family:monospace;color:'+((c.profit||0)>=0?'#4ade80':'#f87171')+'">'+_nflMoney(c.profit)+'</td>'
-      +'<td style="font-family:monospace;font-weight:700;color:'+cclr+'">'+croi+'</td></tr>';
-  }).join('');
-  var bcHtml=bc?'<div style="overflow-x:auto;margin-bottom:18px"><table class="nfl-bets-tbl"><thead><tr><th>Category</th><th>W-L</th><th>Pend</th><th>Staked</th><th>Net</th><th>ROI</th></tr></thead><tbody>'+bc+'</tbody></table></div>':'';
-  var rows=bets.map(function(b){
-    var res=b.result||'pending';
-    var delBtn='<button data-delid="'+b.id+'" onclick="_nflDeleteBet(this.dataset.delid)" title="Remove" style="background:none;border:none;color:#ffffff;cursor:pointer;font-size:1rem">&#10006;</button>';
-    var pk=b.market==='gp_winner'?(b.team||'')+' to Win':b.side+' '+b.line+' '+(b.stat_label||'');
-    var actTxt=b.actual!=null?(' <span style="color:#ffffff;font-weight:400;font-size:.72rem">('+b.actual+')</span>'):'';
-    return '<tr>'
-      +'<td style="white-space:nowrap;color:#ffffff;font-family:monospace;font-size:.76rem">'+(b.date||'')+'</td>'
-      +'<td style="font-weight:600">'+_nflEsc(b.name||'')+'<div style="font-size:.68rem;color:#ffffff">'+_nflEsc(b.category||'')+'</div></td>'
-      +'<td style="font-size:.82rem">'+_nflEsc(pk)+'</td>'
-      +'<td style="font-family:monospace">'+_nflBetOddsDisp(b.odds)+'</td>'
-      +'<td style="font-family:monospace">'+_nflMoney(b.stake)+'</td>'
-      +'<td style="font-weight:800;color:'+_nflResColor(res)+'">'+(res==='pending'?'pending':res)+actTxt+'</td>'
-      +'<td style="font-family:monospace;font-weight:700;color:'+((b.profit||0)>=0?'#4ade80':'#f87171')+'">'+(b.profit!=null?_nflMoney(b.profit):'\u2014')+'</td>'
-      +'<td>'+delBtn+'</td></tr>';
-  }).join('');
-  var rowsHtml=bets.length
-    ?'<div style="overflow-x:auto"><table class="nfl-bets-tbl"><thead><tr><th>Date</th><th>Player</th><th>Pick</th><th>Odds</th><th>Stake</th><th>Result</th><th>Profit</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    :'<p style="color:#ffffff;padding:16px">No bets logged yet. Click <strong style="color:#67e8f9">Track Bet</strong> on any pick card to start.</p>';
-  document.getElementById('nfl-mybets-body').innerHTML=head+bcHtml+rowsHtml;
-}
-async function _nflDeleteBet(id){
-  if(!confirm('Remove this bet from your log?')) return;
-  try{
-    var res=await fetch('/api/bets/'+encodeURIComponent(id)+_nflBetAuthQS(),{method:'DELETE'});
-    if(!res.ok) throw new Error(await res.text());
-    openNflMyBets(false);
-  }catch(e){alert(e.message||'Delete failed');}
+  mptTrack({date:src.date,name:src.name,team:src.team,opp:src.opp,market:src.stat_label||src.category,side:src.side,line:src.line,odds:src.odds,book:src.book},src.category);
 }
 // ── NFL Track Record ──────────────────────────────────────────────────────────
 var _nflTrkData=null,_nflTrkTabMode='cat',_nflTrkReplayDate='',_nflTrkLoadSeq=0;
@@ -23488,22 +23169,6 @@ function _nflTrkListHtml(decided,stake){
   return order.map(groupBlock).join('');
 }
 
-function downloadNflMyBetsCSV(){
-  var d=window.__NFL_MYBETS__;if(!d){alert('Open My Bets first.');return;}
-  var rows=[['Date','Player','Team','Category','Side','Pick','Odds','Stake','Result','Actual','Profit']];
-  (d.bets||[]).forEach(function(b){
-    rows.push([b.date||'',b.name||'',b.team||'',b.category||'',b.side||'',
-      b.market==='gp_winner'?(b.team||'')+' to Win':b.side+' '+b.line+' '+(b.stat_label||''),
-      b.odds!=null?b.odds:'',b.stake!=null?b.stake:'',
-      b.result||'',b.actual!=null?b.actual:'',b.profit!=null?b.profit:'']);
-  });
-  function _c(v){var sv=String(v==null?'':v);if(/[,"\\n]/.test(sv))sv='"'+sv.replace(/"/g,'""')+'"';return sv;}
-  var csv=rows.map(function(r){return r.map(_c).join(',');}).join('\\r\\n');
-  var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a');a.href=url;a.download='nfl-my-bets.csv';
-  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
-}
 document.addEventListener('DOMContentLoaded',function(){
   var dp=document.getElementById('nflTrkDate');
   if(dp){dp.value=_nflTodayLocal();
@@ -40337,7 +40002,7 @@ window.openNflLadder=function(key){
   if(real||p.dispLine!=null)body+=sec(_nflDefenseSplitHtml(p));
   body+=sec(_nflOffenseContextHtml(p));
   var bm=_nflBetBtn(p).match(/data-betkey="([^"]+)"/);
-  if(window.IS_ADMIN&&bm)body+='<button type="button" class="nba-pc-bet admin-only" onclick="_nflCardBet(&#39;'+bm[1]+'&#39;)">Open exact bet form</button>';
+  if(bm)body+='<button type="button" class="nba-pc-bet" onclick="_nflCardBet(&#39;'+bm[1]+'&#39;)">Track Bet</button>';
   var badge='<span class="nba-pc-badge">'+E(p.mkt)+'</span>'+fmtTag(p.tag)+extraBadges(p,'nba-pc-badge');
   var meta=E(p.team||'NFL')+(p.opponent?' vs '+E(p.opponent):'')+(l?' · '+l.toUpperCase():'')+(pos(p)?' · '+E(pos(p)):'')+(tipTxt(p)?' · '+E(tipTxt(p)):'');
   var was=document.getElementById('nflLadOv');if(was)closeNflLadder();
@@ -44469,6 +44134,10 @@ from fastapi.responses import JSONResponse
 _MT_SPORT = "NFL"
 def _mt_grade_fields(leg):
     raw = leg["market"]
+    if raw in ("to Win", "Point Total"):
+        home = leg["opp"] if raw == "to Win" and leg["side"] == "AWAY" else leg["team"] if raw == "to Win" else leg["opp"]
+        away = leg["team"] if home == leg["opp"] else leg["opp"]
+        return {"market": "gp_winner" if raw == "to Win" else "gp_total", "home_abbr": home, "away_abbr": away}
     if raw in PROP_LABELS:
         return {"market": raw}
     label = re.sub(r"^(QB|RB|WR|TE)\s+", "", raw).strip().lower()
@@ -44793,6 +44462,39 @@ async def bet_tracker_grade(request: Request, everywhere: int = 0):
     return JSONResponse({"graded": graded, "failed": failed})
 
 
+@app.get("/api/bets")
+async def bet_tracker_summary(request: Request):
+    """Read by the hub's My Record: this sport's totals from the Bet Tracker."""
+    user = _mt_user(request)
+
+    def work():
+        try:
+            _mt_grade_mine(user)
+        except Exception as exc:
+            print(f"[tracker] summary grading failed: {exc}")
+        out = {"wins": 0, "losses": 0, "push": 0, "pending": 0, "staked": 0.0, "profit": 0.0, "returned": 0.0, "roi": None}
+        risk = 0.0
+        for s in _mt_slips(user):
+            if min(l["sport"] for l in s["legs"]) != _MT_SPORT:
+                continue
+            res, stake = s.get("result"), float(s.get("stake") or 0)
+            if res not in _MT_DONE or s.get("profit") is None:
+                out["pending"] += 1
+                continue
+            out["wins" if res == "WIN" else "losses" if res == "LOSS" else "push"] += 1
+            out["staked"] += stake
+            out["profit"] += s["profit"]
+            out["returned"] += stake + s["profit"]
+            if res in ("WIN", "LOSS"):
+                risk += stake
+        for k in ("staked", "profit", "returned"):
+            out[k] = round(out[k], 2)
+        out["roi"] = round(out["profit"] / risk * 100, 1) if risk else None
+        return {"bets": [], "summary": out}
+
+    return JSONResponse(await asyncio.to_thread(work))
+
+
 _MT_UI = r"""
 <style>
 #mptOv,#mptAsk{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:10150;overflow:auto;display:none;color:#ffffff;font-family:inherit;-webkit-overflow-scrolling:touch}
@@ -45024,6 +44726,16 @@ window.mptAskSave=function(){
   if(!ASK||ASK.busy)return;if(!(ASK.stake>0)){toast('Enter a stake first.');return;}
   ASK.busy=true;
   api('/api/tracker/add',{slips:slips()}).then(function(j){mptAskClose();toast(j.added+' added to your tracker'+(j.duplicates?'. '+j.duplicates+' already there':''));}).catch(function(e){if(ASK)ASK.busy=false;fail(e);});
+};
+
+/* the Track Bet button on pick cards */
+window.mptDay=function(v){
+  v=String(v||'');var d=v.indexOf('T')>0?new Date(v):null;
+  if(d&&!isNaN(d))return d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+  var m=/^\d{4}-\d{2}-\d{2}/.exec(v);return m?m[0]:today();
+};
+window.mptTrack=function(l,source){
+  openAsk([[{sport:SPORT,date:window.mptDay(l.date),name:l.name,team:l.team,opp:l.opp,market:l.market,side:l.side,line:l.line,odds:l.odds,book:l.book}]],source||'');
 };
 
 /* put the add buttons on every ticket that shows full picks */
