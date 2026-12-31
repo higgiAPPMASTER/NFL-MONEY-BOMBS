@@ -44263,7 +44263,6 @@ async def proven_plays(request: Request):
 
 _PRV_UI = r"""
 <style>
-.prv-open{display:block;width:100%;margin:0 0 12px;background:#c29530;color:#111111;border:0;border-radius:10px;padding:13px;font-weight:900;font-size:1rem;cursor:pointer}
 #prvOv{display:none;position:fixed;inset:0;z-index:10090;background:rgba(0,0,0,.82);overflow:auto;padding:24px 10px}
 #prvBox{max-width:760px;margin:0 auto;background:#111827;border:2px solid #c29530;border-radius:14px;padding:14px;color:#ffffff;font-family:system-ui,sans-serif}
 #prvBox .prv-bar{display:flex;gap:8px;align-items:center}
@@ -44317,13 +44316,15 @@ _PRV_UI = r"""
 
 
 def _prv_add_button(card_html: str) -> str:
-    import re as _re
-    card = _re.search(r'<(?:div|section)[^<>]*id="nflCoachCard"[^<>]*>', card_html)
-    if not card:
-        print("[proven] button not added: Edge Coach layout changed")
+    item = ('\n      <div class="ncx-prow" style="--c:#c29530"><div class="ncx-prow-info"><b>&#127942; Proven Plays</b><small>Today&#39;s picks and each method&#39;s record</small></div>'
+            '<div class="ncx-pills"><button type="button" class="nfl-coach-preset ncx-pbtn" onclick="openProven()">Open</button></div></div>')
+    at = card_html.find('onclick="openConsensus()"')
+    stop = card_html.find("</div></div>", at) if at >= 0 else -1
+    if stop < 0:
+        print("[proven] list item not added: Edge Coach layout changed")
         return card_html
-    button = '\n<button type="button" class="prv-open" onclick="openProven()">&#127942; Proven Plays</button>'
-    return card_html[:card.end()] + button + card_html[card.end():]
+    stop += len("</div></div>")
+    return card_html[:stop] + item + card_html[stop:]
 
 
 def _prv_add_ui(page: str) -> str:
