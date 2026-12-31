@@ -42885,7 +42885,7 @@ def _fc_today_plays(key, size, start):
             else:
                 dec *= _t3_dec(o)
             legs.append({"name": p.get("name"), "team": p.get("team"), "opp": p.get("opp"),
-                         "market": p.get("market"), "side": p.get("_side"), "line": p.get("line"),
+                         "market": PROP_LABELS.get(p.get("market"), p.get("market")), "side": p.get("_side"), "line": p.get("line"),
                          "odds": None if o is None else int(o), "book": p.get("book") or "",
                          "result": _t3_result(p.get("result")) or ""})
         total = None
