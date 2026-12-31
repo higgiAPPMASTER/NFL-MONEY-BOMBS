@@ -4355,6 +4355,11 @@ _NFL_WX_RUSH = {"player_rush_yds", "player_rush_attempts", "player_rush_longest"
 _NFL_WX_RUSH_BOOST = 1.15   # extra carries in heavy rain / wind
 _NFL_WX_LEAD_SHARE = 0.70   # lead back's share of his team's RB carries
 
+def _nfl_weather_bad(alert, level):
+    """The real bad-weather warning: high wind, or heavy rain/snow."""
+    alert = str(alert or "")
+    return "HIGH WIND" in alert or (level == "high" and ("RAIN" in alert or "SNOW" in alert))
+
 def _nfl_weather_mode(snapshot, market):
     """True when this game carries a bad-weather warning and the market follows weather rules."""
     if not snapshot or snapshot.get("status") != "OK" or snapshot.get("protected"):
@@ -11813,6 +11818,7 @@ def _nfl_coach_hist_candidates(picks):
             "weather_base_projection": pick.get("weatherBaseProjection"),
             "weather_adjustment": pick.get("weatherAdjustment"),
             "weather_severity": pick.get("weatherSeverity"),
+            "weather_bad": _nfl_weather_bad(pick.get("weatherAlert"), pick.get("weatherAlertLevel")),
             "weather_label": pick.get("weatherLabel", ""),
             "weather_summary": pick.get("weatherSummary", ""),
             "weather_status": pick.get("weatherStatus", "UNAVAILABLE"),
@@ -11984,7 +11990,7 @@ def _nfl_coach_hist_select(candidates, category, alternate=False, limit=10):
         elif category == "bad_weather_unders":
             rows = [dict(row) for row in candidates
                     if not row.get("alternate") and row.get("side") == "UNDER"
-                    and int(row.get("weather_severity") or 0) >= 1
+                    and row.get("weather_bad")
                     and _nfl_coach_hist_family(row.get("market_label")) in ("pass", "rec", "kick")]
             rows.sort(key=lambda x: (
                 int(x.get("weather_severity") or 0),
@@ -18270,7 +18276,7 @@ function _nflCoachParlayCandidates(){
     coach_under_movement:select(positive.filter(function(p){return standard(p)&&p.lineMovementAvailable&&p.side==='UNDER'&&Number(p.lineMove)<0;}),byMove,10),
     matchup_funnels:select(allCoach.filter(function(p){return p.funnelMatch&&!p.isAlternate;}),function(a,b){return _nflFunnelCoachScore(b)-_nflFunnelCoachScore(a)||b.appProb-a.appProb;},10),
     next_man_up:select(allCoach.filter(function(p){return standard(p)&&p.side==='OVER'&&Number((p.source||{}).injuryOpportunityFactor||1)>1.0;}),function(a,b){return (Number((b.source||{}).injuryOpportunityFactor||1)-Number((a.source||{}).injuryOpportunityFactor||1))||(b.appProb-a.appProb);},10),
-    bad_weather_unders:select(allCoach.filter(function(p){var fam=_nflCoachFamily(p.market);return standard(p)&&p.side==='UNDER'&&Number((p.source||{}).weatherSeverity||0)>=1&&(fam==='pass'||fam==='rec'||fam==='kick');}),function(a,b){return (Number((b.source||{}).weatherSeverity||0)-Number((a.source||{}).weatherSeverity||0))||(b.appProb-a.appProb);},10),
+    bad_weather_unders:select(allCoach.filter(function(p){var fam=_nflCoachFamily(p.market);return standard(p)&&p.side==='UNDER'&&_nflBadWeather(p.source)&&(fam==='pass'||fam==='rec'||fam==='kick');}),function(a,b){return (Number((b.source||{}).weatherSeverity||0)-Number((a.source||{}).weatherSeverity||0))||(b.appProb-a.appProb);},10),
     te_rb_rec_funnel:select(allCoach.filter(function(p){var s=p.source||{},pos=String(p.position||s.position||'').toUpperCase();return standard(p)&&p.side==='OVER'&&(pos==='TE'||pos==='RB')&&_nflCoachFamily(p.market)==='rec'&&(Number(s.defRank||0)>=23||Number(s.defAdj||0)>0);}),function(a,b){return (Number((b.source||{}).defRank||0)-Number((a.source||{}).defRank||0))||(b.appProb-a.appProb);},10),
     hot_form:_nflHcCoachPick(_nflHcCoachProps('HOT'),null,'parlay'),
     cold_form:_nflHcCoachPick(_nflHcCoachProps('COLD'),null,'parlay'),
@@ -19231,6 +19237,10 @@ function _openModal(title,sub,body){
   ov.onclick=_closeModal; ov.innerHTML=html; document.body.appendChild(ov);
 }
 function _closeModal(){var o=document.getElementById('nflModalOv'); if(o)o.remove();}
+function _nflBadWeather(s){
+  var a=String((s||{}).weatherAlert||''),l=(s||{}).weatherAlertLevel;
+  return a.indexOf('HIGH WIND')>=0||(l==='high'&&(a.indexOf('RAIN')>=0||a.indexOf('SNOW')>=0));
+}
 function _nflWeatherAlertInfo(w){
   if(!w||w.status!=='OK')return null;
   if(w.alert_level&&w.alert_badge)return {level:w.alert_level,badge:w.alert_badge,summary:w.summary||''};
@@ -21541,7 +21551,7 @@ function askNflNewSpecialCoach(category){
     }
     if(category==='bad_weather_unders'){
       var fam=_nflCoachFamily(p.market);
-      return p.side==='UNDER'&&Number(s.weatherSeverity||0)>=1&&(fam==='pass'||fam==='rec'||fam==='kick');
+      return p.side==='UNDER'&&_nflBadWeather(s)&&(fam==='pass'||fam==='rec'||fam==='kick');
     }
     if(category==='te_rb_rec_funnel'){
       var pos=String(p.position||s.position||'').toUpperCase();
