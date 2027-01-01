@@ -16998,7 +16998,6 @@ tr:last-child td{border-bottom:none}
       <button type="button" class="nfl-nav-btn" aria-haspopup="true" aria-expanded="false" id="nflNavMenuBtn" onclick="_nflNavToggle(event)">&#9776; Records &amp; Tools &#9662;</button>
       <div class="nfl-menu-list" id="nflNavMenu" role="menu">
         <div class="nfl-menu-head">&#127944; Boards</div>
-        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#7c3aed" onclick="_nflNavGo(function(){_nflPanOpen('gp');})">&#128302; Game Predictor</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#ca8a04" onclick="_nflNavGo(function(){_nflPanOpen('td');})">&#127944; Anytime TD Predictor</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#047857" onclick="_nflNavGo(function(){_nflPanOpen('roi');})">&#128176; ROI Focus</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#d97706" onclick="_nflNavGo(function(){_nflPanOpen('locks');})">&#128274; 80&#8211;100% Locks</button>
@@ -17030,6 +17029,7 @@ tr:last-child td{border-bottom:none}
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#f97316" onclick="_nflNavGo(openNflAltOverTrack)">&#128293; Best Alt Over Record</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#1d4ed8" onclick="_nflNavGo(_nflNavHistorical)">&#128218; Historical Analysis</button>
         <div class="nfl-menu-head tools">&#128736;&#65039; Tools</div>
+        <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#7c3aed" onclick="_nflNavGo(function(){_nflPanOpen('gp');})">&#128302; Game Predictor</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#0e7490" onclick="_nflNavGo(openNflGameSim)">&#127922; 10K Game Simulator</button>
         <button type="button" role="menuitem" class="nfl-menu-item admin-only" style="--c:#d97706" onclick="_nflNavGo(openNflParlay)">&#127920; Auto Parlay Builder</button>
         <button type="button" role="menuitem" class="nfl-menu-item" style="--c:#eab308" onclick="_nflNavGo(openNflRoleRisk)">&#9888; Pregame Role Risk Monitor</button>
@@ -45070,7 +45070,7 @@ function decorate(){
     if(!sec)return;var g=groups.filter(function(x){return x.sec===sec;})[0];if(!g){g={sec:sec,items:[]};groups.push(g);}g.items.push(t);
   });
   groups.forEach(function(g){
-    if(g.items.length<2)return;
+    if(g.items.length<2||g.sec.closest('#cshOv'))return;   // Hit Finder lists too many to add at once
     var have=null;Array.prototype.forEach.call(g.sec.children,function(c){if(c.classList.contains('all'))have=c;});
     if(have&&have.getAttribute('data-n')===String(g.items.length))return;
     if(have)have.remove();
@@ -45144,6 +45144,7 @@ _CSH_ODDS = "https://api.the-odds-api.com/v4/sports/"
 _CSH_BOOKS = [("bet99_ca_on", "Bet99"), ("thescore", "theScore Bet"), ("bet365", "bet365"), ("draftkings", "DraftKings"),
               ("fanduel", "FanDuel"), ("betmgm", "BetMGM"), ("williamhill_us", "Caesars"), ("betrivers", "BetRivers"),
               ("ballybet", "Bally Bet"), ("sportsinteraction_ca_on", "Sports Interaction")]
+_CSH_ALT_CAP = -550   # shortest price shown for alternate lines
 _CSH_CACHE = {}
 _CSH_JOBS = {}
 
@@ -45345,23 +45346,26 @@ async def _csh_build(job, side, lines, basis, game_ids, markets, books):
         rows, skipped = [], 0
         for number, game in enumerate(games, 1):
             job["status"] = f"Checking game {number} of {len(games)}: {game['away']} at {game['home']}"
-            quotes = _csh_quotes(await _csh_event_odds(client, game["id"], keys, books), side, books)
+            payloads = await _csh_event_odds(client, game["id"], keys, books)
+            quotes = {(pick,) + slot: quote for pick in (("OVER", "UNDER") if side == "BOTH" else (side,))
+                      for slot, quote in _csh_quotes(payloads, pick, books).items()
+                      if lines != "alt" or quote["odds"] >= _CSH_ALT_CAP}
             if not quotes:
                 continue
-            groups = {chosen[k][4] for _, k, _ in quotes if k in chosen}
-            players = await _csh_players(client, game, {n for n, _, _ in quotes}, groups)
-            for (name, key, line), quote in quotes.items():
+            groups = {chosen[k][4] for _, _, k, _ in quotes if k in chosen}
+            players = await _csh_players(client, game, {n for _, n, _, _ in quotes}, groups)
+            for (pick, name, key, line), quote in quotes.items():
                 if key not in chosen:
                     continue
                 player = players.get((name, chosen[key][4])) or players.get(name)   # baseball: hitter or pitcher log
                 if not player:
                     skipped += 1
                     continue
-                rate = _csh_rate(player, chosen[key][2], line, side, basis)
+                rate = _csh_rate(player, chosen[key][2], line, pick, basis)
                 if rate:
                     hits, total = rate
                     rows.append({"name": player["name"], "team": player["team"], "opp": player["opp_label"],
-                                 "market": chosen[key][1], "line": line, "side": side, "odds": quote["odds"],
+                                 "market": chosen[key][1], "line": line, "side": pick, "odds": quote["odds"],
                                  "book": quote["book"], "hits": hits, "games": total,
                                  "pct": round(hits / total * 100, 1)})
         rows.sort(key=lambda r: (-r["pct"], -r["games"], -r["odds"], r["name"]))
@@ -45402,7 +45406,7 @@ async def cheatsheet_start(request: Request):
     games = [str(x) for x in body.get("games") or []]
     markets = [str(x) for x in body.get("markets") or []]
     books = [k for k, _ in _CSH_BOOKS if k in (body.get("books") or [])]
-    if side not in ("OVER", "UNDER") or lines not in ("main", "alt") or basis not in ("recent", "opp", "venue") \
+    if side not in ("OVER", "UNDER", "BOTH") or lines not in ("main", "alt") or basis not in ("recent", "opp", "venue") \
             or not games or not markets or not books:
         return JSONResponse({"error": "Choose an option on every step."}, status_code=400)
     for old, job in list(_CSH_JOBS.items()):
@@ -45452,7 +45456,7 @@ _CSH_UI = r"""
 (function(){
 var opt=null,step=0,pick,rows=null,run=0;
 var STEPS=[
-  {k:'side',t:'What are you looking for?',o:[['OVER','Over'],['UNDER','Under']]},
+  {k:'side',t:'What are you looking for?',o:[['OVER','Over'],['UNDER','Under'],['BOTH','Both']]},
   {k:'lines',t:'Which lines do you want?',o:[['main','Main lines'],['alt','Alternate lines']]},
   {k:'basis',t:'What should we base it on?',o:[['recent','Recent form'],['opp','Versus opponent'],['venue','Home / Away splits']]},
   {k:'games',t:'Which games to include?',many:1},
@@ -45490,7 +45494,7 @@ function draw(){
     +'<button type="button" class="csh-b on" data-go="1"'+(sel.length?'':' disabled')+'>'+(step===STEPS.length-1?'Generate':'Continue')+'</button></div>';
   $('cshBody').innerHTML=h;
 }
-function market(r){return r.market.indexOf('Anytime')===0?r.market:(r.side==='OVER'?'Over ':'Under ')+r.line+' '+r.market;}
+function market(r){return r.market.indexOf('Anytime')===0?(r.side==='UNDER'?'No ':'')+r.market:(r.side==='OVER'?'Over ':'Under ')+r.line+' '+r.market;}
 function result(j){
   var h='<h3>Your Hit Finder</h3><p>'+j.rows.length+' plays shown'+(j.found>j.rows.length?' of '+j.found:'')+', highest hit rate first. The count shows how many games it is based on. A high rate does not guarantee a win.</p>';
   if(!j.rows.length)h+='<p>No plays matched. Try more games, props or sportsbooks, or a different timeframe.</p>';
@@ -45539,10 +45543,11 @@ $('cshBody').addEventListener('click',function(e){
 });
 function menu(){
   if(document.querySelector('.csh-menu'))return;
-  var item=document.querySelector('[role="menuitem"]');if(!item)return;
-  var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.className=item.className.replace('mpt-menu','')+' csh-menu';
-  b.style.cssText=item.style.cssText;b.style.setProperty('--c','#c29530');b.innerHTML='&#128221; Hit Finder';b.onclick=function(){window.cshOpen();};
-  var head=document.querySelector('[class*="-menu-head"].tools');
+  var head=Array.prototype.filter.call(document.querySelectorAll('[class*="-menu-head"]'),function(h){return /boards/i.test(h.textContent);})[0];
+  var next=head&&head.nextElementSibling,item=next&&next.getAttribute('role')==='menuitem'?next:document.querySelector('[role="menuitem"]');
+  if(!item)return;
+  var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.className=item.className.replace(/mpt-menu|admin-only/g,'')+' csh-menu';
+  b.style.cssText=item.style.cssText;b.style.display='';b.style.setProperty('--c','#c29530');b.innerHTML='&#128221; Hit Finder';b.onclick=function(){window.cshOpen();};
   if(head)head.parentNode.insertBefore(b,head.nextSibling);else item.parentNode.appendChild(b);
 }
 var timer=0;
