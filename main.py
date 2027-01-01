@@ -7096,11 +7096,107 @@ def _nfl_hc_position(pick, market) -> str:
     return _NFL_HC_POS_ALIAS.get(raw, "")
 
 
+# All Stats Over / All Stats Under (Browse All Picks). Same ranking as the board,
+# rebuilt from the saved pregame picks. Top 10 + Overflow 11-20 per side, shown
+# in the Track Record but never added to totals (the same plays are already
+# counted under their own market).
+_NFL_ALLSTATS_START = "2026-12-31"
+_NFL_ALLSTATS_MARKETS = frozenset((
+    "player_pass_yds", "player_pass_tds", "player_pass_completions", "player_pass_attempts",
+    "player_pass_interceptions", "player_pass_rush_yds", "player_pass_longest_completion",
+    "player_rush_yds", "player_rush_reception_yds", "player_rush_attempts", "player_rush_longest",
+    "player_reception_yds", "player_receptions", "player_reception_longest", "player_anytime_td",
+))
+
+
+def _nfl_all_stats_rate(values, side, line):
+    hits = total = 0
+    for value in values:
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            continue
+        if value == line:
+            continue
+        total += 1
+        hits += (value < line) if side == "UNDER" else (value > line)
+    return hits, total
+
+
+def _nfl_all_stats_ranked(snap, side) -> list:
+    """Saved picks on one side, best first, one play per player."""
+    scored = []
+    for p in (snap or []):
+        if not isinstance(p, dict) or p.get("hcRow") or p.get("roleRiskBlockPremium") is True:
+            continue
+        if (p.get("market") or p.get("mkt")) not in _NFL_ALLSTATS_MARKETS:
+            continue
+        if str(p.get("pick") or "").upper() != side:
+            continue
+        try:
+            line = float(p["realLine"] if p.get("realLine") is not None else p.get("line"))
+            odds = float(p.get("realUnderOdds") if side == "UNDER" else p.get("realOdds"))
+        except (TypeError, ValueError):
+            continue
+        if odds < -1000:
+            continue
+        log = [g.get("v") for g in (p.get("glog") or []) if isinstance(g, dict)][:5]
+        hot_hits, hot_total = _nfl_all_stats_rate(log, side, line)
+        if isinstance(p.get("vsOppLog"), list):
+            opp_hits, opp_total = _nfl_all_stats_rate(
+                [g.get("v") for g in p["vsOppLog"] if isinstance(g, dict)], side, line)
+            opp_rate = opp_hits / opp_total * 100 if opp_total else None
+        else:
+            opp_total, opp_rate = float(p.get("totA") or 0), p.get("rateA")
+        if p.get("weatherPlay"):
+            score = float(p.get("dispScore") or 0)
+        elif hot_total < 3 or opp_total < 2 or opp_rate is None:
+            continue
+        else:
+            score = hot_hits / hot_total * 100 * 0.5 + float(opp_rate) * 0.5
+        gap = float(p.get("gap") or 0)
+        scored.append(((score, opp_total, hot_total, float(p.get("vsLineRate") or 0),
+                        -gap if side == "UNDER" else gap), p))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    out, seen = [], set()
+    for _, p in scored:
+        key = _norm(p.get("name") or "")
+        if key and key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out
+
+
+def _nfl_all_stats_rows(snap, graded_rows) -> list:
+    """Record rows for both sides; results come from the graded market row."""
+    by_identity = {}
+    for row in graded_rows or []:
+        by_identity.setdefault(_nfl_roi_focus_identity(
+            row.get("name"), row.get("market"), row.get("side"), row.get("line")), row)
+    out = []
+    for side, word in (("OVER", "Over"), ("UNDER", "Under")):
+        rank = 0
+        for p in _nfl_all_stats_ranked(snap, side):
+            if rank >= _NFL_OVF_MAX:
+                break
+            base = by_identity.get(_nfl_roi_focus_identity(
+                p.get("name"), p.get("market") or p.get("mkt"), side,
+                p.get("line") or p.get("realLine")))
+            if base is None:
+                continue
+            rank += 1
+            row = {k: v for k, v in base.items() if k not in ("pool", "position", "receivingBoardVersion")}
+            row.update({"category": f"All Stats {word}" + ("" if rank <= 10 else " Overflow"), "rank": rank})
+            out.append(row)
+    return out
+
+
 def _nfl_is_spotlight_category(category) -> bool:
     """Isolated spotlight records that never enter Track Record totals."""
     cat = str(category or "")
     return (cat in _NFL_FUNNEL_CATEGORIES
             or cat in _NFL_ROI_FOCUS_CATEGORIES
+            or cat.startswith("All Stats ")
             or cat.startswith(_NFL_HC_CATEGORY_PREFIXES))
 
 
@@ -13458,6 +13554,8 @@ def _nfl_grade_date(date_str: str, snap: list, box_override: dict = None) -> dic
     ]
     main_rows.extend(funnel_rows)
     main_rows.extend(_nfl_roi_focus_rows(snap, all_graded_rows))
+    if str(date_str) >= _NFL_ALLSTATS_START:
+        main_rows.extend(_nfl_all_stats_rows(snap, all_graded_rows))
 
     # Hot / Cold / Double Cold: own categories per market; ranks 1-10 in the
     # main record, 11-20 in NFL Overflow; never in either book's totals.
@@ -19225,7 +19323,7 @@ window.__NFL_CAT__=window.__NFL_CAT__||{cat:'',side:'ALL',games:{}};
 // Display-only; it never changes picks, rankings, boards or records.
 var _NFL_CMD_KEY='nfl_pick_finder_v1';
 var _NFL_MKT_GROUPS=[
-  {key:'all',label:'All Stats',short:'ALL',icon:'&#11088;',cats:['all']},
+  {key:'all',label:'All Stats',short:'ALL',icon:'&#11088;',cats:['all','all_under']},
   {key:'pass',label:'Passing',short:'PASS',icon:'&#127919;',mk:['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass']},
   {key:'rush',label:'Rushing',short:'RUSH',icon:'&#127944;',mk:['Rush Yds','RB Total Yds','Rush Att','Longest Rush']},
   {key:'rec',label:'Receiving',short:'REC',icon:'&#129508;',mk:['Rec Yds','Receptions','Longest Rec']},
@@ -19423,7 +19521,8 @@ function _nflCmdSlateHtml(games,sel,perGame,total,anySel){
 }
 // All Stats (offense only): hotness (last-5 hit rate on the pick side vs
 // today's line) + consistency vs today's opponent (every meeting vs today's
-// line). Display-only ranking; it never changes picks, boards or records.
+// line). Top 10 Over and Top 10 Under are tracked in the Track Record; the
+// server ranks the saved picks the same way (_nfl_all_stats_ranked).
 var _NFL_ALLSTATS_MKTS=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown','Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD'];
 function _nflAllStatsSide(side,v,line){
   v=Number(v);line=Number(line);if(!isFinite(v)||!isFinite(line)||v===line)return null;
@@ -19438,7 +19537,8 @@ function _nflAllStatsRows(rows){
   var out=[];
   (rows||[]).forEach(function(p){
     var m=p.mkt||p.label;
-    if(_NFL_ALLSTATS_MKTS.indexOf(m)<0||!p.pick||p.roleRiskBlockPremium===true)return;
+    var px=_nflSideOdds(p,p.pick);
+    if(_NFL_ALLSTATS_MKTS.indexOf(m)<0||!p.pick||p.roleRiskBlockPremium===true||px==null||Number(px)<-1000)return;
     var line=p.realLine!=null?p.realLine:p.line;
     var hot=_nflAllStatsRate(p.glog,p.pick,line,5);
     var opp=Array.isArray(p.vsOppLog)?_nflAllStatsRate(p.vsOppLog,p.pick,line):{hits:Number(p.hitsA)||0,total:Number(p.totA)||0,rate:p.rateA!=null?Number(p.rateA):null};
@@ -19452,8 +19552,8 @@ function _nflAllStatsRows(rows){
   });
   var seen={};
   return out.filter(function(r){
-    var k=String(r.p.name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-    if(!k||seen[k])return false;seen[k]=1;return true;
+    var n=String(r.p.name||'').toLowerCase().replace(/[^a-z0-9]/g,''),k=n+'|'+r.p.pick;
+    if(!n||seen[k])return false;seen[k]=1;return true;
   });
 }
 function _nflAllStatsGrid(list,start){
@@ -19492,11 +19592,13 @@ function _nflCatHtml(){
   _MORDER.forEach(function(m,i){counts['m'+i]=capM(m,sideF(recF(m,live(byM[m])))).length;});
   var movePicks=live(picks);
   var allStatsList=_nflAllStatsRows(live(picks));
-  counts.all=Math.min(20,(cs.side==='ALL'?allStatsList:allStatsList.filter(function(r){return r.p.pick===cs.side;})).length);
+  var asOf=function(side){return allStatsList.filter(function(r){return r.p.pick===side;});};
+  counts.all=Math.min(20,asOf('OVER').length);
+  counts.all_under=Math.min(20,asOf('UNDER').length);
   counts.move_over=Math.min(10,_nflMoveRows(movePicks,'OVER').length);
   counts.move_under=Math.min(10,_nflMoveRows(movePicks,'UNDER').length);
   cs._counts=counts;
-  var cats=[{key:'all',label:'&#11088; All Stats',title:'All Stats',n:counts.all}];
+  var cats=[{key:'all',label:'&#11014; All Stats Over',title:'All Stats Over',n:counts.all},{key:'all_under',label:'&#11015; All Stats Under',title:'All Stats Under',n:counts.all_under}];
   cats=cats.concat(_MORDER.map(function(m,i){return {key:'m'+i,label:_mIcon(m)+' '+_esc(m),title:m,n:counts['m'+i]};}));
   cats.push({key:'move_over',label:'&#11014; Over Line Movement',title:'Biggest Over Line Movement',n:counts.move_over});
   cats.push({key:'move_under',label:'&#11015; Under Line Movement',title:'Biggest Under Line Movement',n:counts.move_under});
@@ -19504,16 +19606,17 @@ function _nflCatHtml(){
   if(!valid)cs.cat='all';
   var catBy={};cats.forEach(function(c){catBy[c.key]=c;});
   var isMove=cs.cat.indexOf('move_')===0;
+  var isAll=cs.cat==='all'||cs.cat==='all_under',asPick=cs.cat==='all_under'?'UNDER':'OVER';
   var selKeys=Object.keys(cs.games).filter(function(k){return cs.games[k];});
   // Per-game counts follow the open market + side and ignore the game selection.
   var gameRows;
-  if(cs.cat==='all')gameRows=sideF(_nflAllStatsRows(notDone(picks)).map(function(r){return r.p;})).slice(0,20);
+  if(isAll)gameRows=_nflAllStatsRows(notDone(picks)).map(function(r){return r.p;}).filter(function(p){return p.pick===asPick;}).slice(0,20);
   else if(isMove)gameRows=_nflMoveRows(notDone(picks),cs.cat==='move_over'?'OVER':'UNDER').slice(0,10);
   else {var _gm=_MORDER[Number(cs.cat.slice(1))];gameRows=capM(_gm,sideF(recF(_gm,notDone(byM[_gm]))));}
   var perGame={},slateTotal=0;
   gameRows.forEach(function(p){var k=_nflGameKey(p.team,p.opponent||p.opp);perGame[k]=(perGame[k]||0)+1;slateTotal++;});
   var boardCount=counts[cs.cat]||0;
-  var unit=cs.cat==='all'?'player':'play';
+  var unit=isAll?'player':'play';
   var grp=_nflCmdGroupOf(cs.cat),groups=_nflCmdGroups();
   // ── Command bar ──
   var h='<div class="nfl-cmd">';
@@ -19524,7 +19627,7 @@ function _nflCatHtml(){
   h+='<div class="nfl-slate-wrap"><button type="button" class="nfl-arw" onclick="_nflSlateMove(-1)" aria-label="Earlier games">&#10094;</button>'+_nflCmdSlateHtml(games,cs.games,perGame,slateTotal,selKeys.length>0)+'<button type="button" class="nfl-arw" onclick="_nflSlateMove(1)" aria-label="More games">&#10095;</button></div>';
   setTimeout(_nflSlateSync,0);
   h+='</div>';
-  if(!isMove){
+  if(!isMove&&!isAll){
     h+='<div class="nfl-cmd-side"><div class="nfl-cmd-lbl">Side<span class="hint">show just Overs or just Unders</span></div><div class="nfl-seg">';
     [['ALL','Both',''],['OVER','&#11014; Over','ov'],['UNDER','&#11015; Under','un']].forEach(function(o){
       h+='<button type="button" class="'+o[2]+(cs.side===o[0]?' on':'')+'" onclick="_nflCatSide(&#39;'+o[0]+'&#39;)" aria-pressed="'+(cs.side===o[0])+'">'+o[1]+'</button>';
@@ -19549,7 +19652,7 @@ function _nflCatHtml(){
     });
     h+='</div>';
   }
-  var openM=(!isMove&&cs.cat!=='all')?_MORDER[Number(cs.cat.slice(1))]:'';
+  var openM=(!isMove&&!isAll)?_MORDER[Number(cs.cat.slice(1))]:'';
   var posSel=_nflCmdPosSel(),isRec=_nflCmdIsRecM(openM);
   if(isRec){
     var posBase=capM(openM,sideF(live(byM[openM]))),posN={};
@@ -19575,7 +19678,7 @@ function _nflCatHtml(){
     var g=gameBy[k];
     chips+='<button type="button" class="nfl-fchip" data-key="'+_esc(k)+'" onclick="_nflCatGame(this.getAttribute(&#39;data-key&#39;))" title="Remove">'+_esc(g?g.away+' @ '+g.home:k)+'<span class="x">&#10005;</span></button>';
   });
-  if(cs.side!=='ALL'&&!isMove)chips+='<button type="button" class="nfl-fchip" onclick="_nflCatSide(&#39;ALL&#39;)" title="Remove">'+(cs.side==='OVER'?'Overs only':'Unders only')+'<span class="x">&#10005;</span></button>';
+  if(cs.side!=='ALL'&&!isMove&&!isAll)chips+='<button type="button" class="nfl-fchip" onclick="_nflCatSide(&#39;ALL&#39;)" title="Remove">'+(cs.side==='OVER'?'Overs only':'Unders only')+'<span class="x">&#10005;</span></button>';
   if(isRec)posSel.forEach(function(k){chips+='<button type="button" class="nfl-fchip" onclick="_nflCmdPos(&#39;'+k+'&#39;)" title="Remove">'+k+'s<span class="x">&#10005;</span></button>';});
   if(q)chips+='<button type="button" class="nfl-fchip" onclick="_nflCmdClearSearch()" title="Remove">&#128269; '+_esc(q)+'<span class="x">&#10005;</span></button>';
   if(chips){
@@ -19602,17 +19705,17 @@ function _nflCatHtml(){
     h+=_nflMovementBoard(movePicks,side);
     return h;
   }
-  if(cs.cat==='all'){
-    var asRows=(cs.side==='ALL'?allStatsList:allStatsList.filter(function(r){return r.p.pick===cs.side;})).slice(0,20);
-    var asSide=cs.side==='ALL'?'Top 10':(cs.side==='OVER'?'Top 10 Over':'Top 10 Under');
-    h+='<div class="nfl-cat-hdr"><div class="nfl-cat-title">All Stats &middot; '+asSide+' &middot; Offense</div><span class="nfl-cat-pill">'+asRows.length+' player'+(asRows.length!==1?'s':'')+gameNote+'</span></div>';
-    h+='<details class="nfl-howto"><summary>&#9432; How this list is ranked</summary><div>Offensive markets only (passing, rushing, receiving, Anytime TD). Ranked 50% <b style="color:#fb923c">hotness</b> (last 5 games on the pick side vs today&#39;s line) + 50% <b style="color:#fbbf24">consistency vs today&#39;s opponent</b> (every meeting vs today&#39;s line). Needs 3+ recent games and 2+ meetings; pushes are not counted. One play per player; Role Risk AVOID players are left out. Display only &#8212; not a tracked record.</div></details>';
+  if(isAll){
+    var word=asPick==='OVER'?'Over':'Under';
+    var asRows=asOf(asPick).slice(0,20);
+    h+='<div class="nfl-cat-hdr"><div class="nfl-cat-title">All Stats &middot; Top 10 '+word+' &middot; Offense</div><span class="nfl-cat-pill">'+asRows.length+' player'+(asRows.length!==1?'s':'')+gameNote+'</span></div>';
+    h+='<details class="nfl-howto"><summary>&#9432; How this list is ranked</summary><div>Offensive markets only (passing, rushing, receiving, Anytime TD). Ranked 50% <b style="color:#fb923c">hotness</b> (last 5 games on the pick side vs today&#39;s line) + 50% <b style="color:#fbbf24">consistency vs today&#39;s opponent</b> (every meeting vs today&#39;s line). Needs 3+ recent games and 2+ meetings; pushes are not counted. One play per player; Role Risk AVOID players are left out. Tracked in the Track Record as All Stats Over and All Stats Under.</div></details>';
     if(!asRows.length){
-      h+='<div class="no-picks">No offensive picks have both a recent sample and 2+ meetings with today&#39;s opponent'+(selKeys.length?' in the selected games':'')+'.</div>';
+      h+='<div class="no-picks">No '+word+' picks have both a recent sample and 2+ meetings with today&#39;s opponent'+(selKeys.length?' in the selected games':'')+'.</div>';
       return h;
     }
     h+=_nflAllStatsGrid(asRows.slice(0,10),1);
-    if(asRows.length>10)h+=_collapseSec('allstats_ovf','All Stats &#8212; Overflow ('+Math.min(10,asRows.length-10)+' more)',_nflAllStatsGrid(asRows.slice(10,20),11),false);
+    if(asRows.length>10)h+=_collapseSec('allstats_ovf_'+word,'All Stats '+word+' &#8212; Overflow ('+Math.min(10,asRows.length-10)+' more)',_nflAllStatsGrid(asRows.slice(10,20),11),false);
     return h;
   }
   var i=Number(cs.cat.slice(1)),m=_MORDER[i];
@@ -23075,13 +23178,13 @@ function renderNflStTrack(){
 }
 function _nflSpotlightCat(cat){
   cat=String(cat||'');
-  return cat.indexOf('Matchup Funnels')===0||cat.indexOf('ROI Focus')===0||cat.indexOf('Hot ')===0||cat.indexOf('Cold ')===0||cat.indexOf('Double Cold ')===0||cat.indexOf('Double Hot ')===0||cat.indexOf('Position Funnel ')===0||cat.indexOf('Streaks ')===0;
+  return cat.indexOf('Matchup Funnels')===0||cat.indexOf('All Stats ')===0||cat.indexOf('ROI Focus')===0||cat.indexOf('Hot ')===0||cat.indexOf('Cold ')===0||cat.indexOf('Double Cold ')===0||cat.indexOf('Double Hot ')===0||cat.indexOf('Position Funnel ')===0||cat.indexOf('Streaks ')===0;
 }
 function _nflTrkListHtml(decided,stake){
   if(!decided.length) return '<p style="color:#ffffff;padding:20px;text-align:center">No saved picks yet.</p>';
   var catOrder=['Pass Yds','Pass TDs','Completions','Pass Att','INT Thrown',
     'Pass+Rush Yds','Longest Pass','Rush Yds','RB Total Yds','Rush Att','Longest Rush','Rec Yds','Receptions','Longest Rec','Anytime TD','Tackles+Ast','Solo Tackles','Tackle Assists',
-    'Sacks','Kick Pts','FG Made','80-100% Locks','ROI Focus','ROI Focus Overflow','Matchup Funnels','Matchup Funnels Overflow'];
+    'Sacks','Kick Pts','FG Made','80-100% Locks','All Stats Over','All Stats Over Overflow','All Stats Under','All Stats Under Overflow','ROI Focus','ROI Focus Overflow','Matchup Funnels','Matchup Funnels Overflow'];
   var catColors={'Pass Yds':'#38bdf8','Pass TDs':'#818cf8','Completions':'#60a5fa',
     'Pass Att':'#22d3ee','INT Thrown':'#f87171','Rush Yds':'#34d399',
     'RB Total Yds':'#10b981',
@@ -23089,7 +23192,7 @@ function _nflTrkListHtml(decided,stake){
     'Rush Att':'#2dd4bf','Rec Yds':'#a78bfa','Receptions':'#c084fc',
     'Anytime TD':'#fbbf24','Tackles+Ast':'#fb923c','Solo Tackles':'#fdba74','Tackle Assists':'#fed7aa','Sacks':'#f97316',
     'Def INT':'#f43f5e','Kick Pts':'#facc15','FG Made':'#fde047',
-    '80-100% Locks':'#facc15','ROI Focus':'#34d399','ROI Focus Overflow':'#6ee7b7','Matchup Funnels':'#f472b6','Matchup Funnels Overflow':'#f9a8d4'};
+    '80-100% Locks':'#facc15','All Stats Over':'#4ade80','All Stats Over Overflow':'#86efac','All Stats Under':'#f87171','All Stats Under Overflow':'#fca5a5','ROI Focus':'#34d399','ROI Focus Overflow':'#6ee7b7','Matchup Funnels':'#f472b6','Matchup Funnels Overflow':'#f9a8d4'};
   ['Rec Yds','Receptions'].forEach(function(market){
     var index=catOrder.indexOf(market);
     var positionCategories=['WR','TE','RB','Position Unverified'].map(function(position){
@@ -24764,6 +24867,8 @@ def _t3_nfl_official(boards, group, date_str, rows):
         cat = p.get("category") or ""
         if "Overflow" in cat or p.get("is_overflow") or p.get("pool") or _nfl_td_observation_only(p):
             continue
+        if cat.startswith("All Stats "):
+            continue                     # ranked in the ROI extra boards
         explicit_cats.add(cat)
         side = str(p.get("side") or "").upper()
         sec = ("Special boards" if cat in _T3_NFL_SPECIAL
@@ -38659,6 +38764,25 @@ def _xm_game_record(wanted, add):
                     sec="Special boards", groups=(group,))
 
 
+def _xm_all_stats(only, wanted, add):
+    for group, app_name, det_cat, _, _ in _T3_NFL_SYSTEMS:
+        if only:
+            snap = _nfl_record_snapshot(only, "NEW" if group.startswith("NEW") else "OLD")
+            for side, word in (("OVER", "Over"), ("UNDER", "Under")):
+                if only >= _NFL_ALLSTATS_START:
+                    add(f"All Stats {word}", only, [dict(p, side=side) for p in _nfl_all_stats_ranked(snap, side)],
+                        sec="Main Top 10", groups=(group,))
+            continue
+        for r in _xm_rows(app_name, det_cat):
+            day = str(r.get("date"))
+            if day < _NFL_ALLSTATS_START or not wanted(day):
+                continue
+            for word in ("Over", "Under"):
+                add(f"All Stats {word}", day, _xm_ranked(
+                    p for p in r.get("detail") or [] if p.get("category") == f"All Stats {word}"),
+                    sec="Main Top 10", groups=(group,))
+
+
 def _xm_boards(base, only, wanted, add):
     for r in _xm_rows(_NFL_TD_HEAT_APP, "td_heat_check"):
         day = str(r.get("date"))
@@ -38676,6 +38800,7 @@ def _xm_boards(base, only, wanted, add):
     _xm_tickets(base, wanted, add)
     _xm_live(_nfl_LIVE_LEDGER_APP, _nfl_LIVE_LEDGER_CAT, "Live Plays", "liveEdge", only, wanted, add)
     _xm_live(_ODD_APP, _ODD_CAT, "Odd Number", "gap", only, wanted, add)
+    _xm_all_stats(only, wanted, add)
 
 
 def _x_boards(base: dict, only: str = "") -> dict:
