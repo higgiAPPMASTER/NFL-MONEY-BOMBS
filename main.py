@@ -38554,6 +38554,130 @@ def _x_docs() -> dict:
         return _X_DOCS["docs"]
 
 
+# ─── More suggestion boards that rank in the ROI screens ────────────────────
+# Read only, from each board's own saved picks. Like the boards in _x_boards
+# they are never added to the shared board functions.
+_XM_DOCS: dict = {}
+
+
+def _xm_rows(app_name: str, cat: str) -> list:
+    ent = _XM_DOCS.get((app_name, cat))
+    if not ent or _t3_time.time() - ent[0] > _X_TTL:
+        ent = (_t3_time.time(), list(_t3_iter({"app": f"eq.{app_name}", "category": cat if cat.startswith("like.") else f"eq.{cat}",
+                                               "side": "eq.ALL", "select": "date,detail,locked"}, page=5)))
+        _XM_DOCS[(app_name, cat)] = ent
+    return ent[1]
+
+
+def _xm_results(base: dict):
+    res = _T3Res()
+    for k, by_day in base.items():
+        for d, rows in by_day.items():
+            for p in rows:
+                if p.get("result"):
+                    res.setdefault(k, {}).setdefault(d, {})[_t3_gkey(p)] = (p["result"], p.get("actual"))
+    return res
+
+
+def _xm_top_dogs(base, only, wanted, add):
+    for cat, label, key, days_fn, grade_fn, rule in (
+            (_TD_SNAP_CAT, "Top Dogs", "tdu_days", _td_days, _td_grade_saved, globals().get("_td_rule_ok")),
+            (_TW_SNAP_CAT, "Top Dogs", "tw_days", _tw_days, _tw_grade_saved, globals().get("_tw_rule_ok"))):
+        snaps = _xm_rows(_T3_APP, cat)
+        if only:
+            days = [{"date": str(r.get("date")), "plays": [p for p in (r.get("detail") or {}).get("plays") or [] if isinstance(p, dict) and (rule is None or rule(p))]}
+                    for r in snaps if str(r.get("date")) == only]
+        else:
+            days = grade_fn(snaps, {"results": _xm_results(base), key: days_fn(base)})
+        for x in days:
+            if wanted(str(x["date"])):
+                add(label, str(x["date"]), [dict(p, tipoff=p.get("start")) for p in x["plays"]])
+
+
+def _xm_tickets(base, wanted, add):
+    """Every player leg of the Fade the Public and Correlated Stacks tickets."""
+    for base_cat, label in ((_EA_FADE_CAT, "Fade the Public"), (_EA_STACK_CAT, "Correlated Stacks")):
+        for group in _T3_GROUPS:
+            for r in _xm_rows(_T3_APP, _ea_cat_name(base_cat, group)):
+                day = str(r.get("date"))
+                if not wanted(day):
+                    continue
+                rows, seen = [], set()
+                for t in (r.get("detail") or {}).get("tickets") or []:
+                    for leg in t.get("legs") or []:
+                        ident = (leg.get("id"), leg.get("gk"))
+                        if ident in seen:
+                            continue
+                        seen.add(ident)
+                        p = dict(leg, tipoff=leg.get("start"))
+                        for k in [leg.get("key"), t.get("key")] + list(t.get("keys") or []):
+                            hit = next((x for x in (base.get(k) or {}).get(day, [])
+                                        if x.get("result") and _t3_gkey(x) == leg.get("gk")), None)
+                            if hit:
+                                p.update(result=hit["result"], actual=hit.get("actual"))
+                                break
+                        rows.append(p)
+                add(label, day, rows, groups=(group,))
+
+
+def _xm_live(app_name, cat, label, order, only, wanted, add):
+    """In-game boards: past results rank; there is nothing to suggest pregame."""
+    if only:
+        return
+    for r in _xm_rows(app_name, cat):
+        day = str(r.get("date"))
+        if wanted(day) and isinstance(r.get("detail"), list):
+            add(label, day, sorted((p for p in r["detail"] if isinstance(p, dict)),
+                                   key=lambda p: -(p.get(order) or 0)))
+
+
+def _xm_ranked(rows) -> list:
+    return sorted((p for p in rows or [] if isinstance(p, dict)), key=lambda p: p.get("rank") or 999)
+
+
+def _xm_game_record(wanted, add):
+    """The 80-100% Game Record popup plays: one saved copy of each game."""
+    for group, app_name, _, _, _ in _T3_NFL_SYSTEMS:
+        games: dict = {}
+        for r in _xm_rows(app_name + "_game_picks", "like.*"):
+            det = r.get("detail")
+            if not isinstance(det, dict) or not det.get("game_key"):
+                continue
+            rank = (bool(r.get("locked")), str(det.get("captured_at") or ""))
+            old = games.get(det["game_key"])
+            if old is None or rank > old[0]:
+                games[det["game_key"]] = (rank, str(r.get("date")), det)
+        days: dict = {}
+        for _, day, det in games.values():
+            days.setdefault(day, []).extend(
+                dict(p, tipoff=det.get("game_start"),
+                     market=p.get("market") or p.get("category"))
+                for p in det.get("plays") or [] if isinstance(p, dict) and p.get("result") != "NO PICK")
+        for day, rows in days.items():
+            if wanted(day):
+                add("80-100% Game Record", day, sorted(rows, key=lambda p: -(p.get("rate") or 0)),
+                    sec="Special boards", groups=(group,))
+
+
+def _xm_boards(base, only, wanted, add):
+    for r in _xm_rows(_NFL_TD_HEAT_APP, "td_heat_check"):
+        day = str(r.get("date"))
+        if wanted(day) and isinstance(r.get("detail"), list):
+            add("TD Heat Check", day, [dict(p, tipoff=p.get("game_start")) for p in sorted(
+                r["detail"], key=lambda p: p.get("heat_rank") or 999)], sec="Special boards")
+    for r in _xm_rows(_LL_APP, _LL_CAT):
+        day = str(r.get("date"))
+        if wanted(day):
+            add("Top 10 League Leaders", day, [dict(p, tipoff=p.get("start"))
+                                               for p in _xm_ranked((r.get("detail") or {}).get("plays"))],
+                sec="Special boards")
+    _xm_game_record(wanted, add)
+    _xm_top_dogs(base, only, wanted, add)
+    _xm_tickets(base, wanted, add)
+    _xm_live(_nfl_LIVE_LEDGER_APP, _nfl_LIVE_LEDGER_CAT, "Live Plays", "liveEdge", only, wanted, add)
+    _xm_live(_ODD_APP, _ODD_CAT, "Odd Number", "gap", only, wanted, add)
+
+
 def _x_boards(base: dict, only: str = "") -> dict:
     """base = the app's own boards (used to grade). only = one date, ungraded."""
     docs, boards, fetched = _x_docs(), {}, {}
@@ -38563,16 +38687,16 @@ def _x_boards(base: dict, only: str = "") -> dict:
     def wanted(day):
         return day == only if only else (day <= today and not (past and day >= past))
 
-    def add(name, day, rows):                      # rows are already best first
+    def add(name, day, rows, sec=_X_SEC, groups=None):  # rows are already best first
         for side in ("OVER", "UNDER"):
             picked = [p for p in rows if str(p.get("side") or "").upper() == side][:10]
             for i, p in enumerate(picked):
-                if not p.get("result") and day < today:
+                if _t3_result(p.get("result")) is None and day < today:
                     got = _t3_box_fallback_leg(day, p, fetched)
                     if got:
                         p = dict(p, result=got[0], actual=got[1])
-                for group in _T3_GROUPS:
-                    _t3_add(boards, (group, _X_SEC, name, ""), day, p, i + 1, i, side)
+                for group in groups or _T3_GROUPS:
+                    _t3_add(boards, (group, sec, name, ""), day, p, i + 1, i, side)
 
     for r in docs[_BM_CAT]:
         day = str(r.get("date"))
@@ -38609,6 +38733,10 @@ def _x_boards(base: dict, only: str = "") -> dict:
         day = str(x["date"])
         if wanted(day):
             add("Consensus Plays", day, [dict(p, tipoff=p.get("start")) for p in x["plays"]])
+    try:
+        _xm_boards(base, only, wanted, add)
+    except Exception as exc:
+        print(f"[roi extra boards] more boards unavailable: {exc!r}")
     return boards
 
 
